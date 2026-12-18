@@ -9,7 +9,7 @@ input), and every command is reachable from:
 | Desktop app control channel | `snipesound --control <port>` (`0` = pick a free port; printed as `SNIPESOUND_CONTROL_PORT=…`) |
 | CLI against a running app | `snipesound-cli app --port <port> <method or command id> [JSON]` (see [cli.md](cli.md)) |
 | Headless CLI | `snipesound-cli run --demo --cmd 'mix.volume={"track":"Kick","db":-6}' --bounce out.wav` |
-| MCP (open window) | Let agents in (without the suite's `AI-MCP` flag, *Let AI agents use this window* and *Allow Agent Control* on *Preferences › AI Agents*; with it, the ArtCraft Launcher's *Settings › AI agents* switch), then your MCP client starts plain `snipesound-cli mcp` by absolute path: the open window, files kept to the agent folders. With agents not let in, plain `mcp` works headless without file confinement ([mcp.md](mcp.md)) |
+| MCP (open window) | Let agents in (without the suite's `AI-MCP` flag, *Let AI agents use this window* and *Allow Agent Control* on *Preferences › AI Agents*; with it, the Snipe Hub's *Settings › AI agents* switch), then your MCP client starts plain `snipesound-cli mcp` by absolute path: the open window, files kept to the agent folders. With agents not let in, plain `mcp` works headless without file confinement ([mcp.md](mcp.md)) |
 | MCP (headless, confined) | Your MCP client starts `snipesound-cli mcp --automation-read-root DIR --automation-write-root DIR` (installed with `cargo install --path apps/snipesound-cli --locked`, or the built binary's absolute path): headless, files confined to those folders ([mcp.md](mcp.md)) |
 | MCP (headless) | `snipesound-cli mcp --headless [--demo]` |
 | MCP (bridged to `--control`, deprecated) | `snipesound-cli mcp --connect <port>` |
@@ -17,7 +17,7 @@ input), and every command is reachable from:
 ## The agents channel
 
 While SnipeSound lets agents in (*Let AI agents use this window* on *Preferences › AI Agents*; with the suite's
-`AI-MCP` flag, the ArtCraft Launcher's switch instead), the open window serves a second control channel for agents
+`AI-MCP` flag, the Snipe Hub's switch instead), the open window serves a second control channel for agents
 (loopback only, `agent-connection.json` in the settings folder, a challenge handshake with the
 token there; requests are limited to 1 MiB). It takes the methods below, every request inside the
 agent folders; `agent.folders` returns them, and `ui.agent_settings` is refused. `snipesound-cli

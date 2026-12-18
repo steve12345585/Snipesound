@@ -6476,7 +6476,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "chrono",
  "clap",
@@ -6503,7 +6503,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-au-host"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "log",
  "serde",
@@ -6513,7 +6513,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-automation"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "clap",
  "craft-audio",
@@ -6529,7 +6529,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-clap-host"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "clap-sys",
  "libc",
@@ -6544,7 +6544,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-cli"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "clap",
  "clap_complete",
@@ -6562,7 +6562,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-dsp"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "log",
  "proptest",
@@ -6573,7 +6573,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-engine"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "cfb",
  "craft-aaf",
@@ -6603,7 +6603,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-interchange"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "cfb",
  "craft-aaf",
@@ -6616,7 +6616,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-midi"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "craft-midi",
  "proptest",
@@ -6624,7 +6624,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-mix"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "craft-audio",
  "log",
@@ -6640,14 +6640,14 @@ dependencies = [
 
 [[package]]
 name = "snipesound-model"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "craft-scraft-format",
 ]
 
 [[package]]
 name = "snipesound-playback"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "cpal",
  "craft-audio",
@@ -6663,14 +6663,14 @@ dependencies = [
 
 [[package]]
 name = "snipesound-time"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "craft-time",
 ]
 
 [[package]]
 name = "snipesound-ui-egui"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "craft-audio",
  "craft-automation",
@@ -6708,7 +6708,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-video"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "craft-media",
  "craft-video",
@@ -6719,7 +6719,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-vst3-host"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "libc",
  "libloading 0.9.1",
@@ -6737,7 +6737,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-web"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "craft-audio",
  "craft-web-api",
@@ -8673,7 +8673,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.21.2"
+version = "0.21.3"
 dependencies = [
  "serde_json",
 ]
@@ -9018,4 +9018,5 @@ source = "git+https://github.com/steve12345585/snipe-egui?rev=c4550042e06a4bb43b
 name = "egui_system_font_provider"
 version = "0.37.0"
 source = "git+https://github.com/steve12345585/snipe-egui?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+
 

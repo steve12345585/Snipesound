@@ -587,7 +587,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "unsaved changes" => "cambios sin guardar",
         "unsaved changes and an unfinished recording" => "cambios sin guardar y una grabación sin terminar",
         "Untitled" => "Sin título",
-        "Updated by ArtCraft Launcher." => "Actualizado por ArtCraft Launcher.",
+        "Updated by Snipe Hub." => "Actualizado por Snipe Hub.",
         "Use Absolute Pan Linking" => "Usar vinculación absoluta de pan",
         "Use F11 for Wait for Note" => "Usar F11 para Esperar nota",
         "Use MIDI to Tap Tempo" => "Usar MIDI para marcar el tempo",
@@ -686,8 +686,8 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Amp Decay" => "Decay de amplitud",
         "Amp Release" => "Release de amplitud",
         "Amp Sustain" => "Sustain de amplitud",
-        "An open-source digital audio workstation from the ArtCraft team." => {
-            "Una estación de trabajo de audio digital de código abierto del equipo ArtCraft."
+        "An open-source digital audio workstation from the Snipe team." => {
+            "Una estación de trabajo de audio digital de código abierto del equipo Snipe."
         }
         "Analyses the edit selection on the selected tracks." => "Analiza la selección de edición en las pistas seleccionadas.",
         "Analyze" => "Analizar",

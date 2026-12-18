@@ -294,7 +294,7 @@ pub fn menu_bar(app: &mut SoundApp, ui: &mut egui::Ui) {
                         if ui.add_enabled(preferences_enabled, egui::Button::new(crate::localization::text("Preferences..."))).clicked() {
                             let _ = app.run("setup.preferences", json!({"value": true}));
                         }
-                        // Nightly has no in-app updater: ArtCraft Launcher installs and updates it.
+                        // Nightly has no in-app updater: Snipe Hub installs and updates it.
                         if app.update_services_allowed() && ui.button(crate::localization::text("Check for Updates…")).clicked() {
                             let _ = app.run("app.checkForUpdates", json!({}));
                         }
@@ -696,7 +696,7 @@ pub fn run_ui_command(app: &mut SoundApp, id: &str, p: &Value) -> Option<Result<
             // A Nightly launch has no in-app updater, so say where its updates come from instead of
             // reporting a check that will never run.
             if !app.update_services_allowed() {
-                let message = "SnipeSound Nightly is updated by ArtCraft Launcher; this build has no update check".to_owned();
+                let message = "SnipeSound Nightly is updated by Snipe Hub; this build has no update check".to_owned();
                 app.ui.status = message.clone();
                 return Some(Err(message));
             }
@@ -983,7 +983,7 @@ mod tests {
         app.set_update_services_for_test(false);
         let refused = app.run("app.checkForUpdates", json!({}));
         let message = refused.unwrap_err();
-        assert!(message.contains("ArtCraft Launcher"), "unexpected refusal: {message}");
+        assert!(message.contains("Snipe Hub"), "unexpected refusal: {message}");
         assert_eq!(app.ui.status, message);
         assert!(app.run("help.checkForUpdates", json!({})).is_err());
     }

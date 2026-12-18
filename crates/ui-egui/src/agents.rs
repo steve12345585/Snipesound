@@ -1,13 +1,13 @@
 //! Agents in the open window: the shared agent link lets agents into this window.
 //!
-//! Who lets them in: with the suite's `AI-MCP` flag the ArtCraft Launcher's switch; without it
+//! Who lets them in: with the suite's `AI-MCP` flag the Snipe Hub's switch; without it
 //! SnipeSound's own consent, *Let AI agents use this window* on the AI Agents page of Preferences (saved as
 //! `connectAgents` beside the agent settings, off by default). The switch, the control
 //! server, its token and the connection file `snipesound-cli mcp` finds the window by are the
 //! framework's (`craft_automation::agents::AgentSwitch` and `AgentLink`). SnipeSound supplies its
 //! agent settings (saved by the desktop app, [`SETTINGS_COMMAND`]), runs the requests that arrive
 //! through its own control methods ([`crate::control`]), and keeps them inside the agent folders:
-//! the folders set on the AI Agents page of Preferences, or `Documents/ArtCraft/Agents/SnipeSound`
+//! the folders set on the AI Agents page of Preferences, or `Documents/Snipe/Agents/SnipeSound`
 //! for an empty one ([`AgentScope`], made by the desktop app with the same folder checks a
 //! headless agent session runs under).
 

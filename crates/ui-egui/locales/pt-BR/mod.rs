@@ -40,8 +40,8 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "All" => "Tudo",
         "All audio clips checked" => "Todos os clipes de áudio verificados",
         "All audio clips have loaded media within source bounds." => "Todos os clipes de áudio têm mídia carregada dentro dos limites da origem.",
-        "An open-source digital audio workstation from the ArtCraft team." => {
-            "Uma estação de trabalho de áudio digital de código aberto da equipe ArtCraft."
+        "An open-source digital audio workstation from the Snipe team." => {
+            "Uma estação de trabalho de áudio digital de código aberto da equipe Snipe."
         }
         "Analyses the edit selection on the selected tracks." => "Analisa a seleção de edição nas faixas selecionadas.",
         "Analyze" => "Analisar",
@@ -310,7 +310,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Transpose" => "Transpor",
         "Unknown label" => "Rótulo desconhecido",
         "Update check is not supported in the web browser." => "A verificação de atualizações não é compatível com o navegador.",
-        "Updated by ArtCraft Launcher." => "Atualizado pelo ArtCraft Launcher.",
+        "Updated by Snipe Hub." => "Atualizado pelo Snipe Hub.",
         "Use" => "Usar",
         "User presets need the desktop app." => "As predefinições do usuário exigem o aplicativo para desktop.",
         "Uses the edit selection." => "Usa a seleção de edição.",

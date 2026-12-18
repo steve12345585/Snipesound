@@ -31,5 +31,5 @@ jobs:
     with:
       app-name: snipesound
       app-dir: SnipeSound
-      install-relative-path: Programs/ArtCraft/SnipeSound
+      install-relative-path: Programs/Snipe/SnipeSound
       install-scope: perUser

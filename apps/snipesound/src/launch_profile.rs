@@ -43,14 +43,14 @@ fn extra_forbidden_roots_with(env: impl Fn(&str) -> Option<OsString>) -> Vec<Pat
     {
         // The MSI's default per-user and per-machine folders (install-policy.wxi).
         if let Some(local) = non_empty_abs_env(&env, "LOCALAPPDATA") {
-            roots.push(local.join("Programs").join("ArtCraft").join("SnipeSound"));
+            roots.push(local.join("Programs").join("Snipe").join("SnipeSound"));
         }
         if let Some(profile) = non_empty_abs_env(&env, "USERPROFILE") {
-            roots.push(profile.join("AppData").join("Local").join("Programs").join("ArtCraft").join("SnipeSound"));
+            roots.push(profile.join("AppData").join("Local").join("Programs").join("Snipe").join("SnipeSound"));
         }
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             if let Some(base) = non_empty_abs_env(&env, key) {
-                roots.push(base.join("ArtCraft").join("SnipeSound"));
+                roots.push(base.join("Snipe").join("SnipeSound"));
             }
         }
     }
@@ -276,8 +276,8 @@ mod tests {
         });
         #[cfg(target_os = "windows")]
         {
-            assert!(spec.extra_forbidden_roots.contains(&PathBuf::from(local).join("Programs").join("ArtCraft").join("SnipeSound")));
-            assert!(spec.extra_forbidden_roots.contains(&PathBuf::from(program_files).join("ArtCraft").join("SnipeSound")));
+            assert!(spec.extra_forbidden_roots.contains(&PathBuf::from(local).join("Programs").join("Snipe").join("SnipeSound")));
+            assert!(spec.extra_forbidden_roots.contains(&PathBuf::from(program_files).join("Snipe").join("SnipeSound")));
         }
         #[cfg(all(unix, not(target_os = "macos")))]
         {

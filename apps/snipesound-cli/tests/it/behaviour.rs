@@ -21,7 +21,7 @@ fn invoke(dir: &Path, args: &[&str]) -> Invoke {
 fn invoke_env(dir: &Path, args: &[&str], control_port: Option<&str>) -> Invoke {
     let mut cmd = Command::new(crate::common::snipesound_cli_binary());
     // No settings folder: plain `mcp` serves the in-process engine whatever this machine's agent
-    // settings and ArtCraft Launcher switch say.
+    // settings and Snipe Hub switch say.
     cmd.env("SNIPESOUND_NO_PREFS", "1").env("SNIPESOUND_CONFIG_DIR", "").env_remove("SNIPESOUND_CONTROL_PORT");
     if let Some(port) = control_port {
         cmd.env("SNIPESOUND_CONTROL_PORT", port);

@@ -12,7 +12,7 @@ use craft_update::updater::{Action, Status, Updater};
 
 pub(crate) struct Runtime {
     /// Whether this launch may touch the suite updater at all: Nightly is installed, updated and
-    /// removed by ArtCraft Launcher, so the check, its dialogs, the restart helper and the menu
+    /// removed by Snipe Hub, so the check, its dialogs, the restart helper and the menu
     /// entry are all inert there (a Nightly user must never be handed a stable release).
     stable_services: bool,
     #[cfg(not(target_arch = "wasm32"))]
@@ -223,7 +223,7 @@ mod tests {
         assert!(!shows_result(&Status::Idle, false));
     }
 
-    /// Nightly is installed and updated by ArtCraft Launcher alone, so its launch never asks the
+    /// Nightly is installed and updated by Snipe Hub alone, so its launch never asks the
     /// feed, never opens an update window and never starts a restart helper: a Nightly user cannot
     /// be handed a stable release. A Stable launch of the same app still checks, so the gate is
     /// what stops it.

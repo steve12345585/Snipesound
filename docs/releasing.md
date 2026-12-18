@@ -123,7 +123,7 @@ nor the portable zip needs the Visual C++ redistributable.
 - The script checks both PE headers: the machine type matches `-Arch`, `snipesound.exe` is a GUI
   app (no console window) and `snipesound-cli.exe` a console app.
 - `snipesound.wxs` (WiX v5) is a dual-scope package (per-user by default into
-  `%LOCALAPPDATA%\Programs\ArtCraft\SnipeSound`, per-machine into `Program Files\ArtCraft\SnipeSound` (`Program Files (x86)` for the 32-bit build),
+  `%LOCALAPPDATA%\Programs\Snipe\SnipeSound`, per-machine into `Program Files\Snipe\SnipeSound` (`Program Files (x86)` for the 32-bit build),
   see `packaging/windows/INSTALLATION.md`) with an advertised Start
   Menu shortcut. SnipeSound becomes the default app for `.scraft` and is listed under *Open with*
   for `.wav`, `.aif`, `.aiff`, `.flac`, `.mp3`, `.mid` and `.midi`. It also registers App Paths

@@ -563,7 +563,7 @@
 	About SnipeSound	关于 SnipeSound
 	Add	添加
 	All audio clips have loaded media within source bounds.	所有音频片段已加载的媒体都在源文件范围内。
-	An open-source digital audio workstation from the ArtCraft team.	ArtCraft 团队打造的开源数字音频工作站。
+	An open-source digital audio workstation from the Snipe team.	Snipe 团队打造的开源数字音频工作站。
 	Analyses the edit selection on the selected tracks.	分析所选轨道上的编辑选区。
 	Analyze	分析
 	Appearance	外观
@@ -1420,7 +1420,7 @@ automation	trim	微调
 	French	法语
 	Spanish	西班牙语
 	Report a problem	报告问题
-	Updated by ArtCraft Launcher.	由 ArtCraft Launcher 更新。
+	Updated by Snipe Hub.	由 Snipe Hub 更新。
 	The device allows {}–{} samples; it runs at its default buffer, {} samples.	设备允许 {}–{} 个采样；它以默认缓冲区运行，{} 个采样。
 	The device allows {}–{} samples; it runs at its default buffer.	设备允许 {}–{} 个采样；它以默认缓冲区运行。
 	The device did not take {} samples; it runs at its default buffer, {} samples.	设备未接受 {} 个采样；它以默认缓冲区运行，{} 个采样。

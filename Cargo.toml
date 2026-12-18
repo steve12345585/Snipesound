@@ -4,7 +4,7 @@ members = ["crates/*", "apps/*", "xtask"]
 default-members = ["crates/*", "apps/*", "xtask"]
 
 [workspace.package]
-version = "0.21.2"
+version = "0.21.3"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
@@ -80,7 +80,7 @@ craft-scraft-format = { version = "0.1.0", git = "https://github.com/steve123455
 craft-update = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48", features = ["ui"] }
 craft-mcp-server = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
 craft-nightly = { git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
-# Agents in the open window through the ArtCraft Launcher's switch: the link host and the Agents
+# Agents in the open window through the Snipe Hub's switch: the link host and the Agents
 # page (`craft-automation`), and the CLI's live client and agent settings (`craft-control`).
 craft-automation = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
 craft-control = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }

@@ -33,7 +33,7 @@ working on, and the window's tools (`screenshot`, `click`, `key`, ...) work.
    Turning *Let AI agents use this window* or *Allow Agent Control* off stops serving at once. The
    choice is saved as `connectAgents` in `agents.json`; a file without it (also one saved before
    the setting existed, whatever Control Port it names) leaves it off. Where the suite's `AI-MCP`
-   flag is on, the ArtCraft Launcher's *Settings › AI agents* switch lets agents in instead, and
+   flag is on, the Snipe Hub's *Settings › AI agents* switch lets agents in instead, and
    *Let AI agents use this window* isn't shown: a Control Port alone lets nothing in.
 2. Register plain `snipesound-cli mcp`, by absolute path, with no other arguments:
 
@@ -52,7 +52,7 @@ window after letting agents in.
 
 In the window an agent's files stay inside the agent folders: the folders saved in `agents.json`
 (`readRoot`, `writeRoot`; shown on *Preferences › AI Agents* where the suite's `AI-MCP` flag is
-on), or `Documents/ArtCraft/Agents/SnipeSound` for one left empty. Every file a command reads or
+on), or `Documents/Snipe/Agents/SnipeSound` for one left empty. Every file a command reads or
 writes, what its queued input runs and a screenshot path go through the same checks as the
 automation roots [below](#confining-file-access), and nothing is written in SnipeSound's settings
 folder. An agent can't change the agent settings. Unlike the separate read and write roots, the

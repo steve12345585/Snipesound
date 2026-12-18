@@ -187,7 +187,7 @@ fn services() -> Services {
     }
 }
 
-/// The window's agents link: the ArtCraft Launcher's switch (with the suite's `AI-MCP` flag) or
+/// The window's agents link: the Snipe Hub's switch (with the suite's `AI-MCP` flag) or
 /// SnipeSound's own consent (without it), the agent settings saved in the
 /// settings folder `dir` (where `snipesound-cli mcp` reads them) and the folders agent requests run
 /// in. With `--control` the launch options manage the control channel for the whole run instead.
@@ -326,7 +326,7 @@ fn main() -> eframe::Result {
     // The compiled identity, so About and diagnostics report the Nightly feed version verbatim.
     snipesound_ui_egui::set_build_version(env!("SNIPESOUND_BUILT_VERSION").to_owned());
     // Windows: the update helper is a copy of this program started with `--finish-update`.
-    // Nightly has no updater of its own: ArtCraft Launcher carries the next build.
+    // Nightly has no updater of its own: Snipe Hub carries the next build.
     #[cfg(windows)]
     if !launch_profile::current().is_nightly()
         && let Some(result) = craft_update::self_update::finish(&snipesound_ui_egui::UPDATE_APP, &std::env::args_os().skip(1).collect::<Vec<_>>())
@@ -426,7 +426,7 @@ fn main() -> eframe::Result {
             let player =
                 if no_audio { None } else { Some(snipesound_playback::Player::with_config(Arc::new(engine.session().clone()), &prefs.audio)) };
             let mut app = SoundApp::new(engine, player, services());
-            // Nightly is updated by ArtCraft Launcher only, never from inside the app.
+            // Nightly is updated by Snipe Hub only, never from inside the app.
             app.set_startup_update_check(!launch_profile::current().is_nightly());
             app.set_system_fonts(env.system_fonts());
             app.autosave_dir = env.config_dir.as_ref().map(|d| d.join("Autosave"));
@@ -440,7 +440,7 @@ fn main() -> eframe::Result {
                 app = app.with_control(rx);
             }
             // Agents in the open window: while agents may use SnipeSound (Let AI agents use this window on
-            // Preferences › AI Agents; with the `AI-MCP` flag, the ArtCraft Launcher's switch), the
+            // Preferences › AI Agents; with the `AI-MCP` flag, the Snipe Hub's switch), the
             // window serves agents and publishes where. Not in a Nightly
             // session, which the launcher doesn't list, nor in a run without preferences.
             if !launch_profile::current().is_nightly() && env.prefs_enabled() {

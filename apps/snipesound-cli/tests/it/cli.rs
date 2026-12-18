@@ -10,7 +10,7 @@ use serde_json::Value;
 fn bin() -> Command {
     let mut cmd = Command::new(crate::common::snipesound_cli_binary());
     // No settings folder: plain `mcp` serves the in-process engine whatever this machine's agent
-    // settings and ArtCraft Launcher switch say.
+    // settings and Snipe Hub switch say.
     cmd.env("SNIPESOUND_NO_PREFS", "1").env("SNIPESOUND_CONFIG_DIR", "");
     cmd
 }
@@ -230,7 +230,7 @@ fn mcp_automation_root_flags_are_checked_up_front() {
     let _ = std::fs::remove_dir_all(base);
 }
 
-/// Plain `mcp` follows the ArtCraft Launcher's switch: off, a session without a window and with
+/// Plain `mcp` follows the Snipe Hub's switch: off, a session without a window and with
 /// no folders of its own; on (the suite's `AI-MCP` flag and the launcher's list naming
 /// `snipesound`) with SnipeSound closed and set to work headless, a session kept to the agent
 /// folders of the app's settings.

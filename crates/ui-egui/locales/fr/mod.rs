@@ -78,7 +78,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Amp Decay" => "Déclin ampli",
         "Amp Release" => "Relâchement ampli",
         "Amp Sustain" => "Maintien ampli",
-        "An open-source digital audio workstation from the ArtCraft team." => "Une station audionumérique open source de l'équipe ArtCraft.",
+        "An open-source digital audio workstation from the Snipe team." => "Une station audionumérique open source de l'équipe Snipe.",
         "Analyses the edit selection on the selected tracks." => "Analyse la sélection d'édition sur les pistes sélectionnées.",
         "Analyze" => "Analyser",
         "Appearance" => "Apparence",

@@ -209,7 +209,7 @@ pub(crate) struct AppArgs {
 /// Serve MCP on stdin and stdout
 ///
 /// Plain `mcp` works in the open SnipeSound window while it lets agents in (Let AI agents use this window on
-/// Preferences › AI Agents; with the suite's AI-MCP flag, the ArtCraft Launcher's Settings › AI
+/// Preferences › AI Agents; with the suite's AI-MCP flag, the Snipe Hub's Settings › AI
 /// agents switch instead), and otherwise in an in-process engine (headless). While SnipeSound is
 /// closed and agents are let in, a call follows the choice on Preferences › AI Agents (start SnipeSound, work headless
 /// in the agent folders, or say SnipeSound isn't running) unless --when-closed overrides it. In the

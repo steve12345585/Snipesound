@@ -28,7 +28,7 @@ pub enum PreferencesPage {
     Collaboration,
     Synchronization,
     /// AI Agents: the shared Agents page of the Craft apps, listed after the reference pages while
-    /// this window takes agents. With the suite's `AI-MCP` flag the ArtCraft Launcher's switch
+    /// this window takes agents. With the suite's `AI-MCP` flag the Snipe Hub's switch
     /// decides; without it the page's *Let AI agents use this window* lets agents in. Not in [`Self::ALL`]: it has
     /// no page shortcut.
     Agents,

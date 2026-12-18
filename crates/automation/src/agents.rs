@@ -2,7 +2,7 @@
 //!
 //! While agents may use SnipeSound, the desktop app serves them on loopback and publishes where in
 //! its settings folder (`craft_automation::agents::AgentLink`). Who lets them in: with the suite's
-//! `AI-MCP` flag the ArtCraft Launcher's *Settings › AI agents* switch; without it *Let AI agents use this window*
+//! `AI-MCP` flag the Snipe Hub's *Settings › AI agents* switch; without it *Let AI agents use this window*
 //! on SnipeSound's *Preferences › AI Agents* ([`read_agents`]). Plain `snipesound-cli mcp`
 //! reads that file before every tool call ([`live`], over the shared `craft_control::agents::Live`),
 //! so an MCP client's configuration holds no port and no token, and the app may start, quit or
@@ -27,9 +27,9 @@ use snipesound_engine::file_access::{self, AutomationRoots};
 
 use crate::{Backend, Headless, Remote};
 
-/// The id the ArtCraft Launcher's app list names SnipeSound by (its catalog id).
+/// The id the Snipe Hub's app list names SnipeSound by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "snipesound";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/SnipeSound`).
+/// The app's name in messages and its default agent folder (`Documents/Snipe/Agents/SnipeSound`).
 pub const APP_NAME: &str = "SnipeSound";
 /// The desktop app's file name beside the CLI (without `.exe`).
 pub const APP_EXE: &str = "snipesound";
@@ -109,7 +109,7 @@ pub fn write_settings(dir: &Path, settings: &AgentSettings, connect_agents: bool
 }
 
 /// Whether the person lets agents use SnipeSound now: with the suite's `AI-MCP` flag only the
-/// ArtCraft Launcher's switch decides; without it SnipeSound's own consent `connect_agents`
+/// Snipe Hub's switch decides; without it SnipeSound's own consent `connect_agents`
 /// ([`read_agents`]). Allow Agent Control off still refuses agents either way.
 pub fn allowed_now(connect_agents: bool) -> bool {
     shared::agents_allowed(shared::mcp_flag(), shared::launcher_allows(LAUNCHER_APP_ID), connect_agents)

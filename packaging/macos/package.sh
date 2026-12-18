@@ -133,7 +133,7 @@ echo "==> assembling $APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Executable and icon carry the display name (CFBundleExecutable / CFBundleIconFile).
 cp "$WORK/bin/snipesound" "$APP/Contents/MacOS/SnipeSound"
-# The CLI too, beside the app: the ArtCraft Launcher finds `snipesound-cli` next to the app's
+# The CLI too, beside the app: the Snipe Hub finds `snipesound-cli` next to the app's
 # executable and registers `snipesound-cli mcp` for agents.
 cp "$WORK/bin/snipesound-cli" "$APP/Contents/MacOS/snipesound-cli"
 cp "$ROOT/assets/app-icon/snipesound.icns" "$APP/Contents/Resources/SnipeSound.icns"

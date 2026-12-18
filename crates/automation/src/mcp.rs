@@ -24,7 +24,7 @@ const INSTRUCTIONS: &str = "SnipeSound is a digital audio workstation (Pro Tools
 command: call `list_commands` to discover ids and their params, then `execute` (or `batch`). Positions are samples \
 (integers), `{\"seconds\": x}`, or time strings like \"bars_beats:5|1|000\" / \"0:12.500\". Tracks are referenced by id \
 or name. Verify your work with `inspect_session` (tracks, clips, mixer, automation, markers, selection). Programmatic \
-calls never open dialogs. Tools marked APP_ONLY need the open SnipeSound window (plain `snipesound-cli mcp` while SnipeSound lets agents in: without the suite's AI-MCP flag, Let AI agents use this window and Allow Agent Control on Preferences › AI Agents; with it, the ArtCraft Launcher's Settings › AI agents switch). `agent_folders` says where files may be opened and saved.";
+calls never open dialogs. Tools marked APP_ONLY need the open SnipeSound window (plain `snipesound-cli mcp` while SnipeSound lets agents in: without the suite's AI-MCP flag, Let AI agents use this window and Allow Agent Control on Preferences › AI Agents; with it, the Snipe Hub's Settings › AI agents switch). `agent_folders` says where files may be opened and saved.";
 
 struct SnipeSoundTools<B: Backend> {
     backend: B,
