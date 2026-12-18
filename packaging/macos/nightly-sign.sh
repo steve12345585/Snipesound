@@ -2,8 +2,8 @@
 # Trusted signing step for the macOS Nightly, the stable release's macOS signing route
 # (import-cert.sh, then package.sh's codesign, notarytool and stapler steps):
 #
-#   nightly-sign.sh --arch aarch64 --input /abs/soundcraft-<version>-macos-aarch64-nightly.zip \
-#                   --output /abs/<dir>/soundcraft-<version>-macos-aarch64-nightly.zip
+#   nightly-sign.sh --arch aarch64 --input /abs/snipesound-<version>-macos-aarch64-nightly.zip \
+#                   --output /abs/<dir>/snipesound-<version>-macos-aarch64-nightly.zip
 #
 # Input: the unsigned archive nightly.sh made. Output: the same bundle signed with the Developer ID and
 # hardened runtime, notarized, with the ticket stapled into the bundle, zipped without extended
@@ -47,8 +47,8 @@ mac_nightly_require_secrets
 [[ "$(uname -s)" == Darwin ]] || mac_nightly_die 'signing needs macOS (codesign, notarytool, stapler)'
 
 BASE="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
-WORK="$(mktemp -d "${BASE%/}/soundcraft-nightly-sign.XXXXXX")"
-KEYCHAIN="$WORK/soundcraft-signing.keychain-db"
+WORK="$(mktemp -d "${BASE%/}/snipesound-nightly-sign.XXXXXX")"
+KEYCHAIN="$WORK/snipesound-signing.keychain-db"
 cleanup() {
   if [[ -e "$KEYCHAIN" ]]; then security delete-keychain "$KEYCHAIN" >/dev/null 2>&1 || rm -f -- "$KEYCHAIN"; fi
   rm -rf -- "$WORK"
@@ -63,7 +63,7 @@ IDENTITY="$(sed -n 's/^MACOS_SIGN_IDENTITY=//p' <<<"$imported")"
   || mac_nightly_die 'import-cert.sh did not import a signing identity'
 mac_nightly_identity_is_team "$(security find-identity -v -p codesigning "$KEYCHAIN" | grep -F " $IDENTITY " || true)" "$IDENTITY" "$APPLE_TEAM_ID" \
   || mac_nightly_die "the imported identity is not a Developer ID Application of team $APPLE_TEAM_ID"
-echo "==> SoundCraft Nightly $VERSION for macOS ($ARCH), identity: $IDENTITY"
+echo "==> SnipeSound Nightly $VERSION for macOS ($ARCH), identity: $IDENTITY"
 
 # ---- the unsigned bundle ---------------------------------------------------------------------------
 mac_nightly_check_zip_entries "$INPUT"
@@ -112,7 +112,7 @@ staple() {
 }
 
 # Inside-out: the executable, then the bundle (no --deep on the final signature).
-sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/SoundCraft"
+sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/SnipeSound"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"
 ditto -c -k --keepParent "$APP" "$WORK/notarize.zip"

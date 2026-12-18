@@ -51,7 +51,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "a clip on the timeline, which is removed too." => "un clip de la timeline, qui est aussi retiré.",
         "Ableton Link" => "Ableton Link",
         "About" => "À propos",
-        "About SoundCraft" => "À propos de SoundCraft",
+        "About SnipeSound" => "À propos de SnipeSound",
         "Activate HEAT" => "Activer HEAT",
         "Active audio end time is unknown (invalid session sample rate)" => {
             "La fin de l'audio actif est inconnue (fréquence d'échantillonnage de session invalide)"
@@ -1176,14 +1176,14 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Solo Safe" => "Solo protégé",
         "Sort" => "Trier",
         "Soundbase" => "Soundbase",
-        "SoundCraft" => "SoundCraft",
-        "SoundCraft hit an internal error (see the log). Restart SoundCraft to be safe." => {
-            "SoundCraft a rencontré une erreur interne (voir le journal). Redémarrez SoundCraft par précaution."
+        "SnipeSound" => "SnipeSound",
+        "SnipeSound hit an internal error (see the log). Restart SnipeSound to be safe." => {
+            "SnipeSound a rencontré une erreur interne (voir le journal). Redémarrez SnipeSound par précaution."
         }
-        "SoundCraft hit an internal error (see the log). Your changes were autosaved: save them, then restart SoundCraft." => {
-            "SoundCraft a rencontré une erreur interne (voir le journal). Vos modifications ont été enregistrées automatiquement : enregistrez-les, puis redémarrez SoundCraft."
+        "SnipeSound hit an internal error (see the log). Your changes were autosaved: save them, then restart SnipeSound." => {
+            "SnipeSound a rencontré une erreur interne (voir le journal). Vos modifications ont été enregistrées automatiquement : enregistrez-les, puis redémarrez SnipeSound."
         }
-        "SoundCraft Session" => "Session SoundCraft",
+        "SnipeSound Session" => "Session SnipeSound",
         "SoundFlow" => "SoundFlow",
         "Space Clips…" => "Espacer les clips…",
         "Spanish" => "Espagnol",
@@ -1351,8 +1351,8 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Upper Gain" => "Gain supérieur",
         "Upper Solo" => "Solo supérieur",
         "Use" => "Utiliser",
-        "Use Reconnect audio device in Setup › Playback Engine, or restart SoundCraft." => {
-            "Utilisez Reconnecter le périphérique audio dans Configuration › Moteur de lecture, ou redémarrez SoundCraft."
+        "Use Reconnect audio device in Setup › Playback Engine, or restart SnipeSound." => {
+            "Utilisez Reconnecter le périphérique audio dans Configuration › Moteur de lecture, ou redémarrez SnipeSound."
         }
         "Use Reconnect audio device in Setup › Playback Engine." => {
             "Utilisez Reconnecter le périphérique audio dans Configuration › Moteur de lecture."

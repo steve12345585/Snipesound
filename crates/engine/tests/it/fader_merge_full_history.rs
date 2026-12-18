@@ -1,6 +1,6 @@
 use serde_json::json;
-use soundcraft_engine::Engine;
-use soundcraft_model::{ChannelFormat, TrackKind};
+use snipesound_engine::Engine;
+use snipesound_model::{ChannelFormat, TrackKind};
 
 fn engine_with_full_history(limit: usize) -> (Engine, u64) {
     let mut e = Engine::default();

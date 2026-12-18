@@ -1,8 +1,8 @@
 //! Clip waveforms, drawn per physical pixel, or as a line through the samples at the sample level.
 
 use egui::{Color32, Mesh, Painter, Rect, Shape, Stroke, pos2, vec2};
-use soundcraft_model::{Clip, Session, SourceAudio};
-use soundcraft_time::Samples;
+use snipesound_model::{Clip, Session, SourceAudio};
+use snipesound_time::Samples;
 
 /// Where to draw: the painter, the session and the timeline rect that maps samples to x.
 #[derive(Clone, Copy)]
@@ -14,7 +14,7 @@ pub struct Canvas<'a> {
 
 /// Draw a clip's audio across `body`, one band per channel, `channels` of them at most.
 pub fn draw(canvas: Canvas<'_>, clip: &Clip, audio: &SourceAudio, channels: usize, body: Rect, wave: Color32) {
-    if let Some(st) = soundcraft_mix::streamed(audio) {
+    if let Some(st) = snipesound_mix::streamed(audio) {
         overview(canvas, clip, (st.overview(), st.power(), st.frames()), channels, body, wave);
         return;
     }
@@ -25,13 +25,13 @@ pub fn draw(canvas: Canvas<'_>, clip: &Clip, audio: &SourceAudio, channels: usiz
 
 /// How many channel bands [`draw`] splits `audio` into.
 pub fn lanes(audio: &SourceAudio) -> usize {
-    soundcraft_mix::streamed(audio).map_or(audio.peaks.len(), |st| st.channels())
+    snipesound_mix::streamed(audio).map_or(audio.peaks.len(), |st| st.channels())
 }
 
 /// The mean power of the overview runs from run `first` on, each weighted by its frames: every
-/// run holds [`soundcraft_mix::OVERVIEW_FRAMES`] frames except the last of a file of `frames`.
+/// run holds [`snipesound_mix::OVERVIEW_FRAMES`] frames except the last of a file of `frames`.
 fn mean_power(runs: &[f32], first: usize, frames: u64) -> Option<f32> {
-    let len = soundcraft_mix::OVERVIEW_FRAMES as u64;
+    let len = snipesound_mix::OVERVIEW_FRAMES as u64;
     let (sum, weight) = runs.iter().enumerate().fold((0.0, 0.0), |(sum, weight), (k, &m)| {
         let w = frames.saturating_sub((first + k) as u64 * len).min(len) as f64;
         (sum + f64::from(m) * w, weight + w)
@@ -46,7 +46,7 @@ fn overview(canvas: Canvas<'_>, clip: &Clip, (blocks, power, frames): Overview<'
     let (rectified, outlines) = (s.edit.flag("waveform.rectified"), s.edit.flag("waveform.outlines"));
     let show_power = s.edit.flag("waveform.power");
     let origin = clip.start.saturating_sub(clip.source_offset()) as f64;
-    let len = soundcraft_mix::OVERVIEW_FRAMES as f64;
+    let len = snipesound_mix::OVERVIEW_FRAMES as f64;
     let gain = |pos: f64| clip.gain_at((pos as Samples).saturating_sub(clip.start).min(clip.length).max(0)) * s.edit.zoom.waveform_zoom;
     for ((blocks, power), band) in blocks.iter().zip(power).zip(bands(body, channels.min(blocks.len()).max(1))) {
         let Some(g) = Grid::new(painter, s, tl, band) else { continue };
@@ -279,7 +279,7 @@ impl Grid {
 #[cfg(test)]
 mod tests {
     use super::mean_power;
-    use soundcraft_mix::OVERVIEW_FRAMES;
+    use snipesound_mix::OVERVIEW_FRAMES;
 
     #[test]
     fn a_short_last_run_weighs_by_its_frames_in_the_power_view() {

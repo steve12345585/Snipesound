@@ -4,31 +4,31 @@ members = ["crates/*", "apps/*", "xtask"]
 default-members = ["crates/*", "apps/*", "xtask"]
 
 [workspace.package]
-version = "0.21.0"
+version = "0.21.2"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
-repository = "https://github.com/storytold/soundcraft"
+repository = "https://github.com/steve12345585/SnipeSound"
 
 [workspace.dependencies]
-craft-score = { git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
-craft-xml = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
-craft-mime = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
+craft-score = { git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
+craft-xml = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
+craft-mime = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
 # internal
-soundcraft-interchange = { path = "crates/interchange" }
-soundcraft-time = { path = "crates/time" }
-soundcraft-midi = { path = "crates/midi" }
-soundcraft-video = { path = "crates/video" }
-soundcraft-dsp = { path = "crates/dsp" }
-soundcraft-clap-host = { path = "crates/clap-host" }
-soundcraft-vst3-host = { path = "crates/vst3-host" }
-soundcraft-au-host = { path = "crates/au-host" }
-soundcraft-model = { path = "crates/model" }
-soundcraft-mix = { path = "crates/mix" }
-soundcraft-engine = { path = "crates/engine" }
-soundcraft-playback = { path = "crates/playback" }
-soundcraft-automation = { path = "crates/automation" }
-soundcraft-ui-egui = { path = "crates/ui-egui" }
+snipesound-interchange = { path = "crates/interchange" }
+snipesound-time = { path = "crates/time" }
+snipesound-midi = { path = "crates/midi" }
+snipesound-video = { path = "crates/video" }
+snipesound-dsp = { path = "crates/dsp" }
+snipesound-clap-host = { path = "crates/clap-host" }
+snipesound-vst3-host = { path = "crates/vst3-host" }
+snipesound-au-host = { path = "crates/au-host" }
+snipesound-model = { path = "crates/model" }
+snipesound-mix = { path = "crates/mix" }
+snipesound-engine = { path = "crates/engine" }
+snipesound-playback = { path = "crates/playback" }
+snipesound-automation = { path = "crates/automation" }
+snipesound-ui-egui = { path = "crates/ui-egui" }
 
 # foundation
 thiserror = "2"
@@ -51,49 +51,49 @@ rustfft = "6"
 cfb = "0.15"
 # Session bundles (one file holding a session and its audio, for the browser): stored entries only.
 zip = { version = "9", default-features = false }
-cpal = { git = "https://github.com/storytold/cpal", rev = "46a1628163deed5c3304e042897cf061df6e6ab1" }
+cpal = { git = "https://github.com/steve12345585/snipe-cpal", rev = "46a1628163deed5c3304e042897cf061df6e6ab1" }
 # MIDI input devices. Pinned: it talks to the system's MIDI service and runs on its threads.
-# Only soundcraft-playback depends on it, and only on Linux, macOS and Windows; there it builds
+# Only snipesound-playback depends on it, and only on Linux, macOS and Windows; there it builds
 # alsa (already used by cpal), coremidi + coremidi-sys, or the `windows` crate (already in the
 # tree). Its Android and web dependencies (jni, android-build, java-locator, dlopen2,
 # process_path, wasm-bindgen) are in Cargo.lock because the lock file covers every target, and
-# are never compiled for SoundCraft.
+# are never compiled for SnipeSound.
 midir = "=0.11.1"
 
 # Which file paths stored in a session may be opened.
-craft-docpath = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
+craft-docpath = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
 
 # Video containers and bitstreams, shared with the other craft apps.
-craft-media = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
+craft-media = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
 # H.264 and ProRes codecs shared with the other Craft apps.
-craft-video = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2", default-features = false, features = ["h264-decode", "prores", "mjpeg"] }
+craft-video = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48", default-features = false, features = ["h264-decode", "prores", "mjpeg"] }
 # Audio file formats, codecs and waveform overviews, shared with the other craft apps. It shares
 # types with craft-media, so both stay on one rev.
 # Standard MIDI Files and the note/controller model, shared with the other craft apps.
-craft-midi = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2", features = ["serde"] }
-craft-audio = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2", features = ["decode", "lossless-encode", "peaks", "serde"] }
-craft-time = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
+craft-midi = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48", features = ["serde"] }
+craft-audio = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48", features = ["decode", "lossless-encode", "peaks", "serde"] }
+craft-time = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
 # AAF property-stream framing, shared with the other craft apps.
-craft-aaf = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
-craft-scraft-format = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
+craft-aaf = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
+craft-scraft-format = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
 # craft-update: app-specific pretend versions apply to startup and manual checks.
-craft-update = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2", features = ["ui"] }
-craft-mcp-server = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
-craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
+craft-update = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48", features = ["ui"] }
+craft-mcp-server = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
+craft-nightly = { git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
 # Agents in the open window through the ArtCraft Launcher's switch: the link host and the Agents
 # page (`craft-automation`), and the CLI's live client and agent settings (`craft-control`).
-craft-automation = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
-craft-control = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
+craft-automation = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
+craft-control = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
 
 # ui
-craft-ui = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
-craft-behavior = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
+craft-ui = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
+craft-behavior = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
 # The framework runtime's host: the app's identity, its window services, its key overrides and the theme mode
 # the framework's components draw in (craft-libs).
-craft-host = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
-craft-keymap = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
-craft-theme = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
-craft-window = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "7cdbb14ad146a2c447c45544565fa7293afc4ae2" }
+craft-host = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
+craft-keymap = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
+craft-theme = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
+craft-window = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
 egui = { version = "0.37" }
 # Resizable table columns (About ▸ Contributors / Models); no image loaders.
 egui_extras = { version = "0.37", default-features = false }
@@ -136,18 +136,18 @@ debug = 0
 
 # Keep the complete egui family and native event bridge on reviewed fork commits.
 [patch.crates-io]
-ecolor = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-emath = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-epaint = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui-winit = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_glow = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_extras = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-eframe = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-winit = { git = "https://github.com/storytold/winit.git", rev = "3fd7ae64762f82a73b78bd24f453f82c4291067d" }
+ecolor = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+emath = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+epaint = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+epaint_default_fonts = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui-winit = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui-wgpu = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui_glow = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui_extras = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui_kittest = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui_system_font_provider = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+eframe = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui_demo_lib = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui_inspection = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+winit = { git = "https://github.com/steve12345585/snipe-winit", rev = "3fd7ae64762f82a73b78bd24f453f82c4291067d" }

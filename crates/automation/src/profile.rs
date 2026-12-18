@@ -1,7 +1,7 @@
-//! SoundCraft's settings folder, found the same way by the desktop app and by `soundcraft-cli mcp`:
+//! SnipeSound's settings folder, found the same way by the desktop app and by `snipesound-cli mcp`:
 //! the CLI reads the agent settings and the connection file the app keeps there
 //! ([`crate::agents`]). A validated Nightly profile, which only the app knows about, comes first
-//! in the app (`apps/soundcraft/src/config.rs`); the CLI serves the Stable app.
+//! in the app (`apps/snipesound/src/config.rs`); the CLI serves the Stable app.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -9,9 +9,15 @@ use std::path::{Path, PathBuf};
 /// Portable mode (#268): this file beside the executable keeps settings, autosaves, presets and
 /// logs in [`PORTABLE_DATA_DIR`] next to it instead of the user profile.
 pub const PORTABLE_MARKER: &str = "portable.txt";
-pub const PORTABLE_DATA_DIR: &str = "SoundCraftData";
+pub const PORTABLE_DATA_DIR: &str = "SnipeSoundData";
 /// The variable that overrides the settings folder.
-pub const CONFIG_DIR_VAR: &str = "SOUNDCRAFT_CONFIG_DIR";
+pub const CONFIG_DIR_VAR: &str = "SNIPESOUND_CONFIG_DIR";
+
+/// The SoundCraft-era name of [`CONFIG_DIR_VAR`], honoured so an upgrade keeps an explicitly set
+/// settings folder.
+const LEGACY_CONFIG_DIR_VAR: &str = "SOUNDCRAFT_CONFIG_DIR";
+/// The SoundCraft-era portable data folder, adopted when it exists.
+const LEGACY_PORTABLE_DATA_DIR: &str = "SoundCraftData";
 
 /// The platform whose default settings folder applies.
 #[derive(Clone, Copy, Debug)]
@@ -35,36 +41,51 @@ impl Platform {
 }
 
 /// The Stable settings folder from the process environment, beside this executable: what
-/// `soundcraft-cli mcp` reads the app's agent settings and connection file from.
+/// `snipesound-cli mcp` reads the app's agent settings and connection file from.
 pub fn config_dir() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok();
     config_dir_with(Platform::current(), |name| std::env::var_os(name), exe.as_deref().and_then(Path::parent))
 }
 
 /// The Stable settings folder, resolved from the variable lookup `env`. A nonempty
-/// `$SOUNDCRAFT_CONFIG_DIR` overrides the platform default and is the complete directory; no
+/// `$SNIPESOUND_CONFIG_DIR` overrides the platform default and is the complete directory; no
 /// application-name suffix is appended. An explicitly empty value means no settings folder instead
 /// of a fallback to a personal profile (the documented exception to RFC-0012 rule 1.7). Otherwise
-/// `portable.txt` beside the executable (in `exe_dir`) selects `<exe dir>/SoundCraftData`, when
+/// `portable.txt` beside the executable (in `exe_dir`) selects `<exe dir>/SnipeSoundData`, when
 /// that folder can be written (a read-only medium falls back to the platform default).
 pub fn config_dir_with(platform: Platform, env: impl Fn(&str) -> Option<OsString>, exe_dir: Option<&Path>) -> Option<PathBuf> {
-    if let Some(dir) = env(CONFIG_DIR_VAR) {
+    if let Some(dir) = env(CONFIG_DIR_VAR).or_else(|| env(LEGACY_CONFIG_DIR_VAR)) {
         return (!dir.is_empty()).then(|| PathBuf::from(dir));
     }
     if let Some(exe_dir) = exe_dir.filter(|d| d.join(PORTABLE_MARKER).is_file()) {
         let data = exe_dir.join(PORTABLE_DATA_DIR);
+        // A portable install upgraded in place keeps its SoundCraftData folder.
+        let data = if !data.exists() && exe_dir.join(LEGACY_PORTABLE_DATA_DIR).is_dir() { exe_dir.join(LEGACY_PORTABLE_DATA_DIR) } else { data };
         match writable(&data) {
             Ok(()) => return Some(data),
             Err(e) => log::warn!("portable mode: {} can't be written ({e}); using the user profile instead", data.display()),
         }
     }
-    match platform {
-        Platform::Mac => env("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/SoundCraft")),
-        Platform::Windows => env("APPDATA").map(|a| PathBuf::from(a).join("SoundCraft")),
+    let dir = match platform {
+        Platform::Mac => env("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/SnipeSound")),
+        Platform::Windows => env("APPDATA").map(|a| PathBuf::from(a).join("SnipeSound")),
         Platform::Other => {
-            env("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| env("HOME").map(|h| PathBuf::from(h).join(".config"))).map(|c| c.join("soundcraft"))
+            env("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| env("HOME").map(|h| PathBuf::from(h).join(".config"))).map(|c| c.join("snipesound"))
         }
-    }
+    };
+    dir.map(|d| legacy_dir(&d).unwrap_or(d))
+}
+
+/// The SoundCraft-era settings folder, adopted when it exists and `dir` does not yet, so an
+/// upgrade keeps its settings instead of starting empty.
+fn legacy_dir(dir: &Path) -> Option<PathBuf> {
+    let legacy = match dir.file_name()?.to_str()? {
+        "SnipeSound" => "SoundCraft",
+        "snipesound" => "soundcraft",
+        _ => return None,
+    };
+    let old = dir.with_file_name(legacy);
+    (!dir.exists() && old.is_dir()).then_some(old)
 }
 
 /// Create `dir` if needed and prove a file can be written in it. The Nightly profile validator

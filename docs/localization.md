@@ -1,6 +1,6 @@
 # Localization
 
-SoundCraft's interface ships in English and 简体中文 (Simplified Chinese), and English source text
+SnipeSound's interface ships in English and 简体中文 (Simplified Chinese), and English source text
 is the key: the strings in the code are what the catalogs translate, so a missing translation falls
 back to readable English instead of an empty label. Catalogs are compiled into the binary; a
 release has no catalog files to install or find, and the web build carries them too.
@@ -49,8 +49,8 @@ python3 docs/i18n/tools/gen_zh_hans_locale.py          # rewrite the locale modu
 python3 docs/i18n/tools/gen_zh_hans_locale.py --check  # fail when it is out of date
 ```
 
-The TSV is also the file `storytold/craft-i18n`'s `tools/sync_app.py` reads, so the catalog can move
-to the shared repository when SoundCraft takes that step.
+The TSV is also the file `steve12345585/Snipe-i18n`'s `tools/sync_app.py` reads, so the catalog can move
+to the shared repository when SnipeSound takes that step.
 
 ## Choosing the language
 
@@ -58,7 +58,7 @@ to the shared repository when SoundCraft takes that step.
 the choice is a global preference saved with the UI state:
 
 ```sh
-soundcraft-cli run --demo --cmd 'ui.language={"language":"zh-Hans"}'
+snipesound-cli run --demo --cmd 'ui.language={"language":"zh-Hans"}'
 ```
 
 With no parameter, `ui.language` reports the current language; an unknown tag is an error. In the
@@ -72,7 +72,7 @@ egui's bundled faces carry no Han glyphs, so the interface needs a CJK fallback
 
 - Native builds append the operating system's own Han face after every family, resolved through
   fontconfig (`lang=zh-cn`) with a list of per-platform candidates; nothing is redistributed.
-- The web build cannot reach system fonts, so it embeds `assets/fonts/NotoSansSC-SoundCraftSubset.ttf`,
+- The web build cannot reach system fonts, so it embeds `assets/fonts/NotoSansSC-SnipeSoundSubset.ttf`,
   a Noto Sans SC (OFL-1.1) subset at weight 400 covering the UI glyph set. Regenerate it after a
   catalog change with
 
@@ -90,13 +90,13 @@ egui's bundled faces carry no Han glyphs, so the interface needs a CJK fallback
 
 ## Tests and gates
 
-`cargo test -p soundcraft-ui-egui` covers the catalog and the fonts:
+`cargo test -p snipesound-ui-egui` covers the catalog and the fonts:
 
 - every catalog entry parses, keys are unique and translations keep the English placeholders;
 - the strings passed to `localization::text` / `localized_format!` in `crates/ui-egui/src` and the
   reference menu labels that a catalog has no entry for are *reported* (with `--nocapture` the
   test lists them), never a failure: a feature PR adds English only, translations are added in
-  `storytold/craft-i18n` ([AGENTS.md](../AGENTS.md) rule 16), and a missing one shows in English;
+  `steve12345585/Snipe-i18n` ([AGENTS.md](../AGENTS.md) rule 16), and a missing one shows in English;
 - the bundled web face draws the whole zh-Hans catalog in every family and stays inside its 2 MiB
   budget;
 - with a system Han font installed, every family draws Chinese text.
@@ -116,9 +116,9 @@ egui's bundled faces carry no Han glyphs, so the interface needs a CJK fallback
    gap; extend `ATTRIBUTION.md` when a file is added.
 5. Update [`localization-parity.md`](localization-parity.md), `ROADMAP.md` and `docs/gaps.md`.
 
-## Relation to `storytold/craft-i18n`
+## Relation to `steve12345585/Snipe-i18n`
 
 The org keeps shared translations in `craft-i18n` and reads them through an optional `CRAFT_I18N_DIR`
-build input. SoundCraft has not cut over (roadmap stage 3d): like pt-BR, this catalog lives in the
+build input. SnipeSound has not cut over (roadmap stage 3d): like pt-BR, this catalog lives in the
 repository, and its TSV is the pre-cutover file the sync script consumes, so a later migration only
 moves data.

@@ -28,7 +28,7 @@ fn rebind_streams(s: &mut Session, saved: &Path) {
     let rate = s.sample_rate.hz();
     let mut files = DecodedFiles::new();
     for src in s.sources.clone() {
-        let Some(st) = s.pool.get(src.id).and_then(|a| soundcraft_mix::streamed(a)) else { continue };
+        let Some(st) = s.pool.get(src.id).and_then(|a| snipesound_mix::streamed(a)) else { continue };
         let Ok(abs) = stored_path(&src.path, saved) else { continue };
         // A save that left the media where it was keeps the take that was opened, even when
         // another program has replaced the file since; Save As plays the copy it wrote.
@@ -157,7 +157,7 @@ fn stream_file(p: &Path, rate: u32) -> std::result::Result<Option<Arc<SourceAudi
     if cfg!(target_arch = "wasm32") {
         return Ok(None);
     }
-    soundcraft_mix::open_streamed(p, rate, stream_min_samples())
+    snipesound_mix::open_streamed(p, rate, stream_min_samples())
 }
 
 #[cfg(test)]
@@ -171,7 +171,7 @@ mod save_tests {
 
     impl Scratch {
         fn new(tag: &str) -> Scratch {
-            let dir = std::env::temp_dir().join(format!("soundcraft-{tag}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("snipesound-{tag}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Scratch(dir)
@@ -201,7 +201,7 @@ mod save_tests {
 
     #[test]
     fn a_session_too_large_to_open_is_not_saved_and_leaves_nothing_behind() {
-        // #892: what SoundCraft saves, it opens again. A refused save writes no audio and no
+        // #892: what SnipeSound saves, it opens again. A refused save writes no audio and no
         // session; the limit is lowered for this test so a small session reaches it.
         let dir = Scratch::new("refused-save");
         let path = |p: &str| dir.0.join(p).to_string_lossy().into_owned();
@@ -212,7 +212,7 @@ mod save_tests {
             let _limit = crate::io::SessionLimit::set(saved - 1);
             let mut e = with_take(0.5);
             let err = save_session(&mut e, &path("B/Song.scraft")).unwrap_err().to_string();
-            assert_eq!(err, format!("{} is too large to save: over {} bytes, more than SoundCraft opens", path("B/Song.scraft"), saved - 1));
+            assert_eq!(err, format!("{} is too large to save: over {} bytes, more than SnipeSound opens", path("B/Song.scraft"), saved - 1));
             assert!(e.is_dirty() && e.path.is_none());
             let err = e.execute("session.save_copy", &json!({"path": path("C/Song.scraft")})).unwrap_err().to_string();
             assert!(err.contains("too large to save"), "{err}");
@@ -260,7 +260,7 @@ mod save_tests {
     fn autosave_copy_leaves_document_untouched_and_reuses_audio() {
         let mut e = crate::demo::demo_engine();
         e.execute("mix.volume", &serde_json::json!({"track": "Kick", "db": -7.0})).unwrap();
-        let dir = std::env::temp_dir().join(format!("soundcraft-autosave-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-autosave-{}", std::process::id()));
         let path = dir.join("Midnight Groove.scraft");
         let p = path.to_string_lossy().into_owned();
         let n1 = save_copy(&e, &p).unwrap();
@@ -317,7 +317,7 @@ mod save_tests {
     fn long_takes_play_from_disk_within_a_memory_bound_and_sound_as_decoded() {
         // #1403: long PCM files at the session rate are not decoded into memory on open.
         let dir = Scratch::new("stream-open");
-        let (tracks, frames) = (3, 96 * soundcraft_mix::STREAM_BLOCK);
+        let (tracks, frames) = (3, 96 * snipesound_mix::STREAM_BLOCK);
         let path = long_takes(&dir, tracks, frames);
         let decoded = reopen(&path);
         assert_eq!(sample_bytes(&decoded), tracks * 2 * frames * 4, "below the threshold a file is decoded");
@@ -325,10 +325,10 @@ mod save_tests {
         let mut disk = reopen(&path);
         assert_eq!(sample_bytes(&disk), 0, "the pool holds no samples of a streamed file");
         let range = Range::new(0, frames as i64 + 10_000);
-        assert_eq!(soundcraft_mix::render_range(disk.session(), range, 1_024), soundcraft_mix::render_range(decoded.session(), range, 1_024));
-        let streams: Vec<_> = disk.session().sources.iter().filter_map(|src| soundcraft_mix::streamed(disk.session().pool.get(src.id)?)).collect();
+        assert_eq!(snipesound_mix::render_range(disk.session(), range, 1_024), snipesound_mix::render_range(decoded.session(), range, 1_024));
+        let streams: Vec<_> = disk.session().sources.iter().filter_map(|src| snipesound_mix::streamed(disk.session().pool.get(src.id)?)).collect();
         assert_eq!(streams.len(), tracks);
-        let cache_bound = soundcraft_mix::STREAM_CACHE_BLOCKS * soundcraft_mix::STREAM_BLOCK * 2 * 4;
+        let cache_bound = snipesound_mix::STREAM_CACHE_BLOCKS * snipesound_mix::STREAM_BLOCK * 2 * 4;
         let held: usize = streams.iter().map(|st| st.cached_bytes() + st.overview_bytes()).sum();
         let overview: usize = streams.iter().map(|st| st.overview_bytes()).sum();
         assert!(held <= tracks * cache_bound + overview, "{held} bytes held");
@@ -339,14 +339,14 @@ mod save_tests {
         save_session_copy(&disk, &copy).unwrap();
         drop(_threshold);
         let copied = reopen(&copy);
-        assert_eq!(soundcraft_mix::render_range(copied.session(), range, 1_024), soundcraft_mix::render_range(decoded.session(), range, 1_024));
+        assert_eq!(snipesound_mix::render_range(copied.session(), range, 1_024), snipesound_mix::render_range(decoded.session(), range, 1_024));
     }
 
     #[test]
     fn a_room_tone_is_set_and_filled_from_a_streamed_take() {
         // A streamed take holds no samples in the pool: room tone must measure it by its file.
         let dir = Scratch::new("stream-room-tone");
-        let path = long_takes(&dir, 1, 4 * soundcraft_mix::STREAM_BLOCK);
+        let path = long_takes(&dir, 1, 4 * snipesound_mix::STREAM_BLOCK);
         let _threshold = StreamThreshold::set(1 << 10);
         let mut e = reopen(&path);
         assert_eq!(sample_bytes(&e), 0, "the take plays from disk");
@@ -368,14 +368,14 @@ mod save_tests {
         e.execute("track.new", &json!({"kind": "instrument", "format": "stereo"})).unwrap();
         let t = e.session().tracks.last().unwrap().id;
         crate::io::load_sampler_bytes(&mut e, t, "tone.wav", &bytes).unwrap();
-        let mut seq = soundcraft_midi::Sequence::default();
-        seq.notes.push(soundcraft_midi::Note {
+        let mut seq = snipesound_midi::Sequence::default();
+        seq.notes.push(snipesound_midi::Note {
             pitch: 60,
             velocity: 127,
             release_velocity: 64,
             channel: 0,
             start: 0,
-            length: soundcraft_time::TICKS_PER_QUARTER,
+            length: snipesound_time::TICKS_PER_QUARTER,
         });
         let s = e.session_mut();
         let cid = s.new_clip_id();
@@ -383,26 +383,26 @@ mod save_tests {
         let path = dir.0.join("Sampler/Sampler.scraft").to_string_lossy().into_owned();
         save_session(&mut e, &path).unwrap();
         let range = Range::new(0, 48_000);
-        let before = soundcraft_mix::render_range(e.session(), range, 512);
+        let before = snipesound_mix::render_range(e.session(), range, 512);
         let _threshold = StreamThreshold::set(1 << 12);
         let back = reopen(&path);
         let id = back.session().track(t).unwrap().instrument.as_ref().and_then(|i| i.sample).unwrap();
         let audio = back.session().pool.get(id).unwrap();
         assert!(!audio.buffer.channels.is_empty() && !audio.buffer.channels[0].is_empty(), "the sampler keeps its sample");
-        assert!(soundcraft_mix::streamed(audio).is_none());
-        let after = soundcraft_mix::render_range(back.session(), range, 512);
+        assert!(snipesound_mix::streamed(audio).is_none());
+        let after = snipesound_mix::render_range(back.session(), range, 512);
         assert!(after[0].iter().fold(0.0f32, |m, v| m.max(v.abs())) > 0.05, "the note sounds");
         assert_eq!(after, before);
     }
     #[test]
     fn an_over_budget_split_of_a_streamed_take_is_refused_before_any_decode() {
         let dir = Scratch::new("stream-split");
-        let frames = 96 * soundcraft_mix::STREAM_BLOCK;
+        let frames = 96 * snipesound_mix::STREAM_BLOCK;
         let path = long_takes(&dir, 1, frames);
         let _threshold = StreamThreshold::set(1 << 20);
         let mut e = reopen(&path);
         let src = e.session().sources[0].clone();
-        assert!(soundcraft_mix::streamed(e.session().pool.get(src.id).unwrap()).is_some());
+        assert!(snipesound_mix::streamed(e.session().pool.get(src.id).unwrap()).is_some());
         std::fs::remove_dir_all(dir.0.join("Long/Audio Files")).unwrap();
         let (tracks, sources) = (e.session().tracks.len(), e.session().sources.len());
         let _budget = crate::cmd::track::SplitBudget::set(frames);
@@ -413,7 +413,7 @@ mod save_tests {
     #[test]
     fn a_split_counts_retained_output_with_the_live_decode_of_the_next_take() {
         let dir = Scratch::new("stream-split-peak");
-        let frames = 96 * soundcraft_mix::STREAM_BLOCK;
+        let frames = 96 * snipesound_mix::STREAM_BLOCK;
         let path = long_takes(&dir, 2, frames);
         let _threshold = StreamThreshold::set(1 << 20);
         let mut e = reopen(&path);
@@ -431,7 +431,7 @@ mod save_tests {
     #[test]
     fn a_bounce_fails_when_a_streamed_block_cannot_be_read() {
         let dir = Scratch::new("stream-bounce");
-        let frames = 96 * soundcraft_mix::STREAM_BLOCK;
+        let frames = 96 * snipesound_mix::STREAM_BLOCK;
         let path = long_takes(&dir, 1, frames);
         let _threshold = StreamThreshold::set(1 << 20);
         let e = reopen(&path);
@@ -446,7 +446,7 @@ mod save_tests {
     #[test]
     fn a_failed_bounce_stays_failed_when_stepped_again() {
         let dir = Scratch::new("stream-bounce-retry");
-        let frames = 96 * soundcraft_mix::STREAM_BLOCK;
+        let frames = 96 * snipesound_mix::STREAM_BLOCK;
         let path = long_takes(&dir, 1, frames);
         let _threshold = StreamThreshold::set(1 << 20);
         let e = reopen(&path);
@@ -472,8 +472,8 @@ mod save_tests {
     #[test]
     fn offline_edits_leave_the_session_intact_on_a_stream_read_failure() {
         let dir = Scratch::new("stream-offline-edits");
-        let path = long_takes(&dir, 1, 4 * soundcraft_mix::STREAM_BLOCK);
-        let end = 4 * soundcraft_mix::STREAM_BLOCK as i64;
+        let path = long_takes(&dir, 1, 4 * snipesound_mix::STREAM_BLOCK);
+        let end = 4 * snipesound_mix::STREAM_BLOCK as i64;
         let _threshold = StreamThreshold::set(1 << 10);
         let mut e = reopen(&path);
         let track = &e.session().tracks[0];
@@ -501,30 +501,30 @@ mod save_tests {
     #[test]
     fn save_as_moves_a_streamed_take_to_the_saved_copy() {
         let dir = Scratch::new("stream-save-as");
-        let frames = 96 * soundcraft_mix::STREAM_BLOCK;
+        let frames = 96 * snipesound_mix::STREAM_BLOCK;
         let path = long_takes(&dir, 1, frames);
         let decoded = reopen(&path);
         let range = Range::new(0, frames as i64);
-        let want = soundcraft_mix::render_range(decoded.session(), range, 1_024);
+        let want = snipesound_mix::render_range(decoded.session(), range, 1_024);
         let _threshold = StreamThreshold::set(1 << 20);
         let mut e = reopen(&path);
         let moved = dir.0.join("Moved/Moved.scraft").to_string_lossy().into_owned();
         save_session(&mut e, &moved).unwrap();
-        let st = soundcraft_mix::streamed(e.session().pool.get(e.session().sources[0].id).unwrap()).unwrap();
+        let st = snipesound_mix::streamed(e.session().pool.get(e.session().sources[0].id).unwrap()).unwrap();
         assert!(st.path().starts_with(dir.0.join("Moved")), "{}", st.path().display());
         std::fs::remove_dir_all(dir.0.join("Long")).unwrap();
-        assert_eq!(soundcraft_mix::render_range(e.session(), range, 1_024), want);
+        assert_eq!(snipesound_mix::render_range(e.session(), range, 1_024), want);
     }
     #[test]
     fn an_ordinary_save_keeps_the_streamed_take_that_was_opened() {
         let dir = Scratch::new("stream-save");
-        let frames = 96 * soundcraft_mix::STREAM_BLOCK;
+        let frames = 96 * snipesound_mix::STREAM_BLOCK;
         let path = long_takes(&dir, 1, frames);
         let range = Range::new(0, frames as i64);
-        let want = soundcraft_mix::render_range(reopen(&path).session(), range, 1_024);
+        let want = snipesound_mix::render_range(reopen(&path).session(), range, 1_024);
         let _threshold = StreamThreshold::set(1 << 20);
         let mut e = reopen(&path);
-        let file = soundcraft_mix::streamed(e.session().pool.get(e.session().sources[0].id).unwrap()).unwrap().path().to_path_buf();
+        let file = snipesound_mix::streamed(e.session().pool.get(e.session().sources[0].id).unwrap()).unwrap().path().to_path_buf();
         // Another program writes a new file over the take (a new file renamed into place).
         let silence = AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.0; frames]; 2] };
         let bytes = craft_audio::encode(&silence, &craft_audio::EncodeOptions::new(craft_audio::EncodeFormat::Wav)).unwrap();
@@ -532,12 +532,12 @@ mod save_tests {
         std::fs::write(&tmp, bytes).unwrap();
         std::fs::rename(&tmp, &file).unwrap();
         save_session(&mut e, &path).unwrap();
-        assert_eq!(soundcraft_mix::render_range(e.session(), range, 1_024), want, "the open take still plays");
+        assert_eq!(snipesound_mix::render_range(e.session(), range, 1_024), want, "the open take still plays");
     }
 
     #[test]
     fn saving_never_replaces_audio_of_another_session() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-no-replace-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-no-replace-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = |p: &str| dir.join(p).to_string_lossy().into_owned();
         save_session(&mut with_take(0.5), &path("A/A.scraft")).unwrap();
@@ -554,13 +554,13 @@ mod save_tests {
 
     #[test]
     fn consolidating_twice_keeps_both_renders() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-consolidate-twice-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-consolidate-twice-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("Song.scraft").to_string_lossy().into_owned();
         let mut e = crate::demo::demo_engine();
         let kick = e.session().track_by_name("Kick").unwrap().id;
         let end = e.session().content_end();
-        let render = |e: &Engine| soundcraft_mix::render_clips(e.session(), kick, Range::new(0, end));
+        let render = |e: &Engine| snipesound_mix::render_clips(e.session(), kick, Range::new(0, end));
         e.execute("edit.consolidate", &json!({"tracks": [kick.0], "start": 500_000, "end": 560_000})).unwrap();
         save_session(&mut e, &path).unwrap();
         e.execute("edit.consolidate", &json!({"tracks": [kick.0], "start": 1_400_000, "end": 1_500_000})).unwrap();
@@ -571,7 +571,7 @@ mod save_tests {
 
     #[test]
     fn saving_after_undo_reuses_the_saved_audio() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-undo-resave-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-undo-resave-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("Song.scraft").to_string_lossy().into_owned();
         let mut e = with_take(0.5);
@@ -585,7 +585,7 @@ mod save_tests {
 
     #[test]
     fn saved_audio_is_trusted_only_in_the_folder_it_was_saved_in() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-own-folder-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-own-folder-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = |p: &str| dir.join(p).to_string_lossy().into_owned();
         let level = |r: &Engine| r.session().pool.get(r.session().sources[0].id).unwrap().buffer.channels[0][0];
@@ -614,7 +614,7 @@ mod save_tests {
 
     #[test]
     fn saving_over_another_session_needs_replace() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-replace-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-replace-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("Song.scraft").to_string_lossy().into_owned();
         let mut first = with_take(0.5);
@@ -642,7 +642,7 @@ mod save_tests {
 
     #[test]
     fn saving_keeps_the_last_ten_versions_as_backups() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-backups-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-backups-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("Song.scraft");
@@ -662,7 +662,7 @@ mod save_tests {
 
     #[test]
     fn backup_never_overwrites_an_existing_entry_when_numbers_run_out() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-backups-full-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-backups-full-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("Backups")).unwrap();
         let path = dir.join("Song.scraft");
@@ -681,7 +681,7 @@ mod save_tests {
     #[cfg(unix)]
     #[test]
     fn backup_never_writes_through_a_link_to_an_outside_file() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-backups-link-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-backups-link-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("Project/Backups")).unwrap();
         let outside = dir.join("outside.txt");
@@ -705,7 +705,7 @@ mod save_tests {
         add_source(&mut s, "tone", loud, Some("Audio Files/tone.wav"), FileFormat::Wav);
         add_source(&mut s, "tone", quiet, Some("Audio Files/tone.wav"), FileFormat::Wav);
         let mut e = Engine::new(s);
-        let dir = std::env::temp_dir().join(format!("soundcraft-shared-path-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-shared-path-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("Shared.scraft");
@@ -728,7 +728,7 @@ mod open_tests {
 
     #[test]
     fn a_file_named_by_many_sources_is_decoded_once() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-shared-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-shared-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let audio = AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; 480]] };
@@ -749,7 +749,7 @@ mod open_tests {
 
     #[test]
     fn sources_playing_one_file_share_it_when_saved() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-shared-save-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-shared-save-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("Audio Files")).unwrap();
         let audio = AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; 480]] };
@@ -781,7 +781,7 @@ mod open_tests {
 
     #[test]
     fn stored_media_paths_are_followed_only_on_this_computer() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-stored-paths-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-stored-paths-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let audio = AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; 480]] };
@@ -804,7 +804,7 @@ mod open_tests {
             let mut s = saved.clone();
             s.sources[0].path.clone_from(&p);
             let id = SourceId(s.alloc());
-            s.videos.push(soundcraft_model::VideoSource {
+            s.videos.push(snipesound_model::VideoSource {
                 id,
                 name: "x".into(),
                 path: p.clone(),
@@ -839,7 +839,7 @@ mod open_tests {
     /// no copy (offline, path kept); its stored path is refused, with or without such a copy.
     #[test]
     fn each_movie_is_kept_relinked_or_offline() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-relink-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-relink-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("Movies")).unwrap();
         std::fs::create_dir_all(dir.join("Video Files")).unwrap();
@@ -858,7 +858,7 @@ mod open_tests {
         ];
         for path in stored {
             let id = SourceId(s.alloc());
-            s.videos.push(soundcraft_model::VideoSource {
+            s.videos.push(snipesound_model::VideoSource {
                 id,
                 name: path.into(),
                 path: path.into(),
@@ -892,14 +892,14 @@ mod open_tests {
         // the Video track never opens the stored string (the working directory would resolve
         // it), and the string is kept: saved into another folder, the session finds the movie
         // once it is back there under the same relative path.
-        let dir = std::env::temp_dir().join(format!("soundcraft-missing-movie-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-missing-movie-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let (first, moved) = (dir.join("a"), dir.join("b"));
         std::fs::create_dir_all(&first).unwrap();
         std::fs::create_dir_all(moved.join("Movies")).unwrap();
         let mut s = Session::default();
         let id = SourceId(s.alloc());
-        s.videos.push(soundcraft_model::VideoSource {
+        s.videos.push(snipesound_model::VideoSource {
             id,
             name: "gone".into(),
             path: "Movies/gone.mov".into(),
@@ -938,7 +938,7 @@ mod pipe_tests {
 
     #[test]
     fn a_pipe_named_as_media_is_refused_not_waited_on() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-pipe-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-pipe-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let fifo = dir.join("pipe.wav");

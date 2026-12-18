@@ -2,26 +2,26 @@
 
 use craft_audio::{BitDepth, EncodeOptions};
 
-use soundcraft_engine::io::{Bounce, bounce_stems};
-use soundcraft_model::FileFormat;
-use soundcraft_time::Range;
+use snipesound_engine::io::{Bounce, bounce_stems};
+use snipesound_model::FileFormat;
+use snipesound_time::Range;
 use std::path::PathBuf;
 
 #[test]
 fn float_bounce_preserves_headroom_and_reports_the_written_levels() {
-    let mut e = soundcraft_engine::Engine::default();
+    let mut e = snipesound_engine::Engine::default();
     let sr = e.session().sample_rate.hz();
     let frames = sr as usize + 17;
     let samples: Vec<f32> = (0..frames).map(|i| 1.5 * (std::f32::consts::TAU * 440.0 * i as f32 / sr as f32).sin()).collect();
     let audio = craft_audio::AudioBuffer { sample_rate: sr, channels: vec![samples.clone(), samples] };
     let s = e.session_mut();
     // A new track has no inserts, so no limiter can mask encoder clipping.
-    let track = s.add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Stereo, Some("Headroom"));
-    let source = soundcraft_engine::io::add_source(s, "headroom", audio, None, FileFormat::Wav);
-    let clip = soundcraft_model::Clip::audio(s.new_clip_id(), "headroom", source, 0, 0, frames as i64);
-    soundcraft_engine::edit::place_clip(s, track, clip);
-    let mix = soundcraft_mix::render_range(e.session(), Range::new(0, frames as i64), 1024);
-    assert!(soundcraft_dsp::offline::peak(&mix) > 1.0);
+    let track = s.add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Stereo, Some("Headroom"));
+    let source = snipesound_engine::io::add_source(s, "headroom", audio, None, FileFormat::Wav);
+    let clip = snipesound_model::Clip::audio(s.new_clip_id(), "headroom", source, 0, 0, frames as i64);
+    snipesound_engine::edit::place_clip(s, track, clip);
+    let mix = snipesound_mix::render_range(e.session(), Range::new(0, frames as i64), 1024);
+    assert!(snipesound_dsp::offline::peak(&mix) > 1.0);
     let dir = scratch("bounce-float-headroom");
     for extension in ["wav", "aiff"] {
         for normalize in [false, true] {
@@ -39,16 +39,16 @@ fn float_bounce_preserves_headroom_and_reports_the_written_levels() {
             let (_, file) = craft_audio::decode(&bytes, None).unwrap();
             let mut expected = mix.clone();
             if normalize {
-                soundcraft_dsp::offline::normalize(&mut expected, -0.1, false);
+                snipesound_dsp::offline::normalize(&mut expected, -0.1, false);
                 assert!(file.peak() < 1.0);
             } else {
                 assert!(file.peak() > 1.0, "{extension}: headroom was clipped");
             }
             assert_eq!(file.channels, expected, "{extension}, normalize={normalize}");
-            let mut meter = soundcraft_dsp::meter::LoudnessMeter::new(sr as f32, file.channels.len());
+            let mut meter = snipesound_dsp::meter::LoudnessMeter::new(sr as f32, file.channels.len());
             meter.process(&file.channels, file.frames());
             for (key, value) in [
-                ("peak_db", soundcraft_dsp::offline::peak_db(&file.channels)),
+                ("peak_db", snipesound_dsp::offline::peak_db(&file.channels)),
                 ("lufs", meter.integrated_lufs()),
                 ("true_peak_db", meter.true_peak_db()),
             ] {
@@ -60,7 +60,7 @@ fn float_bounce_preserves_headroom_and_reports_the_written_levels() {
 }
 
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("soundcraft-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipesound-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -68,27 +68,27 @@ fn scratch(name: &str) -> PathBuf {
 
 #[test]
 fn an_integer_bounce_reports_the_levels_of_the_clipped_file() {
-    let mut e = soundcraft_engine::Engine::default();
+    let mut e = snipesound_engine::Engine::default();
     let sr = e.session().sample_rate.hz();
     let frames = sr as usize;
     let samples: Vec<f32> = (0..frames).map(|i| 1.5 * (std::f32::consts::TAU * 440.0 * i as f32 / sr as f32).sin()).collect();
     let audio = craft_audio::AudioBuffer { sample_rate: sr, channels: vec![samples.clone(), samples] };
     let s = e.session_mut();
-    let track = s.add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Stereo, Some("Hot"));
-    let source = soundcraft_engine::io::add_source(s, "hot", audio, None, FileFormat::Wav);
-    let clip = soundcraft_model::Clip::audio(s.new_clip_id(), "hot", source, 0, 0, frames as i64);
-    soundcraft_engine::edit::place_clip(s, track, clip);
-    let mix = soundcraft_mix::render_range(e.session(), Range::new(0, frames as i64), 1024);
-    assert!(soundcraft_dsp::offline::peak(&mix) > 1.0);
+    let track = s.add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Stereo, Some("Hot"));
+    let source = snipesound_engine::io::add_source(s, "hot", audio, None, FileFormat::Wav);
+    let clip = snipesound_model::Clip::audio(s.new_clip_id(), "hot", source, 0, 0, frames as i64);
+    snipesound_engine::edit::place_clip(s, track, clip);
+    let mix = snipesound_mix::render_range(e.session(), Range::new(0, frames as i64), 1024);
+    assert!(snipesound_dsp::offline::peak(&mix) > 1.0);
     let dir = scratch("bounce-int-clipped");
     let path = dir.join("Mix.wav");
     let r = e.execute("file.bounce_mix", &serde_json::json!({"path": path, "bit_depth": 16, "dither": false, "start": 0, "end": frames})).unwrap();
     let (_, file) = craft_audio::decode(&std::fs::read(&path).unwrap(), None).unwrap();
     assert!(file.peak() <= 1.0);
-    let mut meter = soundcraft_dsp::meter::LoudnessMeter::new(sr as f32, file.channels.len());
+    let mut meter = snipesound_dsp::meter::LoudnessMeter::new(sr as f32, file.channels.len());
     meter.process(&file.channels, file.frames());
     for (key, value, tolerance) in [
-        ("peak_db", soundcraft_dsp::offline::peak_db(&file.channels), 0.01),
+        ("peak_db", snipesound_dsp::offline::peak_db(&file.channels), 0.01),
         ("lufs", meter.integrated_lufs(), 0.05),
         ("true_peak_db", meter.true_peak_db(), 0.05),
     ] {
@@ -101,7 +101,7 @@ fn an_integer_bounce_reports_the_levels_of_the_clipped_file() {
 
 #[test]
 fn bounces_write_exactly_the_mix_and_report_its_levels() {
-    let e = soundcraft_engine::demo::demo_engine();
+    let e = snipesound_engine::demo::demo_engine();
     let s = e.session();
     let dir = scratch("bounce-exact");
     let path = dir.join("Mix.wav");
@@ -110,8 +110,8 @@ fn bounces_write_exactly_the_mix_and_report_its_levels() {
     let verb = s.bus_by_name("Verb").unwrap().id;
     for bus in [None, Some(verb)] {
         let mut mix = match bus {
-            Some(b) => soundcraft_mix::render_bus(s, b, r, 1024),
-            None => soundcraft_mix::render_range(s, r, 1024),
+            Some(b) => snipesound_mix::render_bus(s, b, r, 1024),
+            None => snipesound_mix::render_range(s, r, 1024),
         };
         assert!(mix.iter().flatten().any(|v| v.abs() > 1e-3), "{bus:?}");
         for normalize in [false, true] {
@@ -126,14 +126,14 @@ fn bounces_write_exactly_the_mix_and_report_its_levels() {
             let last = progress[progress.len() - 1];
             assert!(progress.len() > 100 && progress.is_sorted() && progress[0] < 0.01 && last > 0.99 && last <= 1.0, "{progress:?}");
             if normalize {
-                soundcraft_dsp::offline::normalize(&mut mix, -0.1, false);
+                snipesound_dsp::offline::normalize(&mut mix, -0.1, false);
             }
             let bytes = std::fs::read(&path).unwrap();
             let (_, file) = craft_audio::decode(&bytes, None).unwrap();
             assert_eq!(file.channels, mix, "{bus:?} normalize: {normalize}");
-            let mut lm = soundcraft_dsp::meter::LoudnessMeter::new(s.sample_rate.as_f64() as f32, mix.len());
+            let mut lm = snipesound_dsp::meter::LoudnessMeter::new(s.sample_rate.as_f64() as f32, mix.len());
             lm.process(&mix, mix[0].len());
-            let levels = (soundcraft_dsp::offline::peak_db(&mix), lm.integrated_lufs(), lm.true_peak_db());
+            let levels = (snipesound_dsp::offline::peak_db(&mix), lm.integrated_lufs(), lm.true_peak_db());
             assert_eq!((done.bytes, (done.peak_db, done.lufs, done.true_peak_db)), (bytes.len() as u64, levels));
         }
     }
@@ -143,7 +143,7 @@ fn bounces_write_exactly_the_mix_and_report_its_levels() {
 
 #[test]
 fn a_bounce_too_big_for_its_format_fails_and_keeps_the_old_file() {
-    let e = soundcraft_engine::demo::demo_engine();
+    let e = snipesound_engine::demo::demo_engine();
     let s = e.session();
     let dir = scratch("bounce-too-big");
     let path = dir.join("Mix.aif");
@@ -162,7 +162,7 @@ fn a_bounce_too_big_for_its_format_fails_and_keeps_the_old_file() {
 /// TimeReference, samples since midnight), as other DAWs write it, so post tools can place it.
 #[test]
 fn wav_bounces_carry_their_timecode_position_as_a_bwf_time_reference() {
-    let mut e = soundcraft_engine::demo::demo_engine();
+    let mut e = snipesound_engine::demo::demo_engine();
     let sr = u64::from(e.session().sample_rate.hz());
     // The session starts at 01:00:00:00; the bounce at 2 s into it.
     e.session_mut().timecode_start = (3600 * sr) as i64;
@@ -192,7 +192,7 @@ fn wav_bounces_carry_their_timecode_position_as_a_bwf_time_reference() {
 
 #[test]
 fn dropping_an_unfinished_bounce_cancels_it_and_keeps_the_old_file() {
-    let e = soundcraft_engine::demo::demo_engine();
+    let e = snipesound_engine::demo::demo_engine();
     let dir = scratch("bounce-cancel");
     let path = dir.join("Mix.wav");
     std::fs::write(&path, b"old").unwrap();
@@ -209,7 +209,7 @@ const PINNED: [[u32; 3]; 2] = [[0xc195_6706, 0xc093_0031, 0xc093_0031], [0xc162_
 
 #[test]
 fn demo_bounce_levels_are_pinned() {
-    let mut e = soundcraft_engine::demo::demo_engine();
+    let mut e = snipesound_engine::demo::demo_engine();
     let dir = scratch("bounce-demo-pinned");
     let mut got = Vec::new();
     for (name, extra) in [("Mix.wav", serde_json::json!({})), ("Norm.wav", serde_json::json!({"normalize": true, "bit_depth": 16}))] {

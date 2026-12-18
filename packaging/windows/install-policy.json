@@ -1,140 +1,140 @@
 {
-  "id": "soundcraft",
-  "name": "SoundCraft",
+  "id": "snipesound",
+  "name": "SnipeSound",
   "upgradeCode": "EE53D3E5-D0AE-40F9-808D-9417FDEBF61A",
   "sources": [
-    "soundcraft.wxs"
+    "snipesound.wxs"
   ],
-  "icon": "assets/app-icon/soundcraft.ico",
+  "icon": "assets/app-icon/snipesound.ico",
   "localization": [],
   "extensions": [
     "UI"
   ],
   "payloads": [
     "NOTICE",
-    "soundcraft-cli.exe",
-    "soundcraft.exe"
+    "snipesound-cli.exe",
+    "snipesound.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Classes\\SoundCraft.Audio\\shell\\open\\command",
+      "Software\\Classes\\SnipeSound.Audio\\shell\\open\\command",
       "",
-      "\"[#SoundcraftExe]\" \"%1\""
+      "\"[#SnipeSoundExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\SoundCraft.Midi\\shell\\open\\command",
+      "Software\\Classes\\SnipeSound.Midi\\shell\\open\\command",
       "",
-      "\"[#SoundcraftExe]\" \"%1\""
+      "\"[#SnipeSoundExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.wav\\OpenWithProgids",
-      "SoundCraft.Audio",
+      "SnipeSound.Audio",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.aif\\OpenWithProgids",
-      "SoundCraft.Audio",
+      "SnipeSound.Audio",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.aiff\\OpenWithProgids",
-      "SoundCraft.Audio",
+      "SnipeSound.Audio",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.flac\\OpenWithProgids",
-      "SoundCraft.Audio",
+      "SnipeSound.Audio",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.mp3\\OpenWithProgids",
-      "SoundCraft.Audio",
+      "SnipeSound.Audio",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.mid\\OpenWithProgids",
-      "SoundCraft.Midi",
+      "SnipeSound.Midi",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.midi\\OpenWithProgids",
-      "SoundCraft.Midi",
+      "SnipeSound.Midi",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe",
+      "Software\\Classes\\Applications\\snipesound.exe",
       "FriendlyAppName",
-      "SoundCraft"
+      "SnipeSound"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\snipesound.exe\\shell\\open\\command",
       "",
-      "\"[#SoundcraftExe]\" \"%1\""
+      "\"[#SnipeSoundExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipesound.exe\\SupportedTypes",
       ".scraft",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipesound.exe\\SupportedTypes",
       ".wav",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipesound.exe\\SupportedTypes",
       ".aif",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipesound.exe\\SupportedTypes",
       ".aiff",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipesound.exe\\SupportedTypes",
       ".flac",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipesound.exe\\SupportedTypes",
       ".mp3",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipesound.exe\\SupportedTypes",
       ".mid",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipesound.exe\\SupportedTypes",
       ".midi",
       ""
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\soundcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\snipesound.exe",
       "",
-      "[#SoundcraftExe]"
+      "[#SnipeSoundExe]"
     ]
   ],
   "mode": "dualScope"

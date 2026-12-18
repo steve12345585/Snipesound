@@ -33,9 +33,9 @@ def checked_entries(root, stage):
     total = 0
     for entry in entries:
         name = entry.name
-        # `soundcraft` is the launcher and `soundcraft-bin` the GUI it starts with the private
+        # `snipesound` is the launcher and `snipesound-bin` the GUI it starts with the private
         # profile; the icon and the notices are the rest of the flat archive.
-        if name not in {"soundcraft", "soundcraft-bin", "soundcraft-nightly.png"} and not notice(name):
+        if name not in {"snipesound", "snipesound-bin", "snipesound-nightly.png"} and not notice(name):
             raise ValueError(f"unexpected nightly member: {name}")
         if len(name.encode("utf-8")) > 100:
             raise ValueError(f"nightly member must be a short regular file: {name}")
@@ -46,7 +46,7 @@ def checked_entries(root, stage):
         if name.casefold() in folded:
             raise ValueError(f"case-colliding nightly member: {name}")
         folded.add(name.casefold())
-    required = {"soundcraft", "soundcraft-bin", "soundcraft-nightly.png", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "ATTRIBUTION.md"}
+    required = {"snipesound", "snipesound-bin", "snipesound-nightly.png", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "ATTRIBUTION.md"}
     if not required.issubset({item.name for item in entries}):
         raise ValueError("required GUI/icon/notices missing")
     return entries

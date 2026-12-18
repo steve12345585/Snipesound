@@ -7,8 +7,8 @@ pub(super) fn about(app: &mut SoundApp, ctx: &egui::Context) {
         return;
     }
     let tab_id = egui::Id::unique("about_tab");
-    egui::Window::new(crate::localization::text("About SoundCraft"))
-        .id(egui::Id::unique("About SoundCraft"))
+    egui::Window::new(crate::localization::text("About SnipeSound"))
+        .id(egui::Id::unique("About SnipeSound"))
         .open(&mut open)
         .default_size(vec2(820.0, 420.0))
         .collapsible(false)
@@ -32,12 +32,12 @@ pub(super) fn about(app: &mut SoundApp, ctx: &egui::Context) {
                     ui.label(crate::localized_format!("Version {}", crate::build_version()));
                     if crate::os_window::identity() == crate::os_window::LaunchIdentity::NightlyV1 {
                         ui.label(crate::localization::text("Updated by ArtCraft Launcher."));
-                        ui.hyperlink_to(crate::localization::text("Report a problem"), "https://github.com/storytold/soundcraft/issues");
+                        ui.hyperlink_to(crate::localization::text("Report a problem"), "https://github.com/steve12345585/SnipeSound/issues");
                     }
                     ui.label(crate::localization::text("An open-source digital audio workstation from the ArtCraft team."));
                     ui.label(crate::localization::text("Dual-licensed MIT OR Apache-2.0. Made with Rust and egui."));
-                    ui.hyperlink_to("getartcraft.com/apps/soundcraft", "https://getartcraft.com/apps/soundcraft");
-                    ui.hyperlink_to(crate::localization::text("Join us on Discord"), "https://discord.gg/artcraft");
+                    ui.hyperlink_to("snipebrowser.com", "https://snipebrowser.com");
+                    ui.hyperlink_to(crate::localization::text("Join us on Discord"), "https://discord.gg/vs3eh5YhX");
                 }
             }
         });
@@ -54,7 +54,7 @@ pub(super) fn session_info(app: &mut SoundApp, ctx: &egui::Context) {
         .open(&mut open)
         .default_size(vec2(480.0, 360.0))
         .show(ctx, |ui| {
-            let text = soundcraft_engine::inspect::session_text(&app.engine);
+            let text = snipesound_engine::inspect::session_text(&app.engine);
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.label(egui::RichText::new(text).font(mono(11.0)));
             });

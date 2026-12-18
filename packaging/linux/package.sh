@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build and package SoundCraft for Linux (<arch> is x86_64 or aarch64, or riscv64 when cross-compiling):
+# Build and package SnipeSound for Linux (<arch> is x86_64 or aarch64, or riscv64 when cross-compiling):
 #
-#   $DIST/soundcraft-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
-#   $DIST/soundcraft-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
-#   $DIST/soundcraft-<version>-linux-<arch>.deb       Debian, Ubuntu, Mint, Pop!_OS, ...
-#   $DIST/soundcraft-<version>-linux-<arch>.rpm       Fedora, openSUSE, RHEL, ...
-#   $DIST/soundcraft-<version>-linux-<arch>.tar.gz    plain FHS-style tree (bin/, share/)
+#   $DIST/snipesound-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
+#   $DIST/snipesound-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
+#   $DIST/snipesound-<version>-linux-<arch>.deb       Debian, Ubuntu, Mint, Pop!_OS, ...
+#   $DIST/snipesound-<version>-linux-<arch>.rpm       Fedora, openSUSE, RHEL, ...
+#   $DIST/snipesound-<version>-linux-<arch>.tar.gz    plain FHS-style tree (bin/, share/)
 #
 # Usage: packaging/linux/package.sh [--skip-build] [--formats "appimage deb rpm tar"] [--arch-tar-dir DIRECTORY]
 #
@@ -22,7 +22,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.soundcraft
+APP_ID=com.snipebrowser.snipesound
 
 SKIP_BUILD=0
 FORMATS="appimage deb rpm tar"
@@ -44,38 +44,39 @@ done
 ARCH="${CROSS_ARCH:-$(uname -m)}"
 case "$ARCH" in
   x86_64) DEB_ARCH=amd64 ;;
+  i686 | i386) DEB_ARCH=i386 ;;
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   riscv64) DEB_ARCH=riscv64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-export SOUNDCRAFT_MAINTAINER="${SOUNDCRAFT_MAINTAINER:-SoundCraft maintainers <soundcraft@storyteller.ai>}"
+export SNIPESOUND_MAINTAINER="${SNIPESOUND_MAINTAINER:-SnipeSound maintainers <snipesound@snipebrowser.com>}"
 IS_NIGHTLY=0
-if [[ "${SOUNDCRAFT_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
+if [[ "${SNIPESOUND_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   IS_NIGHTLY=1
-  export SOUNDCRAFT_BUILD_CHANNEL=nightly-v1
-  export SOUNDCRAFT_OVERRIDE_VERSION="$VERSION"
+  export SNIPESOUND_BUILD_CHANNEL=nightly-v1
+  export SNIPESOUND_OVERRIDE_VERSION="$VERSION"
 fi
 ARTIFACT_VERSION="$VERSION"
 if [[ "$IS_NIGHTLY" = 1 && "$VERSION" != *-nightly* ]]; then
   ARTIFACT_VERSION="$VERSION-nightly"
 fi
-BASENAME="soundcraft-$ARTIFACT_VERSION-linux-$ARCH"
+BASENAME="snipesound-$ARTIFACT_VERSION-linux-$ARCH"
 
 if [[ -n "$ARCH_TAR_DIR" && "$IS_NIGHTLY" != 1 ]]; then
   echo "error: --arch-tar-dir is only for Nightly builds" >&2
   exit 2
 fi
 
-echo "==> SoundCraft $VERSION for Linux $ARCH ($FORMATS, channel=${SOUNDCRAFT_BUILD_CHANNEL:-stable})"
+echo "==> SnipeSound $VERSION for Linux $ARCH ($FORMATS, channel=${SNIPESOUND_BUILD_CHANNEL:-stable})"
 
-# The man-and-completions example is built with the binaries: it writes soundcraft-cli's man pages
+# The man-and-completions example is built with the binaries: it writes snipesound-cli's man pages
 # and shell completions below.
 if [[ "$SKIP_BUILD" = 0 ]]; then
   if [[ -n "${CROSS_TARGET:-}" ]]; then
-    (cd "$ROOT" && cargo build --release --locked -p soundcraft -p soundcraft-cli \
+    (cd "$ROOT" && cargo build --release -p snipesound -p snipesound-cli \
       --bins --example man-and-completions --target "$CROSS_TARGET")
   else
-    (cd "$ROOT" && cargo build --release --locked -p soundcraft -p soundcraft-cli \
+    (cd "$ROOT" && cargo build --release -p snipesound -p snipesound-cli \
       --bins --example man-and-completions)
   fi
 fi
@@ -85,33 +86,33 @@ STAGE="$WORK/root"
 rm -rf "$WORK"
 
 # ---- stage an FHS tree (shared by every format) -------------------------------------------------
-install -Dm755 "$BIN/soundcraft" "$STAGE/usr/bin/soundcraft"
-install -Dm755 "$BIN/soundcraft-cli" "$STAGE/usr/bin/soundcraft-cli"
-"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/soundcraft" "$STAGE/usr/bin/soundcraft-cli" 2>/dev/null || true
+install -Dm755 "$BIN/snipesound" "$STAGE/usr/bin/snipesound"
+install -Dm755 "$BIN/snipesound-cli" "$STAGE/usr/bin/snipesound-cli"
+"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/snipesound" "$STAGE/usr/bin/snipesound-cli" 2>/dev/null || true
 install -Dm644 "$HERE/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 if [[ "$IS_NIGHTLY" = 1 ]]; then
-  sed -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.soundcraft.nightly-v1|' \
+  sed -e 's|^StartupWMClass=.*|StartupWMClass=com.snipebrowser.snipesound.nightly-v1|' \
       "$STAGE/usr/share/applications/$APP_ID.desktop" >"$STAGE/usr/share/applications/$APP_ID.desktop.tmp"
   mv "$STAGE/usr/share/applications/$APP_ID.desktop.tmp" "$STAGE/usr/share/applications/$APP_ID.desktop"
 fi
 install -Dm644 "$HERE/$APP_ID.mime.xml" "$STAGE/usr/share/mime/packages/$APP_ID.xml"
 mkdir -p "$STAGE/usr/share/metainfo"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$SOUNDCRAFT_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$SNIPESOUND_BUILD_DATE/g" \
   "$HERE/$APP_ID.metainfo.xml.in" >"$STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
 mkdir -p "$STAGE/usr/share/icons"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/usr/share/icons/"
 # The compile-time embedded nightly icon lives in assets/app-icon/hicolor for include_bytes!;
 # exclude it from staged FHS icons so stable and nightly packages never collide on it.
 rm -f "$STAGE/usr/share/icons/hicolor/256x256/apps/$APP_ID-nightly.png"
-mkdir -p "$STAGE/usr/share/doc/soundcraft"
-copy_docs "$STAGE/usr/share/doc/soundcraft"
-# soundcraft-cli's man pages and shell completions, from its clap definition, written by the
+mkdir -p "$STAGE/usr/share/doc/snipesound"
+copy_docs "$STAGE/usr/share/doc/snipesound"
+# snipesound-cli's man pages and shell completions, from its clap definition, written by the
 # example built above. A cross build runs it through $EMULATOR, like the --version check at the
 # end, and leaves them out without one. zsh reads site-functions on Fedora and openSUSE; the deb
 # also links the completion into Debian's vendor-completions (nfpm.yaml).
 CLI_DOCS="$BIN/examples/man-and-completions"
 if [[ -n "${CROSS_TARGET:-}" ]] && [[ -z "${EMULATOR:-}" ]]; then
-  warn "no EMULATOR to run the $CROSS_TARGET build, so soundcraft-cli's man pages and completions are left out"
+  warn "no EMULATOR to run the $CROSS_TARGET build, so snipesound-cli's man pages and completions are left out"
 else
   if [[ ! -x "$CLI_DOCS" ]]; then
     echo "error: $CLI_DOCS is missing: build it with the binaries (without --skip-build)" >&2
@@ -123,9 +124,9 @@ else
     "$CLI_DOCS" "$WORK/cli-docs"
   fi
   install -Dm644 -t "$STAGE/usr/share/man/man1" "$WORK"/cli-docs/*.1
-  install -Dm644 "$WORK/cli-docs/soundcraft-cli.bash" "$STAGE/usr/share/bash-completion/completions/soundcraft-cli"
-  install -Dm644 "$WORK/cli-docs/_soundcraft-cli" "$STAGE/usr/share/zsh/site-functions/_soundcraft-cli"
-  install -Dm644 "$WORK/cli-docs/soundcraft-cli.fish" "$STAGE/usr/share/fish/vendor_completions.d/soundcraft-cli.fish"
+  install -Dm644 "$WORK/cli-docs/snipesound-cli.bash" "$STAGE/usr/share/bash-completion/completions/snipesound-cli"
+  install -Dm644 "$WORK/cli-docs/_snipesound-cli" "$STAGE/usr/share/zsh/site-functions/_snipesound-cli"
+  install -Dm644 "$WORK/cli-docs/snipesound-cli.fish" "$STAGE/usr/share/fish/vendor_completions.d/snipesound-cli.fish"
 fi
 
 if command -v desktop-file-validate >/dev/null; then
@@ -146,10 +147,10 @@ if has tar; then
   cp -R "$STAGE/usr" "$WORK/tar/$BASENAME"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     # A Nightly binary only starts with its private profile, so an unpacked FHS tar (also the
-    # Flatpak's input) gets the same launcher the other Nightly formats install: bin/soundcraft
-    # starts bin/soundcraft-bin.
-    mv "$WORK/tar/$BASENAME/bin/soundcraft" "$WORK/tar/$BASENAME/bin/soundcraft-bin"
-    install -Dm755 "$HERE/nightly-launch.sh" "$WORK/tar/$BASENAME/bin/soundcraft"
+    # Flatpak's input) gets the same launcher the other Nightly formats install: bin/snipesound
+    # starts bin/snipesound-bin.
+    mv "$WORK/tar/$BASENAME/bin/snipesound" "$WORK/tar/$BASENAME/bin/snipesound-bin"
+    install -Dm755 "$HERE/nightly-launch.sh" "$WORK/tar/$BASENAME/bin/snipesound"
   fi
   tar -C "$WORK/tar" -czf "$DIST/$BASENAME.tar.gz" "$BASENAME"
   echo "wrote $DIST/$BASENAME.tar.gz"
@@ -172,25 +173,25 @@ if has deb || has rpm; then
   export VERSION
   export NFPM_ARCH="$DEB_ARCH"
   NFPM_STAGE="$STAGE"
-  export NFPM_NAME="soundcraft"
-  export NFPM_BIN="soundcraft"
-  export NFPM_CLI="soundcraft-cli"
+  export NFPM_NAME="snipesound"
+  export NFPM_BIN="snipesound"
+  export NFPM_CLI="snipesound-cli"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     NIGHTLY_DESK_ID="$APP_ID.nightly-v1"
-    export NFPM_NAME="soundcraft-nightly"
-    export NFPM_BIN="soundcraft-nightly"
-    export NFPM_CLI="soundcraft-nightly-cli"
+    export NFPM_NAME="snipesound-nightly"
+    export NFPM_BIN="snipesound-nightly"
+    export NFPM_CLI="snipesound-nightly-cli"
     NFPM_STAGE="$WORK/nfpm-root"
     rm -rf "$NFPM_STAGE"
     cp -R "$STAGE" "$NFPM_STAGE"
-    install -Dm755 "$NFPM_STAGE/usr/bin/soundcraft" "$NFPM_STAGE/usr/lib/soundcraft-nightly/soundcraft"
+    install -Dm755 "$NFPM_STAGE/usr/bin/snipesound" "$NFPM_STAGE/usr/lib/snipesound-nightly/snipesound"
     cat >"$NFPM_STAGE/usr/bin/$NFPM_BIN" <<'WRAPPER'
 #!/bin/sh
-# SoundCraft Nightly: the GUI runs with the Launcher's private profile, which holds ui.json,
+# SnipeSound Nightly: the GUI runs with the Launcher's private profile, which holds ui.json,
 # Autosave/, Presets/ and logs/ away from stable's settings folder.
 set -eu
-profile="${XDG_CONFIG_HOME:-${HOME:-}/.config}/soundcraft-nightly"
-bin=/usr/lib/soundcraft-nightly/soundcraft
+profile="${XDG_CONFIG_HOME:-${HOME:-}/.config}/snipesound-nightly"
+bin=/usr/lib/snipesound-nightly/snipesound
 # The Launcher's protocol, and a bare version query, pass through untouched.
 case "${1-}" in
   --launch-profile | --profile-root | --version | -V) exec "$bin" "$@" ;;
@@ -198,54 +199,54 @@ esac
 exec "$bin" --launch-profile nightly-v1 --profile-root "$profile" -- "$@"
 WRAPPER
     chmod 755 "$NFPM_STAGE/usr/bin/$NFPM_BIN"
-    rm -f "$NFPM_STAGE/usr/bin/soundcraft"
-    mv "$NFPM_STAGE/usr/bin/soundcraft-cli" "$NFPM_STAGE/usr/bin/$NFPM_CLI"
-    mv "$NFPM_STAGE/usr/share/doc/soundcraft" "$NFPM_STAGE/usr/share/doc/$NFPM_NAME"
-    sed -e "s#^Exec=soundcraft\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
-        -e "s|^TryExec=soundcraft$|TryExec=$NFPM_BIN|" \
+    rm -f "$NFPM_STAGE/usr/bin/snipesound"
+    mv "$NFPM_STAGE/usr/bin/snipesound-cli" "$NFPM_STAGE/usr/bin/$NFPM_CLI"
+    mv "$NFPM_STAGE/usr/share/doc/snipesound" "$NFPM_STAGE/usr/share/doc/$NFPM_NAME"
+    sed -e "s#^Exec=snipesound\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
+        -e "s|^TryExec=snipesound$|TryExec=$NFPM_BIN|" \
         -e "s|^Icon=$APP_ID$|Icon=$NIGHTLY_DESK_ID|" \
-        -e "s|^Name=SoundCraft$|Name=SoundCraft Nightly|" \
+        -e "s|^Name=SnipeSound$|Name=SnipeSound Nightly|" \
         -e '/^MimeType=/d' \
         "$NFPM_STAGE/usr/share/applications/$APP_ID.desktop" >"$NFPM_STAGE/usr/share/applications/$NIGHTLY_DESK_ID.desktop"
     rm -f "$NFPM_STAGE/usr/share/applications/$APP_ID.desktop"
     sed -e "s|<id>$APP_ID</id>|<id>$NIGHTLY_DESK_ID</id>|g" \
-        -e "s|<name>SoundCraft</name>|<name>SoundCraft Nightly</name>|g" \
+        -e "s|<name>SnipeSound</name>|<name>SnipeSound Nightly</name>|g" \
         -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$NIGHTLY_DESK_ID.desktop</launchable>|g" \
         -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$NIGHTLY_DESK_ID</icon>|g" \
-        -e "s|<binary>soundcraft</binary>|<binary>$NFPM_BIN</binary>|g" \
+        -e "s|<binary>snipesound</binary>|<binary>$NFPM_BIN</binary>|g" \
         -e '/<mediatype>/d' \
         "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml" >"$NFPM_STAGE/usr/share/metainfo/$NIGHTLY_DESK_ID.metainfo.xml"
     rm -f "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
     rm -rf "$NFPM_STAGE/usr/share/mime"
-    NIGHTLY_ICON="$ROOT/assets/app-icon/soundcraft-nightly.png"
+    NIGHTLY_ICON="$ROOT/assets/app-icon/snipesound-nightly.png"
     [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
     rm -rf "$NFPM_STAGE/usr/share/icons/hicolor"
     install -Dm644 "$NIGHTLY_ICON" \
       "$NFPM_STAGE/usr/share/icons/hicolor/256x256/apps/$NIGHTLY_DESK_ID.png"
     if [[ -d "$NFPM_STAGE/usr/share/man/man1" ]]; then
-      for man_file in "$NFPM_STAGE/usr/share/man/man1"/soundcraft-cli*.1; do
+      for man_file in "$NFPM_STAGE/usr/share/man/man1"/snipesound-cli*.1; do
         [[ -f "$man_file" ]] || continue
         man_base="$(basename "$man_file")"
-        sed -e 's/soundcraft-cli/soundcraft-nightly-cli/g' -e 's/SOUNDCRAFT-CLI/SOUNDCRAFT-NIGHTLY-CLI/g' \
+        sed -e 's/snipesound-cli/snipesound-nightly-cli/g' -e 's/SNIPESOUND-CLI/SNIPESOUND-NIGHTLY-CLI/g' \
           "$man_file" >"$man_file.tmp"
-        mv "$man_file.tmp" "$NFPM_STAGE/usr/share/man/man1/${NFPM_CLI}${man_base#soundcraft-cli}"
+        mv "$man_file.tmp" "$NFPM_STAGE/usr/share/man/man1/${NFPM_CLI}${man_base#snipesound-cli}"
         rm -f "$man_file"
       done
     fi
-    if [[ -f "$NFPM_STAGE/usr/share/bash-completion/completions/soundcraft-cli" ]]; then
-      sed -e 's/_soundcraft-cli/_soundcraft-nightly-cli/g' -e 's/soundcraft-cli/soundcraft-nightly-cli/g' \
-        "$NFPM_STAGE/usr/share/bash-completion/completions/soundcraft-cli" >"$NFPM_STAGE/usr/share/bash-completion/completions/$NFPM_CLI"
-      rm -f "$NFPM_STAGE/usr/share/bash-completion/completions/soundcraft-cli"
+    if [[ -f "$NFPM_STAGE/usr/share/bash-completion/completions/snipesound-cli" ]]; then
+      sed -e 's/_snipesound-cli/_snipesound-nightly-cli/g' -e 's/snipesound-cli/snipesound-nightly-cli/g' \
+        "$NFPM_STAGE/usr/share/bash-completion/completions/snipesound-cli" >"$NFPM_STAGE/usr/share/bash-completion/completions/$NFPM_CLI"
+      rm -f "$NFPM_STAGE/usr/share/bash-completion/completions/snipesound-cli"
     fi
-    if [[ -f "$NFPM_STAGE/usr/share/zsh/site-functions/_soundcraft-cli" ]]; then
-      sed -e 's/_soundcraft-cli/_soundcraft-nightly-cli/g' -e 's/soundcraft-cli/soundcraft-nightly-cli/g' \
-        "$NFPM_STAGE/usr/share/zsh/site-functions/_soundcraft-cli" >"$NFPM_STAGE/usr/share/zsh/site-functions/_$NFPM_CLI"
-      rm -f "$NFPM_STAGE/usr/share/zsh/site-functions/_soundcraft-cli"
+    if [[ -f "$NFPM_STAGE/usr/share/zsh/site-functions/_snipesound-cli" ]]; then
+      sed -e 's/_snipesound-cli/_snipesound-nightly-cli/g' -e 's/snipesound-cli/snipesound-nightly-cli/g' \
+        "$NFPM_STAGE/usr/share/zsh/site-functions/_snipesound-cli" >"$NFPM_STAGE/usr/share/zsh/site-functions/_$NFPM_CLI"
+      rm -f "$NFPM_STAGE/usr/share/zsh/site-functions/_snipesound-cli"
     fi
-    if [[ -f "$NFPM_STAGE/usr/share/fish/vendor_completions.d/soundcraft-cli.fish" ]]; then
-      sed -e 's/soundcraft-cli/soundcraft-nightly-cli/g' \
-        "$NFPM_STAGE/usr/share/fish/vendor_completions.d/soundcraft-cli.fish" >"$NFPM_STAGE/usr/share/fish/vendor_completions.d/$NFPM_CLI.fish"
-      rm -f "$NFPM_STAGE/usr/share/fish/vendor_completions.d/soundcraft-cli.fish"
+    if [[ -f "$NFPM_STAGE/usr/share/fish/vendor_completions.d/snipesound-cli.fish" ]]; then
+      sed -e 's/snipesound-cli/snipesound-nightly-cli/g' \
+        "$NFPM_STAGE/usr/share/fish/vendor_completions.d/snipesound-cli.fish" >"$NFPM_STAGE/usr/share/fish/vendor_completions.d/$NFPM_CLI.fish"
+      rm -f "$NFPM_STAGE/usr/share/fish/vendor_completions.d/snipesound-cli.fish"
     fi
   fi
   # nfpm expands env vars in fields like `version` and `arch`, but not in `contents[].src`.
@@ -282,17 +283,17 @@ if has appimage; then
     echo "no pinned AppImage runtime for $ARCH; build the AppImage on x86_64 or aarch64" >&2
     exit 2
   fi
-  APPDIR="$WORK/SoundCraft.AppDir"
+  APPDIR="$WORK/SnipeSound.AppDir"
   cp -R "$STAGE" "$APPDIR"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     cat >"$APPDIR/AppRun" <<'APPRUN'
 #!/bin/sh
-# SoundCraft Nightly: the GUI runs with the Launcher's private profile, which holds ui.json,
+# SnipeSound Nightly: the GUI runs with the Launcher's private profile, which holds ui.json,
 # Autosave/, Presets/ and logs/ away from stable's settings folder.
 set -eu
 HERE="$(dirname "$(readlink -f "$0")")"
-bin="$HERE/usr/bin/soundcraft"
-profile="${XDG_CONFIG_HOME:-${HOME:-}/.config}/soundcraft-nightly"
+bin="$HERE/usr/bin/snipesound"
+profile="${XDG_CONFIG_HOME:-${HOME:-}/.config}/snipesound-nightly"
 # The Launcher's protocol, and a bare version query, pass through untouched.
 case "${1-}" in
   --launch-profile | --profile-root | --version | -V) exec "$bin" "$@" ;;
@@ -302,12 +303,12 @@ APPRUN
     chmod 755 "$APPDIR/AppRun"
     APPIMAGE_ID="$APP_ID.nightly-v1"
     sed -e "s|^Icon=$APP_ID$|Icon=$APPIMAGE_ID|" \
-        -e "s|^Name=SoundCraft$|Name=SoundCraft Nightly|" \
+        -e "s|^Name=SnipeSound$|Name=SnipeSound Nightly|" \
         -e '/^MimeType=/d' \
         "$APPDIR/usr/share/applications/$APP_ID.desktop" >"$APPDIR/usr/share/applications/$APPIMAGE_ID.desktop"
     rm -f "$APPDIR/usr/share/applications/$APP_ID.desktop"
     cp "$APPDIR/usr/share/applications/$APPIMAGE_ID.desktop" "$APPDIR/$APPIMAGE_ID.desktop"
-    NIGHTLY_ICON="$ROOT/assets/app-icon/soundcraft-nightly.png"
+    NIGHTLY_ICON="$ROOT/assets/app-icon/snipesound-nightly.png"
     [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
     rm -rf "$APPDIR/usr/share/icons/hicolor"
     install -Dm644 "$NIGHTLY_ICON" \
@@ -315,7 +316,7 @@ APPRUN
     cp "$NIGHTLY_ICON" "$APPDIR/$APPIMAGE_ID.png"
     ln -s "$APPIMAGE_ID.png" "$APPDIR/.DirIcon"
   else
-    ln -s usr/bin/soundcraft "$APPDIR/AppRun"
+    ln -s usr/bin/snipesound "$APPDIR/AppRun"
     cp "$HERE/$APP_ID.desktop" "$APPDIR/$APP_ID.desktop"
     cp "$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png" "$APPDIR/$APP_ID.png"
     ln -s "$APP_ID.png" "$APPDIR/.DirIcon"
@@ -363,15 +364,15 @@ APPRUN
   # fetch only the blocks that changed in a newer release, through the .zsync published next to
   # each AppImage on GitHub Releases. `latest` is the newest published release that is not a
   # pre-release. A fork's builds point at its own releases through GITHUB_REPOSITORY.
-  REPO="${GITHUB_REPOSITORY:-storytold/soundcraft}"
+  REPO="${GITHUB_REPOSITORY:-steve12345585/SnipeSound}"
   UPDATE_ARGS=()
   if [[ "$IS_NIGHTLY" = 0 ]]; then
-    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|soundcraft-*-linux-$ARCH.AppImage.zsync"
+    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|snipesound-*-linux-$ARCH.AppImage.zsync"
     UPDATE_ARGS=(-u "$UPDATE_INFO")
   else
     # Nightly releases are GitHub pre-releases (`latest` only selects stable releases), so point
     # zsync update metadata at pre-release tags matching `-nightly` rather than stable `latest`.
-    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest-pre|soundcraft-*-nightly*-linux-$ARCH.AppImage.zsync"
+    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest-pre|snipesound-*-nightly*-linux-$ARCH.AppImage.zsync"
     UPDATE_ARGS=(-u "$UPDATE_INFO")
   fi
   # Extract-and-run: works without FUSE (containers, CI). The output embeds the static runtime,
@@ -387,9 +388,9 @@ APPRUN
 fi
 
 if [[ -z "${CROSS_TARGET:-}" ]]; then
-  "$STAGE/usr/bin/soundcraft-cli" --version
+  "$STAGE/usr/bin/snipesound-cli" --version
 elif [[ -n "${EMULATOR:-}" ]]; then
-  "$EMULATOR" "$STAGE/usr/bin/soundcraft-cli" --version
+  "$EMULATOR" "$STAGE/usr/bin/snipesound-cli" --version
 fi
 echo "==> done"
 ls -lh "$DIST"

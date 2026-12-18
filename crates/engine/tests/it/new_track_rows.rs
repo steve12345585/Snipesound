@@ -1,6 +1,6 @@
 use serde_json::json;
-use soundcraft_engine::Engine;
-use soundcraft_model::{ChannelFormat, TrackKind};
+use snipesound_engine::Engine;
+use snipesound_model::{ChannelFormat, TrackKind};
 
 /// Mixed rows preserve their order and share one selection and history step.
 #[test]

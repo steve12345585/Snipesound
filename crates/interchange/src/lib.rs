@@ -1,12 +1,12 @@
-//! Reusable interchange plan -> SoundCraft session. No processes, UI, or filesystem access.
+//! Reusable interchange plan -> SnipeSound session. No processes, UI, or filesystem access.
 //! Readers supply rational seconds. Endpoints are rounded independently (nearest, ties away
 //! from zero), so adjacent edits share exactly the same boundary without cumulative drift.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 pub mod aaf;
 
 use serde::{Deserialize, Serialize};
-use soundcraft_model::{ChannelFormat, Clip, ClipId, Session, Source, SourceId, Track, TrackId, TrackKind};
-use soundcraft_time::{FrameRate, MAX_POSITION, SampleRate};
+use snipesound_model::{ChannelFormat, Clip, ClipId, Session, Source, SourceId, Track, TrackId, TrackKind};
+use snipesound_time::{FrameRate, MAX_POSITION, SampleRate};
 use std::collections::HashMap;
 
 #[derive(Debug, thiserror::Error)]
@@ -29,7 +29,7 @@ impl Rational {
         let d = i128::from(self.1);
         let v = (n + d / 2) / d;
         if v > i128::from(MAX_POSITION) {
-            return Err(invalid("time exceeds SoundCraft limit"));
+            return Err(invalid("time exceeds SnipeSound limit"));
         }
         i64::try_from(v).map_err(|_| invalid("time overflow"))
     }
@@ -102,8 +102,8 @@ fn layout(channels: u16) -> Result<ChannelFormat> {
     }
 }
 fn name(s: &str) -> Result<()> {
-    if s.chars().count() > soundcraft_model::MAX_NAME_CHARS || s.is_empty() {
-        return Err(invalid("name empty or too long for SoundCraft"));
+    if s.chars().count() > snipesound_model::MAX_NAME_CHARS || s.is_empty() {
+        return Err(invalid("name empty or too long for SnipeSound"));
     }
     Ok(())
 }
@@ -154,10 +154,7 @@ pub fn build_session(plan: Plan) -> Result<Imported> {
             channels: m.channels,
             frames: m.frames,
             sample_rate: m.sample_rate,
-            format: soundcraft_model::FileFormat::Wav,
-            media_identity: None,
-            original_media_identity: None,
-            reference: Default::default(),
+            format: snipesound_model::FileFormat::Wav,
             time_reference: 0,
             unsaved: false,
         });
@@ -193,7 +190,7 @@ pub fn build_session(plan: Plan) -> Result<Imported> {
         }
         s.tracks.push(track);
     }
-    s.comments = "Imported by soundcraft-interchange schema v1; see accompanying import report for limitations.".into();
+    s.comments = "Imported by snipesound-interchange schema v1; see accompanying import report for limitations.".into();
     Ok(Imported { session: s, report })
 }
 

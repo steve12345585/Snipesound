@@ -21,15 +21,15 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 ## Changing code
 
 8. A PR SHOULD cover one issue and change nothing the fix does not need, except refactors; open an issue for other bugs you find. Moving code and changing behaviour SHOULD be separate PRs, so a move reviews as a move.
-9. Reusable parsers, codecs, protocols and widgets SHOULD live in storytold/craft-libs: extend it instead of adding an app copy. A move is its own PR that keeps behaviour, limits, attribution and tests; app-specific policy stays in the app. An app SHOULD NOT depend on another app's crates.
-10. Git dependencies SHOULD come only from storytold, with all storytold/craft-libs crates at one `rev` that is merged on storytold/craft-libs `main`; a `rev` move is its own PR.
+9. Reusable parsers, codecs, protocols and widgets SHOULD live in steve12345585/snipe-libs: extend it instead of adding an app copy. A move is its own PR that keeps behaviour, limits, attribution and tests; app-specific policy stays in the app. An app SHOULD NOT depend on another app's crates.
+10. Git dependencies SHOULD come only from storytold, with all steve12345585/snipe-libs crates at one `rev` that is merged on steve12345585/snipe-libs `main`; a `rev` move is its own PR.
 11. Apps SHOULD be Rust only: no handwritten JavaScript or TypeScript, Tauri, Electron or webview.
 12. Calendar dates SHOULD use `chrono`; code SHOULD NOT hand-roll calendar or UTC math.
 13. Fix the code a lint reports; you SHOULD NOT silence it with an `allow` attribute or a lint-config edit. Non-test code SHOULD NOT panic; `unsafe`, with its `allow(unsafe_code)`, belongs only in modules `## This repository` names, each block with a `// SAFETY:` comment.
 14. Panels SHOULD change engine state only through registered commands, so the automation interface can do everything a panel does. Colours, sizes and fonts SHOULD come from theme tokens, so every theme applies. Every feature SHOULD also work without the GUI, through the automation interface.
 15. You SHOULD NOT present unsupported, partial or placeholder behaviour as success: tell the user, in the GUI and in CLI and automation results.
-16. User-facing text SHOULD go through the translation system with English as the key. Feature PRs SHOULD add English only; translations are added in storytold/craft-i18n. A missing translation shows in English and SHOULD NOT block a PR or release.
-17. Workflows SHOULD call storytold/craft-common-actions. A feature or fix PR SHOULD NOT change `.github/workflows/`; a CI change goes in its own PR, for its own review.
+16. User-facing text SHOULD go through the translation system with English as the key. Feature PRs SHOULD add English only; translations are added in steve12345585/Snipe-i18n. A missing translation shows in English and SHOULD NOT block a PR or release.
+17. Workflows SHOULD call steve12345585/snipe-common-actions. A feature or fix PR SHOULD NOT change `.github/workflows/`; a CI change goes in its own PR, for its own review.
 18. Agent entry points (`<app>-cli mcp`) MUST refuse to start without `--automation-read-root` and `--automation-write-root` and refuse file access outside them.
 19. An append-only progress log SHOULD get a new fragment file per change, at the path `## This repository` names, instead of editing the log, so parallel PRs don't conflict.
 20. You MUST keep secrets and personal details, except credits a person consented to, out of code, logs, fixtures and requests. You MUST report a vulnerability through the repository's private security advisory, never in public.
@@ -40,7 +40,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 
 23. You MUST NOT copy another product's code, assets or wording, and MUST NOT read GPL, LGPL or AGPL source. An agent that operates a proprietary app MUST only write a behaviour specification; an agent that writes code MUST NOT operate that app or read its install. Before learning from another product or adding an asset or fixture: read standards/clean-room.md.
 24. Every asset and fixture MUST be our own work or allowed by the clean-room standard, with its provenance recorded in the same change.
-25. Font files SHOULD go in storytold/craft-fonts, not other repositories. Before adding or embedding a font, read standards/licences.md.
+25. Font files SHOULD go in steve12345585/snipe-fonts, not other repositories. Before adding or embedding a font, read standards/licences.md.
 26. A new dependency's licence MUST be on standards/licences.md; one not on it needs a merged RFC first, so leave the dependency out until then.
 
 ## Tests
@@ -63,25 +63,25 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 ## This repository
 <!-- craft-agents:end -->
 
-SoundCraft is an open-source, pure-Rust digital audio workstation (Pro Tools-class) for macOS, Windows, Linux, FreeBSD and the web (WASM). The audio callback never blocks, allocates in steady state, or panics.
+SnipeSound is an open-source, pure-Rust digital audio workstation (Pro Tools-class) for macOS, Windows, Linux, FreeBSD and the web (WASM). The audio callback never blocks, allocates in steady state, or panics.
 
 ### Layout
 Layers, checked by `cargo xtask layers`; nothing below L6 depends on egui, eframe, winit or rfd.
 
 | Layer | Crate | Role |
 |---|---|---|
-| L0 | `soundcraft-time`, `soundcraft-midi`, `soundcraft-video` | Timebases, tempo, grid; Standard MIDI Files; video demux and decoding |
-| L1 | `soundcraft-dsp`, `soundcraft-clap-host`, `soundcraft-vst3-host`, `soundcraft-au-host` | Plugins, offline processing, meters, FFT; CLAP, VST3 and Audio Unit hosts |
-| L2 | `soundcraft-model` | The session document |
-| L3 | `soundcraft-mix`, `soundcraft-interchange` | Mix engine for playback and offline bounce; interchange plans |
-| L4 | `soundcraft-engine`, `soundcraft-playback` | Command registry, undo, editing, import/export; audio device I/O (cpal) |
-| L5 | `soundcraft-automation` | MCP server and control-channel client |
-| L6 | `soundcraft-ui-egui` | The swappable UI |
+| L0 | `snipesound-time`, `snipesound-midi`, `snipesound-video` | Timebases, tempo, grid; Standard MIDI Files; video demux and decoding |
+| L1 | `snipesound-dsp`, `snipesound-clap-host`, `snipesound-vst3-host`, `snipesound-au-host` | Plugins, offline processing, meters, FFT; CLAP, VST3 and Audio Unit hosts |
+| L2 | `snipesound-model` | The session document |
+| L3 | `snipesound-mix`, `snipesound-interchange` | Mix engine for playback and offline bounce; interchange plans |
+| L4 | `snipesound-engine`, `snipesound-playback` | Command registry, undo, editing, import/export; audio device I/O (cpal) |
+| L5 | `snipesound-automation` | MCP server and control-channel client |
+| L6 | `snipesound-ui-egui` | The swappable UI |
 
-- Audio formats, codecs and waveform peaks come from `craft-audio` in `storytold/craft-libs`; `soundcraft_model::FileFormat` maps them onto the session model.
+- Audio formats, codecs and waveform peaks come from `craft-audio` in `steve12345585/snipe-libs`; `snipesound_model::FileFormat` maps them onto the session model.
 - Commands live in `crates/engine/src/cmd/*` (id, label, menu path, shortcut, params doc, `enabled`, `run`), each module with its own `specs()` registered in `crates/engine/src/cmd.rs`; UI-only commands in `crates/ui-egui/src/menus.rs` (`UI_COMMANDS`). Menus, shortcuts, CLI, control channel and MCP dispatch the same ids. Panels act through `engine.execute(id, params)`. Programmatic calls open no dialogs; `ui.menu.invoke` does.
 - Parity: `crates/engine/catalog/menus.txt` lists the reference menu leaves; `cargo xtask parity` writes `docs/parity-checklist.md`; a test enforces a floor that only rises.
-- Headless column ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): the parity report marks a leaf `headless: yes` only when the engine registry implements it (what `soundcraft-cli` and the MCP server load); the UI layer's `parity_with` extras never count. Other leaves take their `no`/`partial` value and `reach:` (`window`, `os`, `engine-gap`) from `HEADLESS` in `crates/engine/src/catalog.rs`, or read `unknown`. When a command lands, drop or narrow its mark; `headless_marks_are_current` fails on one that only hides a `yes`.
+- Headless column ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): the parity report marks a leaf `headless: yes` only when the engine registry implements it (what `snipesound-cli` and the MCP server load); the UI layer's `parity_with` extras never count. Other leaves take their `no`/`partial` value and `reach:` (`window`, `os`, `engine-gap`) from `HEADLESS` in `crates/engine/src/catalog.rs`, or read `unknown`. When a command lands, drop or narrow its mark; `headless_marks_are_current` fails on one that only hides a `yes`.
 - Progress docs: `ROADMAP.md`, `docs/gaps.md`, `docs/roadmap.md`, `docs/target-app-parity.md` and the per-area `docs/*-parity.md`. Releases: `docs/releasing.md` (push to `release`; `cargo xtask version [set X.Y.Z]`). Control protocol: `docs/control-protocol.md`.
 
 ### Checks
@@ -90,7 +90,7 @@ For the crates you changed: `cargo fmt`, `cargo clippy -p <crate> --all-targets`
 ### Paths and conventions
 - `unsafe` is allowed only in `crates/clap-host`, `crates/vst3-host` and `crates/au-host`.
 - Attribution file: [`ATTRIBUTION.md`](ATTRIBUTION.md) (path, author, source, license per asset); `cargo xtask assets` checks it. Icons are drawn in code (`crates/ui-egui/src/icons.rs`); demo audio is synthesised (`crates/engine/src/demo.rs`). The ArtCraft marks in `docs/brand/` are under `docs/brand/LICENSE-brand.txt`.
-- Run: `cargo run --release -p soundcraft -- --demo --control 0` (the control port is printed); drive it with JSON lines (`engine.execute`, `ui.screenshot`; methods in `crates/ui-egui/src/control.rs`). Offscreen render: `cargo run -p soundcraft-ui-egui --example ui_shot -- out.png [script.jsonl]`. Headless: `soundcraft-cli run --demo --cmd '...' --bounce out.wav`; MCP: install the CLI (`cargo install --path apps/soundcraft-cli --locked`, or use the absolute path of `target/release/soundcraft-cli` after `cargo build --release -p soundcraft-cli`), then add it to your agent tool's MCP client config as a stdio server the client starts: command `soundcraft-cli` (or that absolute path), args `mcp --automation-read-root DIR --automation-write-root DIR [--demo]`; it runs headless, confined to those folders. For the open window instead, let agents in (without the suite's `AI-MCP` flag, *Let AI agents use this window* on *Preferences › AI Agents*; with it, the ArtCraft Launcher's *Settings › AI agents* switch) and register plain `mcp` ([`docs/mcp.md`](docs/mcp.md); `crates/automation/src/agents.rs`, `crates/ui-egui/src/agents.rs`).
+- Run: `cargo run --release -p snipesound -- --demo --control 0` (the control port is printed); drive it with JSON lines (`engine.execute`, `ui.screenshot`; methods in `crates/ui-egui/src/control.rs`). Offscreen render: `cargo run -p snipesound-ui-egui --example ui_shot -- out.png [script.jsonl]`. Headless: `snipesound-cli run --demo --cmd '...' --bounce out.wav`; MCP: install the CLI (`cargo install --path apps/snipesound-cli --locked`, or use the absolute path of `target/release/snipesound-cli` after `cargo build --release -p snipesound-cli`), then add it to your agent tool's MCP client config as a stdio server the client starts: command `snipesound-cli` (or that absolute path), args `mcp --automation-read-root DIR --automation-write-root DIR [--demo]`; it runs headless, confined to those folders. For the open window instead, let agents in (without the suite's `AI-MCP` flag, *Let AI agents use this window* on *Preferences › AI Agents*; with it, the ArtCraft Launcher's *Settings › AI agents* switch) and register plain `mcp` ([`docs/mcp.md`](docs/mcp.md); `crates/automation/src/agents.rs`, `crates/ui-egui/src/agents.rs`).
 - Interface language: `Setup > Appearance > Language` or the `ui.language` command (English by default); catalogs are checked for placeholder parity and unique keys.
 - Contributor credits: `docs/contributors.md`.
 - `plan/` is an optional gitignored notebook.

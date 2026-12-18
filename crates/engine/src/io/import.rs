@@ -45,7 +45,7 @@ pub(crate) fn at_rate(mut buf: AudioBuffer, rate: u32, limit: usize) -> std::res
         return Err(RateError::TooLarge);
     }
     if from != rate {
-        buf.channels = soundcraft_dsp::offline::resample(&buf.channels, from, rate);
+        buf.channels = snipesound_dsp::offline::resample(&buf.channels, from, rate);
         buf.sample_rate = rate;
     }
     Ok(buf)
@@ -76,7 +76,7 @@ fn unique_audio_rel(s: &Session, stem: &str) -> String {
 pub fn add_source(s: &mut Session, name: &str, mut buf: AudioBuffer, path: Option<&str>, format: FileFormat) -> SourceId {
     let sr = s.sample_rate.hz();
     if buf.sample_rate != sr && buf.sample_rate > 0 {
-        buf.channels = soundcraft_dsp::offline::resample(&buf.channels, buf.sample_rate, sr);
+        buf.channels = snipesound_dsp::offline::resample(&buf.channels, buf.sample_rate, sr);
         buf.sample_rate = sr;
     }
     add_source_audio(s, name, Arc::new(SourceAudio::new(buf)), path, format)
@@ -98,9 +98,6 @@ fn add_source_audio(s: &mut Session, name: &str, audio: Arc<SourceAudio>, path: 
         frames: audio.frames() as u64,
         sample_rate: s.sample_rate.hz(),
         format,
-        media_identity: None,
-        original_media_identity: None,
-        reference: Default::default(),
         time_reference: 0,
         unsaved: true,
     });

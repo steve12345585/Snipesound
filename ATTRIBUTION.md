@@ -10,8 +10,7 @@ Assets must be original, public domain (CC0) or permissively licensed. See `AGEN
 
 All UI icons (tools, transport, track buttons) are drawn procedurally in
 `crates/ui-egui/src/icons.rs` by the SoundCraft contributors (MIT OR Apache-2.0). No UI icon image
-files are used. The app icon (`assets/app-icon/`, a singing nightingale drawn as original SVG by
-the SoundCraft contributors) is listed under Files below.
+files are used. The app icon (`assets/app-icon/`, the SnipeSound tile, derived from the supplied SnipeSound icon master) is listed under Files below.
 
 ## Audio
 
@@ -27,7 +26,7 @@ OFL-1.1; emoji-icon-font: MIT) and, at runtime, the operating system's own UI fo
 (never redistributed).
 
 The browser cannot reach the operating system's fonts, and egui's bundled faces carry no Han
-glyphs, so a Simplified Chinese interface would draw boxes. `assets/fonts/NotoSansSC-SoundCraftSubset.ttf`
+glyphs, so a Simplified Chinese interface would draw boxes. `assets/fonts/NotoSansSC-SnipeSoundSubset.ttf`
 is therefore compiled into the web build alone (`crates/ui-egui/src/fonts.rs`): a subset of the
 Noto Sans SC variable font, pinned at weight 400 and reduced with fontTools to the UI glyph set
 (the zh-Hans catalog, GB 2312 level-1 common characters, ASCII, Latin-1 letters and the UI's
@@ -48,27 +47,27 @@ here. The subset uses default_fonts; the parent face uses monochrome_emoji_fonts
 
 | Path | Author | Source | License |
 |---|---|---|---|
-| `docs/brand/artcraft-logo.svg` | ArtCraft Team | ArtCraft brand assets | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`) |
-| `docs/brand/artcraft-logo.png` | ArtCraft Team | ArtCraft brand assets | ArtCraft brand terms |
-| `docs/brand/artcraft-logo-white.svg` | ArtCraft Team | ArtCraft brand assets | ArtCraft brand terms |
-| `docs/brand/artcraft-logo-white.png` | ArtCraft Team | ArtCraft brand assets | ArtCraft brand terms |
-| `docs/brand/artcraft-mark.svg` | ArtCraft Team | ArtCraft brand assets | ArtCraft brand terms |
-| `docs/brand/artcraft-mark.png` | ArtCraft Team | ArtCraft brand assets | ArtCraft brand terms |
-| `docs/brand/artcraft-mark-black.svg` | ArtCraft Team | ArtCraft brand assets | ArtCraft brand terms |
-| `docs/brand/artcraft-mark-black.png` | ArtCraft Team | ArtCraft brand assets | ArtCraft brand terms |
-| `assets/fonts/NotoSansSC-SoundCraftSubset.ttf` | Google LLC / Noto Project Authors | Noto Sans SC variable font, subset to the UI glyph set and pinned at weight 400 (generated with fontTools by `docs/i18n/tools/subset_web_font.py`) | SIL Open Font License 1.1 (`assets/fonts/OFL.txt`) |
+| `docs/brand/snipe-mark.png` | Snipe project | Snipe mark, vector-traced SVG | Snipe brand terms (`docs/brand/LICENSE-brand.txt`) |
+| `docs/brand/snipe-mark.png` | Snipe project | Snipe mark | Snipe brand terms |
+| `docs/brand/snipe-logo.png` | Snipe project | Snipe wordmark, vector-traced SVG over `snipe-logo.png` | Snipe brand terms |
+| `docs/brand/snipe-logo.png` | Snipe project | Snipe wordmark | Snipe brand terms |
+| `docs/brand/snipe-logo-white.png` | Snipe project | Snipe wordmark (white), vector-traced SVG over `snipe-logo-white.png` | Snipe brand terms |
+| `docs/brand/snipe-logo-white.png` | Snipe project | Snipe wordmark (white) | Snipe brand terms |
+| `docs/brand/snipesound-icon.png` | Snipe project | SnipeSound app-icon master | Snipe brand terms |
+| `docs/brand/snipesound-wordmark.png` | Snipe project | SnipeSound wordmark master | Snipe brand terms |
+| `assets/fonts/NotoSansSC-SnipeSoundSubset.ttf` | Google LLC / Noto Project Authors | Noto Sans SC variable font, subset to the UI glyph set and pinned at weight 400 (generated with fontTools by `docs/i18n/tools/subset_web_font.py`) | SIL Open Font License 1.1 (`assets/fonts/OFL.txt`) |
 | `assets/fonts/OFL.txt` | Noto Project Authors / SIL | SIL Open Font License 1.1 text | OFL-1.1 |
-| `assets/app-icon/icon.svg` | SoundCraft contributors | original (hand-placed SVG paths; placeholder app icon) | MIT OR Apache-2.0 |
+| `assets/app-icon/icon.svg` | Snipe project | SnipeSound tile, vector-traced SVG over the supplied master | MIT OR Apache-2.0 |
 | `packaging/macos/dmg/` (all files) | @XusBadia | original (macOS DMG window background and layout, from the app icon; see `packaging/macos/dmg/README.md`) | MIT OR Apache-2.0 |
-| `assets/app-icon/soundcraft-1024.png` | SoundCraft contributors | original, rendered from `icon.svg` | MIT OR Apache-2.0 |
-| `assets/app-icon/soundcraft-macos-512.png` | SoundCraft contributors | original, rendered from `icon.svg` | MIT OR Apache-2.0 |
-| `assets/app-icon/soundcraft.icns` | SoundCraft contributors | original, rendered from `icon.svg` | MIT OR Apache-2.0 |
-| `assets/app-icon/soundcraft.ico` | SoundCraft contributors | original, rendered from `icon.svg` | MIT OR Apache-2.0 |
-| `assets/app-icon/hicolor/` | SoundCraft contributors | original, rendered from `icon.svg` (16–512 px PNGs and the scalable SVG) | MIT OR Apache-2.0 |
-| `assets/app-icon/soundcraft-nightly.png` | SoundCraft contributors | original, rendered from `icon.svg` with the Nightly badge | MIT OR Apache-2.0 |
-| `assets/app-icon/soundcraft-nightly-macos-512.png` | SoundCraft contributors | original, rendered from `icon.svg` with the Nightly badge | MIT OR Apache-2.0 |
-| `assets/app-icon/soundcraft-nightly.icns` | SoundCraft contributors | original, rendered from `icon.svg` with the Nightly badge | MIT OR Apache-2.0 |
-| `assets/app-icon/soundcraft-nightly.ico` | SoundCraft contributors | original, rendered from `icon.svg` with the Nightly badge | MIT OR Apache-2.0 |
+| `assets/app-icon/snipesound-1024.png` | SoundCraft contributors | original, derived from the SnipeSound icon master | MIT OR Apache-2.0 |
+| `assets/app-icon/snipesound-macos-512.png` | SoundCraft contributors | original, derived from the SnipeSound icon master | MIT OR Apache-2.0 |
+| `assets/app-icon/snipesound.icns` | SoundCraft contributors | original, derived from the SnipeSound icon master | MIT OR Apache-2.0 |
+| `assets/app-icon/snipesound.ico` | SoundCraft contributors | original, derived from the SnipeSound icon master | MIT OR Apache-2.0 |
+| `assets/app-icon/hicolor/` | SoundCraft contributors | original, derived from the SnipeSound icon master (16–512 px PNGs and the scalable SVG) | MIT OR Apache-2.0 |
+| `assets/app-icon/snipesound-nightly.png` | SoundCraft contributors | original, derived from the SnipeSound icon master (Nightly variant; upstream badge art not yet reapplied) | MIT OR Apache-2.0 |
+| `assets/app-icon/snipesound-nightly-macos-512.png` | SoundCraft contributors | original, derived from the SnipeSound icon master (Nightly variant; upstream badge art not yet reapplied) | MIT OR Apache-2.0 |
+| `assets/app-icon/snipesound-nightly.icns` | SoundCraft contributors | original, derived from the SnipeSound icon master (Nightly variant; upstream badge art not yet reapplied) | MIT OR Apache-2.0 |
+| `assets/app-icon/snipesound-nightly.ico` | SoundCraft contributors | original, derived from the SnipeSound icon master (Nightly variant; upstream badge art not yet reapplied) | MIT OR Apache-2.0 |
 | `docs/images/` | SoundCraft contributors | screenshots of SoundCraft rendered from the synthesised demo session | MIT OR Apache-2.0 |
 
 ## FreeBSD audio

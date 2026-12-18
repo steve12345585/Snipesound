@@ -3,7 +3,7 @@ use super::{CommandSpec, always};
 
 use crate::{Engine, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_model::ClipContent;
+use snipesound_model::ClipContent;
 use std::collections::BTreeMap;
 
 pub fn specs() -> Vec<CommandSpec> {
@@ -13,19 +13,19 @@ pub fn specs() -> Vec<CommandSpec> {
 }
 
 struct ClipContext<'a> {
-    track: &'a soundcraft_model::Track,
-    playlist: &'a soundcraft_model::Playlist,
+    track: &'a snipesound_model::Track,
+    playlist: &'a snipesound_model::Playlist,
     active: bool,
     session_sample_rate: u32,
 }
 
 fn check_audio_clip(
     ctx: &ClipContext<'_>,
-    clip: &soundcraft_model::Clip,
-    source: soundcraft_model::SourceId,
+    clip: &snipesound_model::Clip,
+    source: snipesound_model::SourceId,
     offset: i64,
-    metadata: Option<&soundcraft_model::Source>,
-    audio: Option<&soundcraft_model::SourceAudio>,
+    metadata: Option<&snipesound_model::Source>,
+    audio: Option<&snipesound_model::SourceAudio>,
     issues: &mut Vec<Value>,
 ) {
     let mut add = |code: &str, message: &str| {
@@ -43,12 +43,12 @@ fn check_audio_clip(
     if audio.buffer.sample_rate != ctx.session_sample_rate {
         add("sample_rate_mismatch", "Loaded audio differs from the session sample rate. Reimport it to convert to the session rate.");
     }
-    let frames = soundcraft_mix::source_frames(audio);
+    let frames = snipesound_mix::source_frames(audio);
     if audio.buffer.channels.is_empty() || frames == 0 {
         add("empty_audio", "Loaded audio has no playable frames. Reimport a valid audio file.");
         return;
     }
-    if soundcraft_mix::streamed(audio).is_none() && audio.buffer.channels.iter().any(|channel| channel.len() != frames) {
+    if snipesound_mix::streamed(audio).is_none() && audio.buffer.channels.iter().any(|channel| channel.len() != frames) {
         add("uneven_channels", "Loaded audio channels have different lengths. Reimport a valid audio file; bounds below use the shortest channel.");
     }
     if !clip.stretch.is_finite() || clip.stretch <= 0.0 || clip.length <= 0 {
@@ -98,7 +98,7 @@ fn report(e: &mut Engine, _: &Value) -> Result<Value> {
 mod tests {
     use super::*;
     use craft_audio::AudioBuffer;
-    use soundcraft_model::{Clip, ClipId, SourceAudio, SourceId};
+    use snipesound_model::{Clip, ClipId, SourceAudio, SourceId};
     use std::sync::Arc;
 
     fn check(e: &mut Engine) -> Value {
@@ -124,7 +124,7 @@ mod tests {
     fn reports_missing_media_in_inactive_takes() {
         let mut e = crate::demo::demo_engine();
         let t = e.session_mut().tracks.first_mut().unwrap();
-        let mut p = soundcraft_model::Playlist::new("Alternate take");
+        let mut p = snipesound_model::Playlist::new("Alternate take");
         p.clips.push(Clip::audio(ClipId(999), "Lost take", SourceId(999), 0, 0, 10));
         t.playlists.push(p);
         let r = check(&mut e);
@@ -142,7 +142,7 @@ mod tests {
         e.session_mut().pool.insert(id, Arc::new(SourceAudio::new(AudioBuffer::new(sr, 1, 10))));
         let t = e.session_mut().tracks.first_mut().unwrap();
         t.playlists.clear();
-        let mut p = soundcraft_model::Playlist::new("Bounds");
+        let mut p = snipesound_model::Playlist::new("Bounds");
         let mut c = Clip::audio(ClipId(999), "Stretch", id, 0, 0, 20);
         c.stretch = 2.0;
         p.clips.push(c);

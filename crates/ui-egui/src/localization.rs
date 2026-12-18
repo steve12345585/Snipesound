@@ -407,7 +407,7 @@ mod tests {
     }
 
     /// AGENTS.md rule 16: a feature PR adds English only, translations are added in
-    /// storytold/craft-i18n, and a string without one shows in English. So a reference menu label
+    /// steve12345585/Snipe-i18n, and a string without one shows in English. So a reference menu label
     /// that a catalog lacks is reported here, not a failure.
     #[test]
     fn menu_labels_without_a_translation_are_reported() {
@@ -626,7 +626,7 @@ mod tests {
     }
 
     /// AGENTS.md rule 16: a feature PR adds English only, translations are added in
-    /// storytold/craft-i18n, and a string without one shows in English. So a source string that a
+    /// steve12345585/Snipe-i18n, and a string without one shows in English. So a source string that a
     /// catalog lacks is reported here, not a failure.
     #[test]
     fn source_strings_without_a_translation_are_reported() {

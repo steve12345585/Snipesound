@@ -3,8 +3,8 @@ use super::{CommandSpec, always, bad, bool_or, position_param, str_param};
 
 use crate::{Engine, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_model::{BitDepthSetting, EditState};
-use soundcraft_time::FrameRate;
+use snipesound_model::{BitDepthSetting, EditState};
+use snipesound_time::FrameRate;
 
 macro_rules! toggle {
     ($id:literal, $label:literal, [$($m:literal),*], $sc:expr, $field:ident) => {

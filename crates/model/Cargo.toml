@@ -1,6 +1,6 @@
 [package]
-name = "soundcraft-model"
-description = "Compatibility facade for SoundCraft's shared native session format"
+name = "snipesound-model"
+description = "Compatibility facade for SnipeSound's shared native session format"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

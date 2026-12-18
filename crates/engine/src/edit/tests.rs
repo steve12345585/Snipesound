@@ -1,5 +1,5 @@
 use super::*;
-use soundcraft_model::{ChannelFormat, Source, SourceId, TrackKind};
+use snipesound_model::{ChannelFormat, Source, SourceId, TrackKind};
 
 fn session_with_clip() -> (Session, TrackId) {
     let mut s = Session::default();
@@ -11,10 +11,7 @@ fn session_with_clip() -> (Session, TrackId) {
         channels: 1,
         frames: 10_000,
         sample_rate: 48_000,
-        format: soundcraft_model::FileFormat::Wav,
-        media_identity: None,
-        original_media_identity: None,
-        reference: Default::default(),
+        format: snipesound_model::FileFormat::Wav,
         time_reference: 0,
         unsaved: false,
     });

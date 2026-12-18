@@ -1,5 +1,5 @@
 use craft_audio::{AudioBuffer, CodecId, Container, DecodeOptions, Decoder};
-use soundcraft_model::SourceAudio;
+use snipesound_model::SourceAudio;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -494,7 +494,7 @@ fn ensure_worker() -> bool {
     }
     let mut started = lock(&WORKER);
     if !*started {
-        *started = std::thread::Builder::new().name("soundcraft-stream".into()).spawn(worker).is_ok();
+        *started = std::thread::Builder::new().name("snipesound-stream".into()).spawn(worker).is_ok();
     }
     *started
 }
@@ -516,34 +516,34 @@ fn reap(registry: &RwLock<Streams>) {
 }
 
 /// Blocks that offline reads of the streamed sources in `s` could not get from their files.
-pub fn read_failures(s: &soundcraft_model::Session) -> u64 {
+pub fn read_failures(s: &snipesound_model::Session) -> u64 {
     read_failures_in(s, None)
 }
 
 /// [`read_failures`] of the sources of the clips that play in `range` only (all clips for
 /// `None`), so a failed read of another clip (an export running at the same time) is not
 /// counted against a render of `range`.
-pub fn read_failures_in(s: &soundcraft_model::Session, range: Option<soundcraft_time::Range>) -> u64 {
+pub fn read_failures_in(s: &snipesound_model::Session, range: Option<snipesound_time::Range>) -> u64 {
     sources_in(s, range).into_iter().filter_map(|id| s.pool.get(id)).filter_map(|a| streamed(a)).map(|st| st.read_failures()).sum()
 }
 
 /// Errors on the sources read by a single track's offline render.
-pub fn track_read_failures(s: &soundcraft_model::Session, track: soundcraft_model::TrackId, range: soundcraft_time::Range) -> u64 {
+pub fn track_read_failures(s: &snipesound_model::Session, track: snipesound_model::TrackId, range: snipesound_time::Range) -> u64 {
     let Some(track) = s.track(track) else { return 0 };
     let sources: std::collections::BTreeSet<_> =
-        track.clips().iter().filter(|clip| !clip.muted && clip.range().overlaps(&range)).filter_map(soundcraft_model::Clip::source).collect();
+        track.clips().iter().filter(|clip| !clip.muted && clip.range().overlaps(&range)).filter_map(snipesound_model::Clip::source).collect();
     sources.into_iter().filter_map(|id| s.pool.get(id)).filter_map(|a| streamed(a)).map(|st| st.read_failures()).sum()
 }
 
 /// The read failures of each streamed source in `s` so far, for [`read_failures_since`].
-pub fn read_failures_by_source(s: &soundcraft_model::Session) -> Vec<(soundcraft_model::SourceId, u64)> {
+pub fn read_failures_by_source(s: &snipesound_model::Session) -> Vec<(snipesound_model::SourceId, u64)> {
     sources_in(s, None).into_iter().filter_map(|id| Some((id, streamed(s.pool.get(id)?)?.read_failures()))).collect()
 }
 
 /// The read failures since `before` ([`read_failures_by_source`]) of the sources of the clips
 /// that play in `range`. Unlike comparing two [`read_failures_in`] counts, the span may grow
 /// between the two calls: a source it takes in later is compared with its own earlier count.
-pub fn read_failures_since(s: &soundcraft_model::Session, range: soundcraft_time::Range, before: &[(soundcraft_model::SourceId, u64)]) -> u64 {
+pub fn read_failures_since(s: &snipesound_model::Session, range: snipesound_time::Range, before: &[(snipesound_model::SourceId, u64)]) -> u64 {
     sources_in(s, Some(range))
         .into_iter()
         .filter_map(|id| {
@@ -554,13 +554,13 @@ pub fn read_failures_since(s: &soundcraft_model::Session, range: soundcraft_time
         .sum()
 }
 
-fn sources_in(s: &soundcraft_model::Session, range: Option<soundcraft_time::Range>) -> std::collections::BTreeSet<soundcraft_model::SourceId> {
+fn sources_in(s: &snipesound_model::Session, range: Option<snipesound_time::Range>) -> std::collections::BTreeSet<snipesound_model::SourceId> {
     s.tracks
         .iter()
         .flat_map(|t| t.clips())
         .filter(|c| range.is_none_or(|r| c.range().overlaps(&r)))
         .filter_map(|c| match c.content {
-            soundcraft_model::ClipContent::Audio { source, .. } => Some(source),
+            snipesound_model::ClipContent::Audio { source, .. } => Some(source),
             _ => None,
         })
         .collect()
@@ -612,7 +612,7 @@ pub fn source_span(audio: &SourceAudio, start: usize, len: usize) -> Result<Vec<
 /// where it starts and where a loop starts again. Then reads the cued blocks on this thread,
 /// every stream's first block before any stream's next one, for up to [`CUE_READ_BUDGET`]; the
 /// worker reads the rest, the most urgent first.
-pub fn cue_streams(s: &soundcraft_model::Session, positions: &[soundcraft_time::Samples]) {
+pub fn cue_streams(s: &snipesound_model::Session, positions: &[snipesound_time::Samples]) {
     // The registry is let go of before any file is read: a registry writer waiting meanwhile
     // would keep the audio thread from every stream.
     let cued: Vec<(Arc<StreamedAudio>, u64)> = {
@@ -630,7 +630,7 @@ pub fn cue_streams(s: &soundcraft_model::Session, positions: &[soundcraft_time::
         for (n, &pos) in positions.iter().enumerate() {
             for t in &s.tracks {
                 for c in t.clips() {
-                    let soundcraft_model::ClipContent::Audio { source, offset } = c.content else { continue };
+                    let snipesound_model::ClipContent::Audio { source, offset } = c.content else { continue };
                     if pos >= c.end() || c.start > pos.saturating_add((AHEAD * STREAM_BLOCK as u64) as i64) {
                         continue;
                     }
@@ -818,8 +818,8 @@ fn render_round() -> u64 {
 
 /// Lets the worker read the first blocks of `clip` before it starts playing: called on the
 /// audio thread for a clip that starts within a block after the one being rendered.
-pub(crate) fn hint_upcoming(s: &soundcraft_model::Session, clip: &soundcraft_model::Clip) {
-    let soundcraft_model::ClipContent::Audio { source, offset } = clip.content else { return };
+pub(crate) fn hint_upcoming(s: &snipesound_model::Session, clip: &snipesound_model::Clip) {
+    let snipesound_model::ClipContent::Audio { source, offset } = clip.content else { return };
     let Some(audio) = s.pool.get(source).filter(|a| is_stub(a)) else { return };
     if !crate::on_audio_thread() {
         return;
@@ -868,8 +868,8 @@ mod tests {
     use super::*;
     use crate::{render_clips, render_range};
     use craft_audio::{BitDepth, EncodeFormat, EncodeOptions};
-    use soundcraft_model::{ChannelFormat, Clip, Session, SourceId, TrackId, TrackKind};
-    use soundcraft_time::Range;
+    use snipesound_model::{ChannelFormat, Clip, Session, SourceId, TrackId, TrackKind};
+    use snipesound_time::Range;
 
     const FRAMES: usize = 3 * STREAM_BLOCK + 777;
 
@@ -877,7 +877,7 @@ mod tests {
 
     impl Scratch {
         fn new(tag: &str) -> Scratch {
-            let dir = std::env::temp_dir().join(format!("soundcraft-mix-stream-{tag}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("snipesound-mix-stream-{tag}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Scratch(dir)
@@ -1393,7 +1393,7 @@ mod tests {
         let moved = 36;
         let first = s.tracks[0].id;
         if let Some(pl) = s.track_mut(first).and_then(|t| t.playlist_mut()) {
-            pl.clips[0].content = soundcraft_model::ClipContent::Audio { source: SourceId(7), offset: block_offset(moved) };
+            pl.clips[0].content = snipesound_model::ClipContent::Audio { source: SourceId(7), offset: block_offset(moved) };
         }
         let hinted = Arc::clone(&st);
         render_until(s, 0, move || hinted.wanted().contains(&moved));

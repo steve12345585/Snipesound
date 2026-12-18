@@ -1,8 +1,8 @@
-# Target-app parity: SoundCraft vs Avid Pro Tools
+# Target-app parity: SnipeSound vs Avid Pro Tools
 
 > **Last reviewed:** 2026-11-14 · **Last updated:** 2026-11-23 · **Change:** minor (archived the 27 October–15 November progress recap; Performance row: recording is to disk (#84, #888); scores unchanged; previously minor: strict external-WAV AAF import; previously trivial: Frequency Shifter: 28 built-in processors; G-09/localization: pt-BR catalog; readiness estimates unchanged) · **Target:** Avid Pro Tools Ultimate 2026.4.1 (bundle 26.4.1.179, macOS)
 
-The authoritative assessment of how close SoundCraft is to Pro Tools. [`ROADMAP.md`](../ROADMAP.md)
+The authoritative assessment of how close SnipeSound is to Pro Tools. [`ROADMAP.md`](../ROADMAP.md)
 summarizes it, [`gaps.md`](gaps.md) itemizes every shortfall, and the per-dimension docs go deeper:
 [`ui-parity.md`](ui-parity.md), [`file-format-parity.md`](file-format-parity.md),
 [`hardware-parity.md`](hardware-parity.md), [`plugin-parity.md`](plugin-parity.md),
@@ -91,14 +91,14 @@ post-production, tracking) can switch. "Ready" is depth, correctness and fidelit
 | AI features | 1 % | **~5 %** | estimated | 30–50 | [gaps.md](gaps.md) | Pro Tools has speech-to-text transcription (upgraded in 2026.4); we have only an audio-to-MIDI pitch tracker |
 | **Weighted** | 100 % | **~40 %** | | **~950–1,450** (overlaps removed) | | |
 
-Agent control is not weighted (Pro Tools has only its scripting SDK); SoundCraft is ahead there:
+Agent control is not weighted (Pro Tools has only its scripting SDK); SnipeSound is ahead there:
 every command is reachable from the CLI, the JSON control channel and MCP.
 
 ## Mainstream practitioner and essentials user
 
 Both use one method. Each multiplies a weighted depth
 average by written-down discounts. Depths come from the [Feature areas](#feature-areas) table and
-the evidence there; issue numbers are `storytold/soundcraft` GitHub issues.
+the evidence there; issue numbers are `steve12345585/SnipeSound` GitHub issues.
 
 ### Mainstream practitioner: ~36 %
 

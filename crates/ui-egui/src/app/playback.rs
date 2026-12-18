@@ -34,15 +34,15 @@ impl SoundApp {
             p.update_session(self.engine.session_arc());
             // One round for both places: a second call would replace the first one's cues.
             match looped {
-                Some(l) => soundcraft_mix::cue_streams(self.engine.session(), &[from, l.start]),
-                None => soundcraft_mix::cue_streams(self.engine.session(), &[from]),
+                Some(l) => snipesound_mix::cue_streams(self.engine.session(), &[from, l.start]),
+                None => snipesound_mix::cue_streams(self.engine.session(), &[from]),
             }
             p.play(from, end, looped);
         } else {
             self.sim = Some((from, end, looped));
         }
         // The loop as the audio engine takes it: a range too short to loop is played once.
-        self.play_loop = looped.filter(|l| soundcraft_playback::loops(*l));
+        self.play_loop = looped.filter(|l| snipesound_playback::loops(*l));
         self.engine.transport.playing = true;
         self.engine.transport.position = from;
         self.last_write_at = i64::MIN;
@@ -112,7 +112,7 @@ impl SoundApp {
         // only opened for audio tracks. An inactive track keeps its record button but takes no
         // part (`plan_takes` leaves it out too), so it must not make the pass an audio one.
         let audio_tracks = self.engine.session().tracks.iter().any(|t| t.mixer.record_arm && !t.inactive && !t.kind.is_midi());
-        let midi_tracks = soundcraft_engine::io::records_midi(&self.engine);
+        let midi_tracks = snipesound_engine::io::records_midi(&self.engine);
         let midi_ready = midi_tracks && self.midi_connected();
         if midi_tracks && self.midi_pass_pending() {
             self.ui.status = crate::localization::text(
@@ -164,7 +164,7 @@ impl SoundApp {
         let sel = e.selection;
         // Loop recording needs a selection the transport will loop: one too short for that is
         // recorded as a punch, like any other selection.
-        if e.loop_record && !sel.is_empty() && soundcraft_playback::loops(sel) {
+        if e.loop_record && !sel.is_empty() && snipesound_playback::loops(sel) {
             self.record_start = sel.start;
             self.punch = None;
             self.start_play(sel.start, None, Some(sel));
@@ -184,9 +184,9 @@ impl SoundApp {
 
     /// Remember where the armed `takes` go (split into passes of `pass` when loop recording) and
     /// autosave that plan with the session.
-    fn plan_recording(&mut self, takes: Vec<soundcraft_engine::io::Take>, pass: Option<Samples>) {
+    fn plan_recording(&mut self, takes: Vec<snipesound_engine::io::Take>, pass: Option<Samples>) {
         let rate = self.recorder.as_ref().map_or(0, |r| r.sample_rate);
-        self.take_plan = Some(soundcraft_engine::io::Recording { start: self.record_start, pass, punch: self.punch, rate, takes });
+        self.take_plan = Some(snipesound_engine::io::Recording { start: self.record_start, pass, punch: self.punch, rate, takes });
         if let Some(root) = self.autosave_dir.clone() {
             self.queue_autosave(root);
         }
@@ -194,8 +194,8 @@ impl SoundApp {
 
     /// Arm the input for the record-enabled tracks; a session never saved records into its
     /// autosave folder. Returns the takes it records.
-    fn arm_recorder(&mut self) -> Result<Vec<soundcraft_engine::io::Take>, String> {
-        let name = soundcraft_engine::io::sanitize_name(&self.engine.session().name);
+    fn arm_recorder(&mut self) -> Result<Vec<snipesound_engine::io::Take>, String> {
+        let name = snipesound_engine::io::sanitize_name(&self.engine.session().name);
         // Without a settings folder the takes go under the temporary folder, in a folder of this
         // run's own that nobody else could have made first.
         let unsaved_dir = match &self.autosave_dir {
@@ -205,7 +205,7 @@ impl SoundApp {
             None => self.fallback_take_dir()?,
         };
         let Some(r) = &mut self.recorder else { return Err(crate::localization::text("no audio input device").into()) };
-        let plan = soundcraft_engine::io::plan_takes(&self.engine, &unsaved_dir, r.channels);
+        let plan = snipesound_engine::io::plan_takes(&self.engine, &unsaved_dir, r.channels);
         if plan.is_empty() {
             return Err(crate::localization::text("no audio track is record-enabled").into());
         }
@@ -214,17 +214,17 @@ impl SoundApp {
         // inherited access: no ACLs are set, so the temporary folder's own per-user access applies).
         if self.engine.path.is_none() {
             for dir in plan.iter().filter_map(|(_, _, path)| path.parent()) {
-                soundcraft_engine::autosave::create_folder(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+                snipesound_engine::autosave::create_folder(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
             }
         }
         let takes = plan
             .iter()
-            .map(|(track, inputs, path)| soundcraft_engine::io::Take { track: *track, path: path.clone(), channels: inputs.len() })
+            .map(|(track, inputs, path)| snipesound_engine::io::Take { track: *track, path: path.clone(), channels: inputs.len() })
             .collect();
         // Each take file holds no more than the session can read back; a longer take goes on in the next.
-        let files = soundcraft_playback::record::TakeFiles {
-            samples: soundcraft_engine::io::take_file_samples(r.sample_rate, self.engine.session().sample_rate.hz()),
-            part: soundcraft_engine::io::take_part,
+        let files = snipesound_playback::record::TakeFiles {
+            samples: snipesound_engine::io::take_file_samples(r.sample_rate, self.engine.session().sample_rate.hz()),
+            part: snipesound_engine::io::take_part,
         };
         r.arm(plan, files)?;
         Ok(takes)
@@ -237,7 +237,7 @@ impl SoundApp {
         if let Some(dir) = &self.fallback_take_dir {
             return Ok(dir.clone());
         }
-        let dir = soundcraft_engine::autosave::create_unique_folder(&std::env::temp_dir(), "SoundCraft")
+        let dir = snipesound_engine::autosave::create_unique_folder(&std::env::temp_dir(), "SnipeSound")
             .map_err(|e| format!("temporary take folder: {e}"))?;
         self.fallback_take_dir = Some(dir.clone());
         Ok(dir)
@@ -273,14 +273,14 @@ impl SoundApp {
         let engine_at = self.player.as_ref().map(|p| p.position());
         let stopped_at = super::midi::pass_stop(engine_at, self.engine.transport.position);
         let tracks = takes.len().max(1);
-        let plan = plan.unwrap_or_else(|| soundcraft_engine::io::Recording {
+        let plan = plan.unwrap_or_else(|| snipesound_engine::io::Recording {
             start: self.record_start,
             pass: None,
             punch: self.punch,
             rate: 0,
             takes: Vec::new(),
         });
-        let ids = soundcraft_engine::io::place_recording(&mut self.engine, &plan, takes);
+        let ids = snipesound_engine::io::place_recording(&mut self.engine, &plan, takes);
         // The audio engine may have confirmed the pass while the audio takes were finished: the
         // stop position and what the user is told go by one answer.
         let midi_confirmed = midi_confirmed || self.midi_pass_stopped_at(midi_pass).is_some();
@@ -321,7 +321,7 @@ impl SoundApp {
     /// automation since the previous one, and Stop writes a last point. A pass and whatever is
     /// dragged during it, its fader included, are one undo step.
     pub(crate) fn write_automation(&mut self) {
-        use soundcraft_model::AutomationMode as M;
+        use snipesound_model::AutomationMode as M;
         const PASS: &str = "automation_pass";
         let playing = self.is_playing();
         let may_write =
@@ -459,7 +459,7 @@ impl SoundApp {
                     if self.is_playing() {
                         // Playing on from `at` drops the end and loop of the earlier selection.
                         if let Some(p) = &self.player {
-                            soundcraft_mix::cue_streams(self.engine.session(), &[at]);
+                            snipesound_mix::cue_streams(self.engine.session(), &[at]);
                             p.play(at, None, None);
                         }
                         if let Some(sim) = &mut self.sim {
@@ -499,8 +499,8 @@ impl SoundApp {
                         if let Some(p) = &self.player {
                             // One round for both places, so the loop start keeps the destination's cue.
                             match self.play_loop.filter(|looped| looped.start != at) {
-                                Some(looped) => soundcraft_mix::cue_streams(self.engine.session(), &[at, looped.start]),
-                                None => soundcraft_mix::cue_streams(self.engine.session(), &[at]),
+                                Some(looped) => snipesound_mix::cue_streams(self.engine.session(), &[at, looped.start]),
+                                None => snipesound_mix::cue_streams(self.engine.session(), &[at]),
                             }
                             p.locate(at);
                         }
@@ -589,7 +589,7 @@ mod tests {
 
     #[test]
     fn the_fallback_take_folder_is_made_once_under_the_temporary_folder() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         let a = app.fallback_take_dir().unwrap();
         assert_eq!(a.parent(), Some(std::env::temp_dir().as_path()));
         assert!(a.is_dir());
@@ -602,11 +602,11 @@ mod tests {
     /// and playback continues from where it was.
     #[test]
     fn punching_out_while_playing_keeps_the_transport_running() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         app.run("track.new", json!({"count": 1, "format": "mono"})).unwrap();
         let track = app.engine.session().tracks[0].id;
         // A take already recorded over the punch range, so the punch-out has something to place.
-        let take = std::env::temp_dir().join(format!("soundcraft-punch-out-take-{}.wav", std::process::id()));
+        let take = std::env::temp_dir().join(format!("snipesound-punch-out-take-{}.wav", std::process::id()));
         let opts = craft_audio::EncodeOptions::new(craft_audio::EncodeFormat::Wav);
         std::fs::write(
             &take,
@@ -615,12 +615,12 @@ mod tests {
         .unwrap();
         app.record_start = 0;
         app.punch = Some(Range { start: 48_000, end: 96_000 });
-        app.take_plan = Some(soundcraft_engine::io::Recording {
+        app.take_plan = Some(snipesound_engine::io::Recording {
             start: 0,
             pass: None,
             punch: app.punch,
             rate: 48_000,
-            takes: vec![soundcraft_engine::io::Take { track, path: take.clone(), channels: 1 }],
+            takes: vec![snipesound_engine::io::Take { track, path: take.clone(), channels: 1 }],
         });
         // Punch out two seconds in: the playhead must keep its place, not restart from the top.
         app.start_play(96_000, None, None);
@@ -642,7 +642,7 @@ mod tests {
     /// still stops everything, from where it was.
     #[test]
     fn a_record_press_while_recording_but_stopped_still_stops() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         app.start_play(96_000, None, None);
         app.engine.transport.playing = false;
         app.engine.transport.recording = true;

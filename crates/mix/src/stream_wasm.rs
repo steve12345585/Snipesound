@@ -1,4 +1,4 @@
-use soundcraft_model::SourceAudio;
+use snipesound_model::SourceAudio;
 use std::convert::Infallible;
 use std::path::Path;
 use std::sync::Arc;
@@ -48,7 +48,7 @@ pub fn source_span(audio: &SourceAudio, start: usize, len: usize) -> Result<Vec<
     Ok(audio.buffer.channels.iter().map(|c| c.iter().skip(start).take(len).copied().collect()).collect())
 }
 
-pub fn cue_streams(_: &soundcraft_model::Session, _: &[soundcraft_time::Samples]) {}
+pub fn cue_streams(_: &snipesound_model::Session, _: &[snipesound_time::Samples]) {}
 
 pub fn open_streamed(_: &Path, _: u32, _: u64) -> Result<Option<Arc<SourceAudio>>, String> {
     Ok(None)
@@ -58,27 +58,27 @@ pub(crate) fn render_streamed(_: &SourceAudio, _: impl FnOnce(&mut dyn FnMut(usi
     false
 }
 
-pub(crate) fn hint_upcoming(_: &soundcraft_model::Session, _: &soundcraft_model::Clip) {}
+pub(crate) fn hint_upcoming(_: &snipesound_model::Session, _: &snipesound_model::Clip) {}
 
 pub(crate) fn next_render_round() {}
 
-pub fn read_failures(_: &soundcraft_model::Session) -> u64 {
+pub fn read_failures(_: &snipesound_model::Session) -> u64 {
     0
 }
 
-pub fn track_read_failures(_: &soundcraft_model::Session, _: soundcraft_model::TrackId, _: soundcraft_time::Range) -> u64 {
+pub fn track_read_failures(_: &snipesound_model::Session, _: snipesound_model::TrackId, _: snipesound_time::Range) -> u64 {
     0
 }
 
-pub fn read_failures_in(_: &soundcraft_model::Session, _: Option<soundcraft_time::Range>) -> u64 {
+pub fn read_failures_in(_: &snipesound_model::Session, _: Option<snipesound_time::Range>) -> u64 {
     0
 }
 
-pub fn read_failures_by_source(_: &soundcraft_model::Session) -> Vec<(soundcraft_model::SourceId, u64)> {
+pub fn read_failures_by_source(_: &snipesound_model::Session) -> Vec<(snipesound_model::SourceId, u64)> {
     Vec::new()
 }
 
-pub fn read_failures_since(_: &soundcraft_model::Session, _: soundcraft_time::Range, _: &[(soundcraft_model::SourceId, u64)]) -> u64 {
+pub fn read_failures_since(_: &snipesound_model::Session, _: snipesound_time::Range, _: &[(snipesound_model::SourceId, u64)]) -> u64 {
     0
 }
 
