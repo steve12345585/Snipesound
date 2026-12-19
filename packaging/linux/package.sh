@@ -45,6 +45,8 @@ ARCH="${CROSS_ARCH:-$(uname -m)}"
 case "$ARCH" in
   x86_64) DEB_ARCH=amd64 ;;
   i686 | i386) DEB_ARCH=i386 ;;
+  ppc64le | ppc64el) DEB_ARCH=ppc64el ;;
+  ppc64 | powerpc64) DEB_ARCH=ppc64 ;;
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   riscv64) DEB_ARCH=riscv64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
