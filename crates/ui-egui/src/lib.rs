@@ -10,6 +10,15 @@
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.snipebrowser.snipesound.png")),
     accent: Some([0x1f, 0xa5, 0xc9]),
+    id: "snipesound",
+    name: "SnipeSound",
+    tagline: "Recording, editing and mixing audio",
+    repo: "steve12345585/Snipesound",
+    former_ids: &["soundcraft"],
+    former_names: &["SoundCraft"],
+    developer: "Snipe Group Limited",
+    bundle_id_override: Some("com.snipebrowser.snipesound"),
+
     ..craft_update::suite::SOUNDCRAFT
 };
 
