@@ -235,7 +235,7 @@ mod bundle_tests {
         let (text, files) = read_bundle(&bytes, BUNDLE_LIMITS).unwrap();
         let mut s = Session::from_json(&text).unwrap();
         let mut later = s.sources[0].clone();
-        later.id = soundcraft_model::SourceId(s.alloc());
+        later.id = snipesound_model::SourceId(s.alloc());
         later.frames += 1;
         s.sources.push(later);
         let mut w = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));

@@ -3,8 +3,8 @@
 use super::{CommandSpec, always, bad, clip_id};
 use crate::{Engine, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_midi::{Note, Sequence};
-use soundcraft_model::{ClipContent, ClipId};
+use snipesound_midi::{Note, Sequence};
+use snipesound_model::{ClipContent, ClipId};
 use std::collections::BTreeSet;
 
 pub fn specs() -> Vec<CommandSpec> {
@@ -205,7 +205,7 @@ fn notes_set(e: &mut Engine, p: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soundcraft_model::{ChannelFormat, TrackKind};
+    use snipesound_model::{ChannelFormat, TrackKind};
 
     fn clip_with(velocities: &[u8]) -> (Engine, u64) {
         let mut e = Engine::default();

@@ -303,7 +303,7 @@ impl EngineArgs {
 
     /// `--save s` writes `s.scraft`: the engine adds the extension. A path that isn't Unicode never gets there.
     fn save_file(&self) -> Option<PathBuf> {
-        self.save.as_ref().map(|save| save.to_str().map_or_else(|| save.clone(), soundcraft_engine::io::session_file))
+        self.save.as_ref().map(|save| save.to_str().map_or_else(|| save.clone(), snipesound_engine::io::session_file))
     }
 
     /// `script` is the script file `script` runs, which no flag lets an output replace. --in-place

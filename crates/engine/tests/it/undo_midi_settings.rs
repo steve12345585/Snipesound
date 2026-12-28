@@ -2,7 +2,7 @@
 //! makes no undo step, so the user could not get them back.
 
 use serde_json::{Value, json};
-use soundcraft_engine::Engine;
+use snipesound_engine::Engine;
 
 fn run(e: &mut Engine, id: &str, params: Value) -> Value {
     e.execute(id, &params).unwrap_or_else(|err| panic!("{id}: {err}"))

@@ -1,7 +1,7 @@
 use super::{SoundApp, Ui, json, mono};
 
 /// Id, number, name, location, length, kind and track of one memory location.
-type Row = (soundcraft_model::MarkerId, u32, String, String, String, String, String);
+type Row = (snipesound_model::MarkerId, u32, String, String, String, String, String);
 
 /// A control the keyboard moves to is scrolled into view: the list may be wider than its window.
 fn into_view(resp: &egui::Response) {

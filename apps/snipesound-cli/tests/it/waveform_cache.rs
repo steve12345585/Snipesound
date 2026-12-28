@@ -7,7 +7,7 @@ use std::process::Command;
 const SAMPLES: usize = (1 << 23) + 1;
 
 fn run(args: &[&str]) {
-    let out = Command::new(crate::common::soundcraft_cli_binary()).env("SOUNDCRAFT_NO_PREFS", "1").arg("run").args(args).output().unwrap();
+    let out = Command::new(crate::common::snipesound_cli_binary()).env("SNIPESOUND_NO_PREFS", "1").arg("run").args(args).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
 }
 

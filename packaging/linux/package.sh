@@ -262,7 +262,7 @@ WRAPPER
   # The man pages and completions are named one by one (nfpm.yaml), so their entries go too.
   DROP_CLI_DOCS=
   [[ -f "$NFPM_STAGE/usr/share/zsh/site-functions/_$NFPM_CLI" ]] || DROP_CLI_DOCS='/^  # cli-docs:begin/,/^  # cli-docs:end/d;'
-  # The nightly has no MIME package (it doesn't take over SoundCraft's file types).
+  # The nightly has no MIME package (it doesn't take over SnipeSound's file types).
   DROP_MIME=
   # shellcheck disable=SC2016
   [[ -f "$NFPM_STAGE/usr/share/mime/packages/$NFPM_APP_ID.xml" ]] || DROP_MIME='\|^  - src: \${STAGE}/usr/share/mime/packages/|,+1d;'

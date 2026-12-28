@@ -2,8 +2,8 @@
 //! clips have less than the selection asks for.
 
 use serde_json::json;
-use soundcraft_engine::Engine;
-use soundcraft_model::{Clip, ClipId, Source, SourceId, TrackId};
+use snipesound_engine::Engine;
+use snipesound_model::{Clip, ClipId, Source, SourceId, TrackId};
 
 fn source(id: u64, frames: u64) -> Source {
     Source {
@@ -13,7 +13,7 @@ fn source(id: u64, frames: u64) -> Source {
         channels: 1,
         frames,
         sample_rate: 48_000,
-        format: soundcraft_model::FileFormat::Wav,
+        format: snipesound_model::FileFormat::Wav,
         media_identity: None,
         original_media_identity: None,
         reference: Default::default(),

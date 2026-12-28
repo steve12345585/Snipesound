@@ -17,7 +17,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Set Instrument",
             [],
             None,
-            "{track?, plugin: id, params?: {key: id (a numeric id as its decimal string, e.g. \"1575\": JSON keys are strings), or name (case-insensitive; ids win): value}} — an instrument or MIDI track's instrument: built-in, `clap:`, `vst3:` or `au:` id. value: number (the stored value, as `value` in mix.plugin_params), or text in the units `display` shows: a Toggle/Choice label, a hosted plugin's own text (e.g. \"29\" for 29 ms where the stored value is 0.028), or a built-in's display (e.g. \"-3 dB\", \"1.2 kHz\"); text that needs the plugin's own parsing uses the live instance when the app has that plugin loaded in the slot, and otherwise (CLI, MCP without the app) instantiates it temporarily; the desktop app, and an MCP connection to it (`soundcraft-cli mcp --connect`), never loads a plugin just to read text and refuses it until the plugin runs in the slot (right after an insert it does not yet; a number always works). Values are clamped; unknown keys, invalid values, two keys that resolve to the same id, and other fields are errors. Nothing is stored if any key fails.",
+            "{track?, plugin: id, params?: {key: id (a numeric id as its decimal string, e.g. \"1575\": JSON keys are strings), or name (case-insensitive; ids win): value}} — an instrument or MIDI track's instrument: built-in, `clap:`, `vst3:` or `au:` id. value: number (the stored value, as `value` in mix.plugin_params), or text in the units `display` shows: a Toggle/Choice label, a hosted plugin's own text (e.g. \"29\" for 29 ms where the stored value is 0.028), or a built-in's display (e.g. \"-3 dB\", \"1.2 kHz\"); text that needs the plugin's own parsing uses the live instance when the app has that plugin loaded in the slot, and otherwise (CLI, MCP without the app) instantiates it temporarily; the desktop app, and an MCP connection to it (`snipesound-cli mcp --connect`), never loads a plugin just to read text and refuses it until the plugin runs in the slot (right after an insert it does not yet; a number always works). Values are clamped; unknown keys, invalid values, two keys that resolve to the same id, and other fields are errors. Nothing is stored if any key fails.",
             has_selection,
             set_instrument
         ),
@@ -26,7 +26,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Set Instrument Parameter",
             [],
             None,
-            "{track?, param: id, number, or name (case-insensitive; ids win), value: number (the stored value, as `value` in mix.plugin_params), or text in the units `display` shows: a Toggle/Choice label, a hosted plugin's own text (e.g. \"29\" for 29 ms where the stored value is 0.028), or a built-in's display (e.g. \"-3 dB\", \"1.2 kHz\"); text that needs the plugin's own parsing uses the live instance when the app has that plugin loaded in the slot, and otherwise (CLI, MCP without the app) instantiates it temporarily; the desktop app, and an MCP connection to it (`soundcraft-cli mcp --connect`), never loads a plugin just to read text and refuses it until the plugin runs in the slot (right after an insert it does not yet; a number always works)}. One parameter of an instrument or MIDI track's instrument, built in or hosted (clamped into range). The session stores the id. The same as mix.insert_param with slot \"instrument\".",
+            "{track?, param: id, number, or name (case-insensitive; ids win), value: number (the stored value, as `value` in mix.plugin_params), or text in the units `display` shows: a Toggle/Choice label, a hosted plugin's own text (e.g. \"29\" for 29 ms where the stored value is 0.028), or a built-in's display (e.g. \"-3 dB\", \"1.2 kHz\"); text that needs the plugin's own parsing uses the live instance when the app has that plugin loaded in the slot, and otherwise (CLI, MCP without the app) instantiates it temporarily; the desktop app, and an MCP connection to it (`snipesound-cli mcp --connect`), never loads a plugin just to read text and refuses it until the plugin runs in the slot (right after an insert it does not yet; a number always works)}. One parameter of an instrument or MIDI track's instrument, built in or hosted (clamped into range). The session stores the id. The same as mix.insert_param with slot \"instrument\".",
             has_selection,
             set_instrument_param
         ),
@@ -84,7 +84,7 @@ fn set_instrument(e: &mut Engine, p: &Value) -> Result<Value> {
     // A hosted instrument starts from its own state, as on a track made with one: the defaults it
     // reports need not be what it loads with (a plugin that reports 0 for every parameter would
     // be silenced), so only the values given are stored (#2681).
-    if !soundcraft_mix::is_third_party(info.id) {
+    if !snipesound_mix::is_third_party(info.id) {
         for pi in info.params {
             ins.params.insert(pi.id.to_string(), pi.default);
         }
@@ -102,7 +102,7 @@ fn set_instrument(e: &mut Engine, p: &Value) -> Result<Value> {
     let rate = e.session().sample_rate.as_f64() as f32;
     if !bound.is_empty() {
         let sources = e.plugin_sources();
-        let mut resolver = ParameterValueResolver::new("mix.instrument", ins.clone(), rate, t, soundcraft_mix::INSTRUMENT_SLOT, sources);
+        let mut resolver = ParameterValueResolver::new("mix.instrument", ins.clone(), rate, t, snipesound_mix::INSTRUMENT_SLOT, sources);
         for (pi, v) in bound {
             values.push((pi.id.to_string(), resolver.resolve(pi, v)?));
         }
@@ -114,7 +114,7 @@ fn set_instrument(e: &mut Engine, p: &Value) -> Result<Value> {
         fill_slot(tr, Some(ins));
     }
     // A new instrument is a new instance, even of the plugin the track had.
-    e.replace_plugin_state(t, soundcraft_mix::INSTRUMENT_SLOT);
+    e.replace_plugin_state(t, snipesound_mix::INSTRUMENT_SLOT);
     // The plugin windows' Recent list; a save that fails keeps it for this run and says so.
     let mut reply = json!({"track": t, "plugin": info.id});
     if let Some(warning) = super::plugins::note_recent(e, info.id) {
@@ -157,7 +157,7 @@ fn transfer(e: &mut Engine, p: &Value) -> Result<Value> {
             tr.view = view;
         }
     }
-    e.replace_plugin_state(to, soundcraft_mix::INSTRUMENT_SLOT);
+    e.replace_plugin_state(to, snipesound_mix::INSTRUMENT_SLOT);
     Ok(json!({"track": to}))
 }
 
@@ -166,7 +166,7 @@ fn set_instrument_param(e: &mut Engine, p: &Value) -> Result<Value> {
     let param = param_id(id, p, "param")?;
     let value = p.get("value").ok_or_else(|| bad(id, "`value` must be a finite number or string"))?;
     let t = tracks_required(e, id, p)?.first().copied().ok_or_else(|| bad(id, "no track"))?;
-    fn instrument<'e>(e: &'e Engine, t: soundcraft_model::TrackId, id: &str) -> Result<&'e Insert> {
+    fn instrument<'e>(e: &'e Engine, t: snipesound_model::TrackId, id: &str) -> Result<&'e Insert> {
         e.session().track(t).and_then(|tr| tr.instrument.as_ref()).ok_or_else(|| bad(id, "the track has no instrument"))
     }
     let plugin_name = instrument(e, t, id)?.plugin.clone();
@@ -181,7 +181,7 @@ fn set_instrument_param(e: &mut Engine, p: &Value) -> Result<Value> {
         let ins = instrument(e, t, id)?.clone();
         let rate = e.session().sample_rate.as_f64() as f32;
         let sources = e.plugin_sources();
-        let mut resolver = ParameterValueResolver::new(id, ins, rate, t, soundcraft_mix::INSTRUMENT_SLOT, sources);
+        let mut resolver = ParameterValueResolver::new(id, ins, rate, t, snipesound_mix::INSTRUMENT_SLOT, sources);
         resolver.resolve(pi, value)?
     };
     let ins = e.session_mut().track_mut(t).and_then(|tr| tr.instrument.as_mut()).ok_or_else(|| bad(id, "the track has no instrument"))?;
@@ -406,7 +406,7 @@ mod tests {
         rms_of_a_note(&mut e, t, 1);
         assert_eq!(commit(&mut e), json!([]), "without an instrument there is no sound to commit");
         e.execute("mix.instrument", &json!({"track": t.0, "plugin": "subtractive_synth"})).unwrap();
-        let sound = |e: &Engine| soundcraft_mix::render_range(e.session(), Range::new(0, 96_000), 1024);
+        let sound = |e: &Engine| snipesound_mix::render_range(e.session(), Range::new(0, 96_000), 1024);
         let before = sound(&e);
         let committed = commit(&mut e);
         assert_eq!(committed.as_array().map(Vec::len), Some(1), "{committed}");
@@ -444,7 +444,7 @@ mod tests {
     /// The track's automation, and what it shows.
     fn automation(e: &Engine, t: TrackId) -> (Vec<(String, Vec<f32>)>, String) {
         let tr = e.session().track(t).unwrap();
-        let lane = |l: &soundcraft_model::AutomationLane| (soundcraft_model::auto_param_label(&l.param), l.points.iter().map(|p| p.value).collect());
+        let lane = |l: &snipesound_model::AutomationLane| (snipesound_model::auto_param_label(&l.param), l.points.iter().map(|p| p.value).collect());
         (tr.automation.iter().map(lane).collect(), tr.view.clone())
     }
 
@@ -498,7 +498,7 @@ mod tests {
     /// restores the generation that went with the document. Picking an instrument does the same.
     #[test]
     fn a_copied_instrument_gets_a_new_state_generation_that_undo_restores() {
-        let slot = soundcraft_mix::INSTRUMENT_SLOT;
+        let slot = snipesound_mix::INSTRUMENT_SLOT;
         let mut e = Engine::default();
         let (a, b) = (track(&mut e, "instrument"), track(&mut e, "instrument"));
         for t in [a, b] {
@@ -551,7 +551,7 @@ mod tests {
     /// refuse names none.
     #[test]
     fn an_instrument_transfer_names_the_instruments_it_moves_and_replaces() {
-        let slot = soundcraft_mix::INSTRUMENT_SLOT;
+        let slot = snipesound_mix::INSTRUMENT_SLOT;
         let mut e = Engine::default();
         let (keys, bass, audio) = (track(&mut e, "instrument"), track(&mut e, "instrument"), track(&mut e, "audio"));
         let named =

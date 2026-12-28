@@ -41,15 +41,15 @@ fn saving_over_another_session_takes_the_replace_button() {
 /// A file that an export would write over is named, and stays until Replace is clicked.
 #[test]
 fn exporting_over_a_file_takes_the_replace_button() {
-    let dir = std::env::temp_dir().join(format!("soundcraft-ui-export-replace-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipesound-ui-export-replace-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let mut engine = soundcraft_engine::demo::demo_engine();
+    let mut engine = snipesound_engine::demo::demo_engine();
     let clip = engine.session().track_by_name("Kick").unwrap().clips()[0].id;
     engine.execute("edit.select", &json!({"tracks": ["Kick"], "clips": [clip.0]})).unwrap();
     let app = SoundApp::new(engine, None, Services::default());
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -96,10 +96,10 @@ fn exporting_over_a_file_takes_the_replace_button() {
 /// The menu item asks where to save the text and writes it there. A command without a path still answers with the text.
 #[test]
 fn session_info_as_text_from_the_menu_asks_where_to_save() {
-    let dir = std::env::temp_dir().join(format!("soundcraft-ui-session-info-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipesound-ui-session-info-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let answer = app.run("file.export_session_text", json!({})).unwrap();
     assert!(app.dialogs.open.is_none(), "a command opens no prompt");
     menus::invoke_menu(&mut app, "file.export_session_text", "File > Export > Session Info as Text...");
@@ -108,7 +108,7 @@ fn session_info_as_text_from_the_menu_asks_where_to_save() {
     assert_eq!(file.extension().unwrap(), "txt");
     *path = file.to_string_lossy().into();
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

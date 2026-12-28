@@ -40,7 +40,7 @@ when SnipeSound reads it), PR #141 (bundled multilingual font fallbacks), issue 
 | Vietnamese | vi | 0 (0 %) | ❌ | 🟡 Latin with stacked diacritics, untested | no | none | 3–5 | ❌ |
 
 Other languages shipped: **2**. (Pro Tools also ships Traditional Chinese, zh-Hant.) Outside the key languages,
-SoundCraft also ships **Finnish** (`fi`), covering most of the same fixed UI strings and engine error
+SnipeSound also ships **Finnish** (`fi`), covering most of the same fixed UI strings and engine error
 templates as pt-BR (native review pending).
 
 Per-language hours exclude the shared catalog and script work above. Every UI family appends the

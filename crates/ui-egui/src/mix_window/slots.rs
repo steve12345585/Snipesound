@@ -3,7 +3,7 @@ use super::plugin_menu::{hosts_instrument, instrument_menu, plugin_info, plugin_
 use super::{Align2, Color32, Rect, Sense, SoundApp, Stroke, StrokeKind, Tokens, Track, Ui, bold, groove, json, pos2, raised_key, shade, vec2};
 use crate::widgets::show_focus;
 use egui::Pos2;
-use soundcraft_model::{INSERT_SLOTS, TrackId};
+use snipesound_model::{INSERT_SLOTS, TrackId};
 
 /// An instrument or MIDI track's INSTRUMENT row: a click on a set instrument opens its plugin window as an
 /// insert's click does (see `insert_slot`); right-click (or click, when none is set) picks another
@@ -87,12 +87,12 @@ pub(crate) fn instrument_slot(app: &mut SoundApp, ui: &mut Ui, track: &Track, r:
 }
 
 /// What the slot of `plugin` shows: its short name, or its id when it isn't installed here.
-pub(crate) fn shown_name(plugin: &soundcraft_model::Insert) -> &str {
+pub(crate) fn shown_name(plugin: &snipesound_model::Insert) -> &str {
     plugin_info(&plugin.plugin).map_or(plugin.plugin.as_str(), |info| info.short_name)
 }
 
 /// The whole name of `plugin`, for a hover text: its id when it isn't installed here.
-pub(crate) fn full_name(plugin: &soundcraft_model::Insert) -> &str {
+pub(crate) fn full_name(plugin: &snipesound_model::Insert) -> &str {
     plugin_info(&plugin.plugin).map_or(plugin.plugin.as_str(), |info| info.name)
 }
 
@@ -310,7 +310,7 @@ fn insert_dot(ui: &mut Ui, track: &Track, slot: usize, r: Rect) -> egui::Respons
 }
 
 /// The dot's focus ring, its hover text and its plugin list, which `open` toggles.
-fn dot_list(app: &mut SoundApp, ui: &mut Ui, id: soundcraft_model::TrackId, slot: usize, dot: &egui::Response, open: bool) {
+fn dot_list(app: &mut SoundApp, ui: &mut Ui, id: snipesound_model::TrackId, slot: usize, dot: &egui::Response, open: bool) {
     crate::plugin_windows::slot_drawn(app, (id, slot), dot);
     if dot.has_focus() {
         ui.painter().rect_stroke(dot.rect.shrink(0.5), 1.0, Stroke::new(1.5, dot_focus_colour(&Tokens::current())), egui::StrokeKind::Inside);
@@ -409,7 +409,7 @@ const GESTURE_KEY: &str = "insert_bypass:";
 
 /// Whether a mouse bypass gesture or a surround panner holds the engine's undo merge. Each ends it itself; the main window's idle pointer must not, since a gesture in the separate Mix window
 /// has a pointer of its own.
-pub(crate) fn gesture_holds_merge(engine: &soundcraft_engine::Engine) -> bool {
+pub(crate) fn gesture_holds_merge(engine: &snipesound_engine::Engine) -> bool {
     engine.merge_key().is_some_and(|k| k.starts_with(GESTURE_KEY) || k.starts_with(super::PANNER_KEY))
 }
 

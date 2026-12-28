@@ -175,11 +175,11 @@ fn split_stereo_keeps_the_mix_of_the_track() {
         e.execute("automation.set_point", &json!({"track": track.0, "param": param, "at": at, "value": value})).unwrap();
     }
     let range = Range::new(0, 192);
-    let before = soundcraft_mix::render_range(e.session(), range, 64);
+    let before = snipesound_mix::render_range(e.session(), range, 64);
     assert!(before[0].iter().any(|v| v.abs() > 0.001));
     split(&mut e, track);
     e.session_mut().track_mut(track).unwrap().inactive = true;
-    let after = soundcraft_mix::render_range(e.session(), range, 64);
+    let after = snipesound_mix::render_range(e.session(), range, 64);
     for (before, after) in before.iter().zip(&after) {
         assert!(before.iter().zip(after).all(|(a, b)| (a - b).abs() < 1e-5));
     }
@@ -237,10 +237,10 @@ fn split_stereo_keeps_the_surround_position() {
         send.surround = mixer.surround.map(|p| SurroundPan { y: 0.5, ..p });
         mixer.sends[0] = Some(send);
         let range = Range::new(0, 192);
-        let before = soundcraft_mix::render_range(e.session(), range, 64);
+        let before = snipesound_mix::render_range(e.session(), range, 64);
         split(&mut e, track);
         e.session_mut().track_mut(track).unwrap().inactive = true;
-        let after = soundcraft_mix::render_range(e.session(), range, 64);
+        let after = snipesound_mix::render_range(e.session(), range, 64);
         assert_eq!(before.len(), 6);
         for (ch, (before, after)) in before.iter().zip(&after).enumerate() {
             assert!(before.iter().zip(after).all(|(a, b)| (a - b).abs() < 1e-4), "{place}: channel {ch}");
@@ -267,6 +267,6 @@ fn split_of_an_inactive_track_stays_silent() {
     let (mut e, track, _) = fixture(ChannelFormat::Stereo, 2);
     e.execute("track.make_inactive", &json!({"tracks": [track.0], "inactive": true})).unwrap();
     split(&mut e, track);
-    let mix = soundcraft_mix::render_range(e.session(), Range::new(0, 192), 64);
+    let mix = snipesound_mix::render_range(e.session(), Range::new(0, 192), 64);
     assert!(mix.iter().flatten().all(|x| *x == 0.0));
 }

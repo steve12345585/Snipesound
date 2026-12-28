@@ -17,8 +17,8 @@ fn main() {
 fn enable_plugin_scans(cache: Option<std::path::PathBuf>) {
     match std::env::current_exe() {
         Ok(exe) => {
-            soundcraft_vst3_host::isolated::enable_for_cli(exe.clone(), cache.as_ref().map(|dir| dir.join("vst3.json")));
-            soundcraft_clap_host::isolated::enable_for_cli(exe, cache.map(|dir| dir.join("clap.json")));
+            snipesound_vst3_host::isolated::enable_for_cli(exe.clone(), cache.as_ref().map(|dir| dir.join("vst3.json")));
+            snipesound_clap_host::isolated::enable_for_cli(exe, cache.map(|dir| dir.join("clap.json")));
         }
         // Said as the app says it: without helpers a crashing plugin ends the command, and a scan
         // takes as long as loading every plugin in this process.

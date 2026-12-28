@@ -3,7 +3,7 @@ use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use soundcraft_ui_egui::{Services, SoundApp, menus};
+use snipesound_ui_egui::{Services, SoundApp, menus};
 
 const CHANGE_METER: &str = "Event > Time Operations > Change Meter...";
 
@@ -20,12 +20,12 @@ fn open_change_meter(h: &mut Harness<'_, SoundApp>) {
 
 #[test]
 fn change_meter_menu_preserves_the_session_until_apply() {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     app.run("event.meter", json!({"numerator": 3, "denominator": 4, "at": 0})).unwrap();
     assert!(!app.ui.show_time_ops, "the parameterized automation command still applies directly");
     let history = app.engine.undo_history();
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

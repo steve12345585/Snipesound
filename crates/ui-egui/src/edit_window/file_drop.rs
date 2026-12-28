@@ -11,9 +11,9 @@ use crate::import::Prepared;
 use crate::theme::{Tokens, regular};
 use egui::{Align2, Pos2, Rect, Stroke, StrokeKind, pos2};
 use serde_json::json;
-use soundcraft_engine::io::DecodedImport;
-use soundcraft_model::{Track, TrackId, TrackKind};
-use soundcraft_time::Samples;
+use snipesound_engine::io::DecodedImport;
+use snipesound_model::{Track, TrackId, TrackKind};
+use snipesound_time::Samples;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -264,13 +264,13 @@ impl Hover {
         let length = Arc::new(AtomicUsize::new(0));
         let known = Arc::clone(&length);
         let work = move || {
-            let frames = if saved { soundcraft_engine::io::frames_on_disk(Path::new(&text), rate) } else { None };
+            let frames = if saved { snipesound_engine::io::frames_on_disk(Path::new(&text), rate) } else { None };
             let _ = tx.send(match frames {
                 Some(frames) => {
                     known.store(frames, Ordering::Relaxed);
                     Err("read when it is dropped".to_owned())
                 }
-                None => soundcraft_engine::io::decode_import(&text, rate).map_err(|e| e.to_string()),
+                None => snipesound_engine::io::decode_import(&text, rate).map_err(|e| e.to_string()),
             });
             drop(running);
             ctx.request_repaint();

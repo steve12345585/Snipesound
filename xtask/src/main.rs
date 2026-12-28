@@ -22,7 +22,7 @@ fn cargo_child(args: &[&str]) -> Command {
     let mut cmd = Command::new(cargo_bin());
     cmd.args(args).current_dir(root());
     if matches!(args, ["test", ..] | ["nextest", "run", ..]) {
-        cmd.env("SOUNDCRAFT_AU_APPLE_ONLY", "1");
+        cmd.env("SNIPESOUND_AU_APPLE_ONLY", "1");
     }
     cmd
 }
@@ -141,7 +141,7 @@ fn parity() -> Result<(), String> {
 /// How many tracks play in time and how much memory long sessions take, on this computer. Not part
 /// of `ci`: the numbers depend on the machine.
 fn bench(args: &[String]) -> Result<(), String> {
-    let run = ["run", "--release", "-q", "-p", "soundcraft-engine", "--example", "session_bench", "--"];
+    let run = ["run", "--release", "-q", "-p", "snipesound-engine", "--example", "session_bench", "--"];
     cargo(&run.into_iter().chain(args.iter().map(String::as_str)).collect::<Vec<_>>())
 }
 
@@ -327,7 +327,7 @@ mod test_child_policy {
     #[test]
     fn audio_unit_isolation_applies_only_to_test_children() {
         let restriction =
-            |args: &[&str]| cargo_child(args).get_envs().any(|(name, value)| name == "SOUNDCRAFT_AU_APPLE_ONLY" && value == Some(OsStr::new("1")));
+            |args: &[&str]| cargo_child(args).get_envs().any(|(name, value)| name == "SNIPESOUND_AU_APPLE_ONLY" && value == Some(OsStr::new("1")));
         assert!(restriction(&["test", "--workspace"]));
         assert!(restriction(&["test", "--workspace", "--doc"]));
         assert!(restriction(&["nextest", "run", "--workspace"]));

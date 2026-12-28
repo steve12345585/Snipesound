@@ -627,7 +627,7 @@ pub(crate) fn not_implemented(id: &str) -> Option<&'static str> {
 /// menu item's path, the command's menu and label; Beat Analysis is "Event > Beat Detective" in the menu. The item is
 /// one of [`MENU_WINDOWS`] or a window command's own (Undo History).
 pub(crate) fn window_command_of(id: &str) -> Option<&'static str> {
-    let command = soundcraft_engine::find_command(id)?;
+    let command = snipesound_engine::find_command(id)?;
     let path =
         if id == "event.beat_detective" { "Event > Beat Detective".to_owned() } else { format!("{} > {}", command.menu.join(" > "), command.label) };
     let own = UI_COMMANDS.iter().map(|c| (c.2, c.0));
@@ -688,7 +688,7 @@ fn checked_state(app: &SoundApp, path: &str, id: Option<&str>) -> bool {
         Some("options.delay_compensation") => e.delay_compensation,
         Some("options.low_latency_monitoring") => e.flag("options.low_latency_monitoring"),
         Some("options.pre_fader_metering") => e.pre_fader_metering,
-        Some("options.monitor_record_enabled_input") => soundcraft_mix::monitors_armed_input(app.engine.session()),
+        Some("options.monitor_record_enabled_input") => snipesound_mix::monitors_armed_input(app.engine.session()),
         Some("options.solo_mode") => match path.rsplit(" > ").next().unwrap_or("") {
             l if l.starts_with("SIP") => !unavailable_solo_mode(path),
             l if l.starts_with("X-OR") => e.solo_mode.contains("xor"),
@@ -1059,15 +1059,15 @@ fn plugin_slot_command(app: &mut SoundApp, p: &Value) -> Result<Value, String> {
         return Ok(json!({"value": true, "slot": null}));
     }
     // A track named or numbered is that track or an error, never the selection instead.
-    let named = soundcraft_engine::cmd::track_param(&app.engine, "ui.plugin_slot", p, "track").map_err(|e| e.to_string())?;
+    let named = snipesound_engine::cmd::track_param(&app.engine, "ui.plugin_slot", p, "track").map_err(|e| e.to_string())?;
     let track = match named {
         Some(t) => t,
         None => *app.engine.target_tracks().first().ok_or("ui.plugin_slot: `track` required (no track is selected)")?,
     };
     let slot = p.get("slot").and_then(Value::as_u64).and_then(|s| usize::try_from(s).ok()).ok_or("ui.plugin_slot: `slot` required")?;
     let t = app.engine.session().track(track).ok_or_else(|| format!("ui.plugin_slot: no track {}", track.0))?;
-    if slot >= soundcraft_model::INSERT_SLOTS {
-        return Err(format!("ui.plugin_slot: slot {slot} is out of range (0–{})", soundcraft_model::INSERT_SLOTS - 1));
+    if slot >= snipesound_model::INSERT_SLOTS {
+        return Err(format!("ui.plugin_slot: slot {slot} is out of range (0–{})", snipesound_model::INSERT_SLOTS - 1));
     }
     if t.mixer.inserts.get(slot).is_some_and(Option::is_some) {
         return Err(format!("ui.plugin_slot: slot {slot} on {} is not empty", t.name));
@@ -1525,7 +1525,7 @@ mod tests {
         const SIP: &str = "Options > Solo Mode > SIP (Solo In Place)";
         const XOR: &str = "Options > Solo Mode > X-OR (Cancels Previous Solo)";
         const LATCH: &str = "Options > Solo Mode > Latch";
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let state = |app: &SoundApp, path: &str| item_state(app, path, Some("options.solo_mode"));
         let ticked = |app: &SoundApp| [SIP, XOR, LATCH].map(|p| state(app, p).1);
         assert_eq!(ticked(&app), [true, false, true], "a new session: SIP and Latch");
@@ -1703,7 +1703,7 @@ mod tests {
     /// #864: in the Track menu, greyed out until two mono audio tracks are selected.
     #[test]
     fn the_track_menu_merges_two_selected_mono_tracks() {
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let track = tree().into_iter().find(|n| n.path == "Track").unwrap();
         let item = track.children.iter().find(|n| n.label == "Merge into Stereo").expect("the menu lists it");
         let id = command_for_path(&item.path, &[]).expect("it runs a command");
@@ -1749,7 +1749,7 @@ mod tests {
     /// #1623: both are in the Edit menu and move the selected clip from there.
     #[test]
     fn the_edit_menu_moves_a_clip_to_the_next_track_and_back() {
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let clip = app.engine.session().track_by_name("Kick").unwrap().clips()[0].id;
         app.engine.execute("edit.select", &json!({"clips": [clip.0]})).unwrap();
         let edit = tree().into_iter().find(|n| n.path == "Edit").unwrap();
@@ -1786,7 +1786,7 @@ mod tests {
     /// window, as the menu item does; one for a command whose feature is not built says so and runs nothing.
     #[test]
     fn keys_saved_for_a_windows_twin_open_the_window_and_for_an_unbuilt_feature_say_so() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         assert!(!app.ui.show_playback_engine && !app.ui.show_time_ops && !app.ui.show_beat_detective);
         for id in ["setup.hardware", "event.time_ops_window", "event.beat_detective"] {
             assert!(invoke_shortcut_dialog(&mut app, id), "{id}");
@@ -1815,7 +1815,7 @@ mod tests {
     /// track it plays, the menu stays with that one, wherever the two are.
     #[test]
     fn track_instrument_menu_targets_a_midi_track_when_no_instrument_track_is_selected() {
-        let mut e = soundcraft_engine::Engine::default();
+        let mut e = snipesound_engine::Engine::default();
         let [above, inst, below] =
             ["midi", "instrument", "midi"].map(|kind| e.execute("track.new", &json!({"kind": kind})).unwrap()["tracks"][0].as_u64().unwrap());
         for (selected, target) in [(vec![above], above), (vec![below], below), (vec![above, below], above), (vec![above, inst, below], inst)] {
@@ -2002,7 +2002,7 @@ mod tests {
     /// disabled and the command refuses it instead of showing a switch that changes nothing heard.
     #[test]
     fn object_view_is_not_available() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let path = "View > Mix Window Views > Object";
         assert!(!item_state(&app, path, command_for_path(path, &ui_aliases()).as_deref()).0);
         let comments = "View > Mix Window Views > Comments";
@@ -2026,7 +2026,7 @@ mod tests {
                 leaves(&n.children, out);
             }
         }
-        let app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let mut paths = Vec::new();
         leaves(&tree(), &mut paths);
         let command = |path: &str| command_for_path(path, &ui_aliases());
@@ -2054,7 +2054,7 @@ mod tests {
     fn the_switches_the_window_disables_are_those_whose_help_says_nothing_uses_them() {
         use std::collections::BTreeSet;
         let listed: BTreeSet<&str> = NOT_IMPLEMENTED.iter().filter(|(_, why)| *why == UNUSED).map(|(id, _)| *id).collect();
-        let said: BTreeSet<&str> = soundcraft_engine::command_specs().iter().filter(|c| c.params.contains(UNUSED)).map(|c| c.id).collect();
+        let said: BTreeSet<&str> = snipesound_engine::command_specs().iter().filter(|c| c.params.contains(UNUSED)).map(|c| c.id).collect();
         assert_eq!(listed, said);
     }
 
@@ -2063,7 +2063,7 @@ mod tests {
     /// doing nothing.
     #[test]
     fn disk_allocation_is_not_available() {
-        let app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let path = "Setup > Disk Allocation...";
         let id = command_for_path(path, &ui_aliases()).expect("Disk Allocation has a command");
         assert!(!item_state(&app, path, Some(&id)).0);
@@ -2079,7 +2079,7 @@ mod tests {
         fn children<'a>(nodes: &'a [MenuNode], path: &str) -> Option<&'a [MenuNode]> {
             nodes.iter().find_map(|n| if n.path == path { Some(n.children.as_slice()) } else { children(&n.children, path) })
         }
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let tree = tree();
         let views = children(&tree, "View > Mix Window Views").expect("the Mix Window Views menu");
         let all = "View > Mix Window Views > All";

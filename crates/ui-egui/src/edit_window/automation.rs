@@ -1,7 +1,7 @@
 use super::gain_line::SLIDE;
 use super::layout::{sample_at, x_of};
 use super::{Align2, AutoParam, Color32, Pos2, Rect, Samples, Session, Shape, Stroke, Tokens, Track, TrackKind, pos2, regular};
-use soundcraft_model::TrackPlugins;
+use snipesound_model::TrackPlugins;
 
 pub(super) fn draw_automation(
     painter: &egui::Painter,
@@ -49,13 +49,13 @@ pub(super) fn draw_automation(
 }
 
 /// Apply the same sorted, retrace-aware stroke and range clearing as the commit path.
-pub(super) fn preview_stroke(track: &Track, param: &AutoParam, points: &[(Samples, f32)]) -> soundcraft_model::AutomationLane {
-    let mut lane = track.lane(param).cloned().unwrap_or_else(|| soundcraft_model::AutomationLane::new(param.clone()));
+pub(super) fn preview_stroke(track: &Track, param: &AutoParam, points: &[(Samples, f32)]) -> snipesound_model::AutomationLane {
+    let mut lane = track.lane(param).cloned().unwrap_or_else(|| snipesound_model::AutomationLane::new(param.clone()));
     // Once normalized, a stroke covers a single interval, including its endpoints.
     // Build its points separately, retaining the same value bounds as the engine's
     // set_point, then replace that interval once instead of scanning the whole
     // existing lane for each new sample, on every frame of the drag.
-    let mut stroke = soundcraft_model::AutomationLane::new(param.clone());
+    let mut stroke = snipesound_model::AutomationLane::new(param.clone());
     for (at, value) in super::drag::stroke_curve(points) {
         stroke.set_point(at, value);
     }
@@ -123,7 +123,7 @@ pub(super) fn auto_value(lane: Rect, (lo, hi): (f32, f32), y: f32) -> f32 {
 
 /// The automation a track's lane draws: its view's, or volume on the tracks that always show it.
 pub(super) fn shown_automation(track: &Track) -> Option<AutoParam> {
-    soundcraft_model::parse_auto_param(&track.view)
+    snipesound_model::parse_auto_param(&track.view)
         .or_else(|| matches!(track.kind, TrackKind::Master | TrackKind::Aux | TrackKind::Vca).then_some(AutoParam::Volume))
 }
 
@@ -165,9 +165,9 @@ pub(super) fn automation_id(p: &AutoParam) -> String {
     }
 }
 
-/// A slot as `soundcraft_model::parse_auto_param` reads it: a letter for 0..=25, the number beyond that.
+/// A slot as `snipesound_model::parse_auto_param` reads it: a letter for 0..=25, the number beyond that.
 fn slot_id(i: u8) -> String {
-    if i == soundcraft_model::INSTRUMENT_AUTO_SLOT {
+    if i == snipesound_model::INSTRUMENT_AUTO_SLOT {
         return "instrument".into();
     }
     if i < 26 { char::from(b'a' + i).to_string() } else { i.to_string() }
@@ -181,13 +181,13 @@ mod tests {
     #[test]
     fn an_empty_instrument_lane_runs_at_the_stored_value_or_the_default() {
         let mut s = Session::default();
-        let t = s.add_track(TrackKind::Instrument, soundcraft_model::ChannelFormat::Stereo, None);
-        let lane = soundcraft_model::parse_auto_param("plugin:instrument:cutoff").unwrap();
+        let t = s.add_track(TrackKind::Instrument, snipesound_model::ChannelFormat::Stereo, None);
+        let lane = snipesound_model::parse_auto_param("plugin:instrument:cutoff").unwrap();
         let track = s.track_mut(t).unwrap();
         track.instrument = None;
         assert!(set_value(track, &lane).abs() < f32::EPSILON, "no instrument");
-        track.instrument = Some(soundcraft_model::Insert::new("subtractive_synth"));
-        let default = soundcraft_dsp::plugin_info("subtractive_synth").and_then(|i| i.param("cutoff")).unwrap().default;
+        track.instrument = Some(snipesound_model::Insert::new("subtractive_synth"));
+        let default = snipesound_dsp::plugin_info("subtractive_synth").and_then(|i| i.param("cutoff")).unwrap().default;
         assert!(default > 0.0);
         assert!((set_value(track, &lane) - default).abs() < f32::EPSILON);
         track.instrument.as_mut().unwrap().params.insert("cutoff".into(), 800.0);

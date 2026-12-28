@@ -312,7 +312,7 @@ pub(crate) fn remember_selection(e: &mut Engine, before: &Session) {
 
 /// Moves the selection to another range or other tracks with `f`. Clips and Clip List files selected before
 /// no longer are then: the clip commands would act on those alone, while the window shows the new selection.
-fn select_material(ed: &mut soundcraft_model::EditState, f: impl FnOnce(&mut soundcraft_model::EditState)) {
+fn select_material(ed: &mut snipesound_model::EditState, f: impl FnOnce(&mut snipesound_model::EditState)) {
     let before = (ed.selection, ed.selected_tracks.clone());
     f(ed);
     if before != (ed.selection, ed.selected_tracks.clone()) {
@@ -470,7 +470,7 @@ fn cut_track(s: &mut Session, t: TrackId, r: snipesound_time::Range, sh: bool, f
     ops::clear_range(s, t, r, sh);
 }
 
-fn clear_lanes(s: &mut Session, t: TrackId, r: soundcraft_time::Range) {
+fn clear_lanes(s: &mut Session, t: TrackId, r: snipesound_time::Range) {
     for l in s.track_mut(t).into_iter().flat_map(|tr| &mut tr.automation) {
         l.clear_range(r.start, r.end);
     }
@@ -751,7 +751,7 @@ fn repeat_to_fill(e: &mut Engine, p: &Value) -> Result<Value> {
                     .collect();
                 if let Some(first) = trimmed.iter().map(|c| at + c.start).min() {
                     if let Some(end) = ends[i].filter(|end| *end < first) {
-                        ops::clear_range(s, *t, soundcraft_time::Range::new(end, first), false);
+                        ops::clear_range(s, *t, snipesound_time::Range::new(end, first), false);
                     }
                     ends[i] = trimmed.iter().map(|c| at + c.end()).max();
                 }
@@ -766,7 +766,7 @@ fn repeat_to_fill(e: &mut Engine, p: &Value) -> Result<Value> {
     let filled = at.min(range.end);
     for (t, end) in tracks.iter().zip(ends) {
         if let Some(end) = end.filter(|end| *end < filled) {
-            ops::clear_range(s, *t, soundcraft_time::Range::new(end, filled), false);
+            ops::clear_range(s, *t, snipesound_time::Range::new(end, filled), false);
         }
     }
     // The pasted spans and the cleared pauses can remove selected clips.
@@ -1090,7 +1090,7 @@ fn trim_to_fill(e: &mut Engine, p: &Value, cmd: &str, start: bool, end: bool) ->
 
 /// Moves the named edges of `c` to those of the selection `r`, as far as its file (`frames` long) reaches and
 /// the `(lo, hi)` pair, the earliest start and the latest end its neighbours leave room for, allow.
-fn fill_edges(c: &mut Clip, frames: Samples, (lo, hi): (Samples, Samples), r: soundcraft_time::Range, start: bool, end: bool) {
+fn fill_edges(c: &mut Clip, frames: Samples, (lo, hi): (Samples, Samples), r: snipesound_time::Range, start: bool, end: bool) {
     let (file_start, file_end) = file_span(c, frames);
     if start {
         ops::trim_start(c, r.start.max(file_start).max(lo));
@@ -1338,11 +1338,11 @@ fn nudge(e: &mut Engine, p: &Value) -> Result<Value> {
 /// tempo is another one: a selection that held them all still does, so the next nudge or cut takes them whole.
 fn nudged_selection(
     s: &Session,
-    r: soundcraft_time::Range,
+    r: snipesound_time::Range,
     step: Samples,
     ids: &[ClipId],
-    span: Option<soundcraft_time::Range>,
-) -> soundcraft_time::Range {
+    span: Option<snipesound_time::Range>,
+) -> snipesound_time::Range {
     let mut moved = r.shifted(step);
     // Nothing moved, so the selection may still cut clips that would have come apart there.
     if step == 0 {
@@ -1404,7 +1404,7 @@ fn move_to_track(e: &mut Engine, p: &Value, cmd: &str, down: bool) -> Result<Val
 /// are separated at its edges, then every clip inside it moves, over whatever it lands on, and
 /// leaves a gap where it was. Locked clips stay put. The material stops at 0, and the selection
 /// moves with it.
-fn nudge_range(e: &mut Engine, range: soundcraft_time::Range, step: Samples) -> Result<Value> {
+fn nudge_range(e: &mut Engine, range: snipesound_time::Range, step: Samples) -> Result<Value> {
     let tracks: Vec<TrackId> = e.session().edit.selected_tracks.clone();
     // Separate on a copy, so a nudge that moves nothing leaves the clips whole.
     let mut s = e.session().clone();
@@ -1430,7 +1430,7 @@ fn nudge_range(e: &mut Engine, range: soundcraft_time::Range, step: Samples) -> 
         // The selection moves by the material's step and stops at 0, so its end stays on the
         // material. With no material it moves whole, as a selection does.
         s.edit.selection =
-            if ids.is_empty() { s.edit.selection.shifted(-s.edit.selection.start) } else { soundcraft_time::Range::new(0, s.edit.selection.end) };
+            if ids.is_empty() { s.edit.selection.shifted(-s.edit.selection.start) } else { snipesound_time::Range::new(0, s.edit.selection.end) };
     }
     if s.edit.link_timeline_edit {
         s.edit.timeline_selection = s.edit.selection;
@@ -1786,7 +1786,7 @@ mod tests {
         e.execute("edit.select", &json!({"tracks": [t.0], "start": 20_000, "end": 30_000})).unwrap();
         e.execute("edit.nudge", &json!({"direction": 1})).unwrap();
         assert_eq!(bounds(&e, t), [(0, 20_000, 0), (25_000, 35_000, 20_000), (35_000, 60_000, 35_000)]);
-        assert_eq!(e.session().edit.selection, soundcraft_time::Range::new(25_000, 35_000));
+        assert_eq!(e.session().edit.selection, snipesound_time::Range::new(25_000, 35_000));
         assert!(e.undo());
         assert_eq!(bounds(&e, t), [(0, 60_000, 0)]);
 
@@ -1859,7 +1859,7 @@ mod tests {
         e.execute("edit.select", &json!({"tracks": [t.0], "start": 20_000, "end": 30_000})).unwrap();
         e.execute("edit.nudge", &json!({"direction": -1})).unwrap();
         assert_eq!(bounds(&e, t), [(0, 5_000, 0), (5_000, 15_000, 20_000), (15_000, 20_000, 15_000), (30_000, 60_000, 30_000)]);
-        assert_eq!(e.session().edit.selection, soundcraft_time::Range::new(5_000, 15_000));
+        assert_eq!(e.session().edit.selection, snipesound_time::Range::new(5_000, 15_000));
     }
 
     /// Five range nudges move the same piece on by the step each time and leave the rest alone;
@@ -1982,7 +1982,7 @@ mod tests {
 
     #[test]
     fn trim_clip_only_moves_the_matching_range_on_its_own_track() {
-        use soundcraft_model::{ChannelFormat, TrackKind};
+        use snipesound_model::{ChannelFormat, TrackKind};
 
         let (engine, track, ids) = trim_session(&[(20_000, 10_000, 0)]);
         let mut session = engine.session().clone();
@@ -2022,8 +2022,8 @@ mod tests {
             e.execute("options.link_timeline_edit", &json!({"value": linked})).unwrap();
             let reply = e.execute("edit.select", &json!({"start": 1_000, "end": 2_000, "timeline": true})).unwrap();
             let edit = &e.session().edit;
-            let set = soundcraft_time::Range::new(1_000, 2_000);
-            let (selection, clips) = if linked { (set, vec![]) } else { (soundcraft_time::Range::new(20_000, 30_000), ids) };
+            let set = snipesound_time::Range::new(1_000, 2_000);
+            let (selection, clips) = if linked { (set, vec![]) } else { (snipesound_time::Range::new(20_000, 30_000), ids) };
             assert_eq!((edit.timeline_selection, edit.selection, &edit.selected_clips), (set, selection, &clips), "linked: {linked}");
             let expected = json!({"selection": selection, "timeline_selection": set, "tracks": [t], "clips": clips, "sources": []});
             assert_eq!(reply, expected, "linked: {linked}");
@@ -2081,7 +2081,7 @@ mod tests {
     /// Earlier versions could save linked selections that differ. They open as the edit selection; unlinked ones stay (#1925).
     #[test]
     fn linked_selections_saved_apart_open_as_one() {
-        let (edit, timeline) = (soundcraft_time::Range::new(20_000, 30_000), soundcraft_time::Range::new(5_000, 6_000));
+        let (edit, timeline) = (snipesound_time::Range::new(20_000, 30_000), snipesound_time::Range::new(5_000, 6_000));
         for (linked, expected) in [(true, edit), (false, timeline)] {
             let mut s = Session::default();
             (s.edit.selection, s.edit.timeline_selection, s.edit.link_timeline_edit) = (edit, timeline, linked);
@@ -2310,13 +2310,13 @@ mod tests {
         let (track, start, len) = (t.id, clip.start, clip.length);
         let source = clip.source().unwrap();
         let copied = s.pool.get(source).unwrap().clone();
-        let folder = std::env::temp_dir().join("soundcraft-copied-from");
+        let folder = std::env::temp_dir().join("snipesound-copied-from");
         e.session_mut().folder = Some(folder.clone());
         e.execute("edit.copy", &json!({"tracks": [track], "start": start, "end": start + len})).unwrap();
         // The other session: another folder, and the same number holds another file.
         e.session_mut().folder = None;
         let other = craft_audio::AudioBuffer { sample_rate: e.session().sample_rate.hz(), channels: vec![vec![0.25; 4_800]] };
-        e.session_mut().pool.insert(source, std::sync::Arc::new(soundcraft_model::SourceAudio::new(other)));
+        e.session_mut().pool.insert(source, std::sync::Arc::new(snipesound_model::SourceAudio::new(other)));
         let at = e.session().content_end() + 48_000;
         e.execute("edit.paste", &json!({"tracks": [track], "at": at})).unwrap();
         let s = e.session();
@@ -2339,7 +2339,7 @@ mod tests {
         let t = e.session().track_by_name("Kick").unwrap();
         let (track, start, len, clips) = (t.id, t.clips()[0].start, t.clips()[0].length, t.clips().len());
         e.execute("edit.copy", &json!({"tracks": [track], "start": start, "end": start + len})).unwrap();
-        e.session_mut().sample_rate = soundcraft_time::SampleRate::new(96_000).unwrap();
+        e.session_mut().sample_rate = snipesound_time::SampleRate::new(96_000).unwrap();
         let at = e.session().content_end() + 48_000;
         let err = e.execute("edit.paste", &json!({"tracks": [track], "at": at})).unwrap_err();
         assert!(err.to_string().contains("96000 Hz"), "{err}");
@@ -2363,7 +2363,7 @@ mod tests {
             src.path = "other.wav".into();
         }
         let other = craft_audio::AudioBuffer { sample_rate: s.sample_rate.hz(), channels: vec![vec![0.25; 4_800]] };
-        s.pool.insert(source, std::sync::Arc::new(soundcraft_model::SourceAudio::new(other)));
+        s.pool.insert(source, std::sync::Arc::new(snipesound_model::SourceAudio::new(other)));
         let at = s.content_end() + 48_000;
         e.execute("edit.paste", &json!({"tracks": [track], "at": at})).unwrap();
         let s = e.session();
@@ -2386,7 +2386,7 @@ mod tests {
         let (track, start, len, clips) = (t.id, t.clips()[0].start, t.clips()[0].length, t.clips().len());
         let source = t.clips()[0].source().unwrap();
         for src in e.session_mut().sources.iter_mut().filter(|src| src.id == source) {
-            src.media_identity = Some(soundcraft_model::MediaIdentity::BroadcastWave(craft_audio::BwfUmid::from_material_uuid([4; 16])));
+            src.media_identity = Some(snipesound_model::MediaIdentity::BroadcastWave(craft_audio::BwfUmid::from_material_uuid([4; 16])));
             // A path the session's stored-path rule refuses on this system.
             src.path = if cfg!(windows) { "Audio Files/take:2.wav" } else { r"C:\Audio\k.wav" }.into();
         }
@@ -2394,10 +2394,10 @@ mod tests {
         // The other session: the same number holds another file.
         let s = e.session_mut();
         let other = craft_audio::AudioBuffer { sample_rate: s.sample_rate.hz(), channels: vec![vec![0.25; 4_800]] };
-        s.pool.insert(source, std::sync::Arc::new(soundcraft_model::SourceAudio::new(other)));
+        s.pool.insert(source, std::sync::Arc::new(snipesound_model::SourceAudio::new(other)));
         let n = s.sources.len();
         let at = s.content_end() + 48_000;
-        let dir = std::env::temp_dir().join(format!("soundcraft-paste-folders-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-paste-folders-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         for folders in [json!({"enabled": false}), json!({"enabled": true, "folders": [&dir]})] {
             e.execute("media.configure", &folders).unwrap();
@@ -2445,7 +2445,7 @@ mod tests {
         let rate = e.session().sample_rate.hz();
         for id in ids {
             let other = craft_audio::AudioBuffer { sample_rate: rate, channels: vec![vec![0.25; 4_800]] };
-            e.session_mut().pool.insert(id, std::sync::Arc::new(soundcraft_model::SourceAudio::new(other)));
+            e.session_mut().pool.insert(id, std::sync::Arc::new(snipesound_model::SourceAudio::new(other)));
         }
         let n = e.session().sources.len();
         let at = e.session().content_end() + 48_000;
@@ -2486,7 +2486,7 @@ mod tests {
         let (track, start, len) = (t.id, t.clips()[0].start, t.clips()[0].length);
         e.execute("edit.copy", &json!({"tracks": [track], "start": start, "end": start + len})).unwrap();
         e.clipboard.tracks[0][0].start = 2_400;
-        e.session_mut().sample_rate = soundcraft_time::SampleRate::new(96_000).unwrap();
+        e.session_mut().sample_rate = snipesound_time::SampleRate::new(96_000).unwrap();
         let n = e.session().sources.len();
         let at = e.session().content_end() + 48_000;
         e.execute("edit.paste_repeat_to_fill", &json!({"tracks": [track], "start": at, "end": at + 1_200})).unwrap();
@@ -2503,7 +2503,7 @@ mod tests {
         let (keys, kick) = (s.track_by_name("Keys").unwrap(), s.track_by_name("Kick").unwrap());
         let start = keys.clips()[0].start.max(kick.clips()[0].start);
         e.execute("edit.copy", &json!({"tracks": ["Keys", "Kick"], "start": start, "end": start + 4_800})).unwrap();
-        e.session_mut().sample_rate = soundcraft_time::SampleRate::new(96_000).unwrap();
+        e.session_mut().sample_rate = snipesound_time::SampleRate::new(96_000).unwrap();
         let at = e.session().content_end() + 48_000;
         e.execute("edit.paste", &json!({"tracks": ["Lead"], "at": at})).unwrap();
         let err = e.execute("edit.paste", &json!({"tracks": ["Lead", "Hats"], "at": at + 48_000})).unwrap_err();

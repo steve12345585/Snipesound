@@ -45,20 +45,20 @@ use std::sync::Arc;
 use dirty::same_document;
 
 /// The plugins of a track: its instrument, then what is in its insert slots.
-pub(crate) fn track_plugins(t: &Track) -> impl Iterator<Item = &soundcraft_model::Insert> {
+pub(crate) fn track_plugins(t: &Track) -> impl Iterator<Item = &snipesound_model::Insert> {
     t.instrument.iter().chain(t.mixer.inserts.iter().flatten())
 }
 
 /// [`track_plugins`], to change them.
-pub(crate) fn track_plugins_mut(t: &mut Track) -> impl Iterator<Item = &mut soundcraft_model::Insert> {
+pub(crate) fn track_plugins_mut(t: &mut Track) -> impl Iterator<Item = &mut snipesound_model::Insert> {
     t.instrument.iter_mut().chain(t.mixer.inserts.iter_mut().flatten())
 }
 
 /// The plugins that play one of `files`, each with its track. `clip.clear` takes the file from them.
 pub fn plugins_playing<'a>(
     s: &'a Session,
-    files: &'a BTreeSet<soundcraft_model::SourceId>,
-) -> impl Iterator<Item = (&'a Track, &'a soundcraft_model::Insert)> {
+    files: &'a BTreeSet<snipesound_model::SourceId>,
+) -> impl Iterator<Item = (&'a Track, &'a snipesound_model::Insert)> {
     s.tracks
         .iter()
         .flat_map(|t| track_plugins(t).map(move |plugin| (t, plugin)))
@@ -68,7 +68,7 @@ pub fn plugins_playing<'a>(
 /// Every source a track's plugins play: a Sampler's sample, an IR Reverb's impulse response. What
 /// copies, strips or reads a track's audio goes by this, so no plugin is left naming a source of
 /// another session.
-pub(crate) fn plugin_sources(t: &Track) -> impl Iterator<Item = soundcraft_model::SourceId> + '_ {
+pub(crate) fn plugin_sources(t: &Track) -> impl Iterator<Item = snipesound_model::SourceId> + '_ {
     track_plugins(t).filter_map(|plugin| plugin.sample)
 }
 
@@ -86,14 +86,14 @@ const MAX_JOURNAL_ENTRY_BYTES: usize = 64 * 1024; // 64 KiB
 /// the start of `main`, before plugins are scanned or instantiated; offline renders driven on
 /// that thread can then deliver UI-thread plugin messages between blocks.
 pub fn register_plugin_ui_thread() {
-    soundcraft_vst3_host::register_ui_thread();
+    snipesound_vst3_host::register_ui_thread();
 }
 
 /// Lets go of the third-party plugins that were dropped on another thread, such as that of an audio
 /// stream that ended late: they wait for the UI thread. Call it there, once per frame.
 pub fn release_dropped_plugins() {
-    soundcraft_clap_host::release_dropped();
-    soundcraft_vst3_host::release_dropped();
+    snipesound_clap_host::release_dropped();
+    snipesound_vst3_host::release_dropped();
 }
 
 /// Shuts the third-party plugin hosts down, running the module exit of every plugin binary they
@@ -166,7 +166,7 @@ pub enum TransportRequest {
     CancelTake,
     /// Record, into this edit selection: the one the Record had when it was asked. A command
     /// after it (Return to Zero) moved the selection before the host started the pass.
-    RecordInto(soundcraft_time::Range),
+    RecordInto(snipesound_time::Range),
     /// Move the transport here. A move during a record pass (a loop pass too) ends the pass at
     /// the moment of the move, and the transport plays on from here in a line, without recording.
     Locate(Samples),
@@ -188,7 +188,7 @@ pub enum TransportRequest {
     PlaySelection,
     /// Play this range the way `Play` plays the edit selection, also while playing: a running transport starts over with
     /// the range's end or loop.
-    PlayRange(soundcraft_time::Range),
+    PlayRange(snipesound_time::Range),
     Pause,
     HalfSpeed,
     Scrub(Samples),
@@ -259,14 +259,14 @@ impl Clipboard {
                 let end = start.saturating_add(clip.length);
                 let ticks = |at| session.tempo.samples_to_ticks(at, session.sample_rate);
                 self.midi_tick_lengths.insert(clip.id, ticks(end).saturating_sub(ticks(start)));
-                self.midi_places.insert(clip.id, edit::TickSpan::of(session, soundcraft_time::Range::new(start, end), range_start));
+                self.midi_places.insert(clip.id, edit::TickSpan::of(session, snipesound_time::Range::new(start, end), range_start));
             }
         }
         self.tracks.push(clips);
     }
 
     /// Give each clip of `s` pasted from one of `copied` the Clip Effects that one was copied with.
-    pub(crate) fn give_effects(&self, s: &mut Session, copied: &[Clip], pasted: &[soundcraft_model::ClipId]) {
+    pub(crate) fn give_effects(&self, s: &mut Session, copied: &[Clip], pasted: &[snipesound_model::ClipId]) {
         for (clip, new) in copied.iter().zip(pasted) {
             if let Some(effects) = self.effects.get(&clip.id) {
                 effects.give(s, *new);
@@ -288,7 +288,7 @@ impl Clipboard {
     /// How long the copied range is in `s` from `at` on when it keeps its length in ticks, as MIDI does.
     pub(crate) fn range_at(&self, s: &Session, at: Samples) -> Samples {
         self.copied_at.as_ref().map_or(self.length, |(tempo, sr, start)| {
-            let copied = soundcraft_time::Range::new(*start, start.saturating_add(self.length));
+            let copied = snipesound_time::Range::new(*start, start.saturating_add(self.length));
             edit::TickSpan::between(edit::TimeCtx { tempo, sr: *sr }, copied).length_at(s, at, self.length)
         })
     }
@@ -320,14 +320,14 @@ impl Clipboard {
     }
 
     /// The numbers of the copied sources whose audio `s` holds as it is ([`held_in`]).
-    pub(crate) fn held_sources(&self, s: &Session) -> Vec<soundcraft_model::SourceId> {
+    pub(crate) fn held_sources(&self, s: &Session) -> Vec<snipesound_model::SourceId> {
         self.sources.iter().filter(|c| c.audio.is_some() && held_in(c, s)).map(|c| c.source.id).collect()
     }
 
     /// Keep the audio of the copied sources `held` (from [`Clipboard::held_sources`]) as `s` holds
     /// it now, after it replaced the audio handles (a save that moved streamed audio), so a paste
     /// into the session still finds them held.
-    pub(crate) fn rehold(&mut self, s: &Session, held: &[soundcraft_model::SourceId]) {
+    pub(crate) fn rehold(&mut self, s: &Session, held: &[snipesound_model::SourceId]) {
         for c in self.sources.iter_mut().filter(|c| held.contains(&c.source.id)) {
             if let Some(audio) = s.pool.media(c.source.id) {
                 c.audio = Some(audio.clone());
@@ -343,7 +343,7 @@ impl Clipboard {
 
     /// The sources of the audio clips that a paste onto `dest` tracks places, of those that start
     /// less than `until` after the paste point.
-    fn placed_sources(&self, dest: usize, until: Samples) -> std::collections::BTreeSet<soundcraft_model::SourceId> {
+    fn placed_sources(&self, dest: usize, until: Samples) -> std::collections::BTreeSet<snipesound_model::SourceId> {
         self.placed_tracks(dest).flat_map(|i| self.tracks[i].iter().filter(|c| c.start < until).filter_map(Clip::source)).collect()
     }
 
@@ -361,7 +361,7 @@ impl Clipboard {
         file: Option<&str>,
         dest: usize,
         until: Samples,
-        in_folders: &dyn Fn(&soundcraft_model::Source) -> bool,
+        in_folders: &dyn Fn(&snipesound_model::Source) -> bool,
     ) -> Option<String> {
         let placed = self.placed_sources(dest, until);
         if placed.is_empty() {
@@ -401,7 +401,7 @@ impl Clipboard {
         for copied in &mut self.sources {
             let old = copied.source.id;
             if !held_in(copied, s) {
-                let id = soundcraft_model::SourceId(s.alloc());
+                let id = snipesound_model::SourceId(s.alloc());
                 copied.source.id = id;
                 if placed.contains(&old) {
                     let mut src = copied.source.clone();
@@ -416,8 +416,8 @@ impl Clipboard {
             ids.insert(old, copied.source.id);
         }
         for c in self.tracks.iter_mut().flatten() {
-            if let soundcraft_model::ClipContent::Audio { source, .. } = &mut c.content {
-                *source = *ids.entry(*source).or_insert_with(|| soundcraft_model::SourceId(s.alloc()));
+            if let snipesound_model::ClipContent::Audio { source, .. } = &mut c.content {
+                *source = *ids.entry(*source).or_insert_with(|| snipesound_model::SourceId(s.alloc()));
             }
         }
     }
@@ -437,9 +437,9 @@ impl Clipboard {
         for copied in &mut self.videos {
             let old = copied.id;
             copied.id = video_held_in(copied, s).unwrap_or_else(|| {
-                let id = soundcraft_model::SourceId(s.alloc());
+                let id = snipesound_model::SourceId(s.alloc());
                 if placed.contains(&old) {
-                    let mut video = soundcraft_model::VideoSource { id, ..copied.clone() };
+                    let mut video = snipesound_model::VideoSource { id, ..copied.clone() };
                     if video.offline.is_none() {
                         video.offline = crate::io::stored_path(&video.path, std::path::Path::new(file.unwrap_or_default())).err();
                     }
@@ -450,8 +450,8 @@ impl Clipboard {
             ids.insert(old, copied.id);
         }
         for c in self.tracks.iter_mut().flatten() {
-            if let soundcraft_model::ClipContent::Video { source, .. } = &mut c.content {
-                *source = *ids.entry(*source).or_insert_with(|| soundcraft_model::SourceId(s.alloc()));
+            if let snipesound_model::ClipContent::Video { source, .. } = &mut c.content {
+                *source = *ids.entry(*source).or_insert_with(|| snipesound_model::SourceId(s.alloc()));
             }
         }
     }
@@ -513,18 +513,18 @@ impl HistoryEntry {
     }
 }
 
-/// The plugin in a slot: an insert, or the instrument at `soundcraft_mix::INSTRUMENT_SLOT`.
-fn plugin_at(s: &Session, (track, slot): (TrackId, usize)) -> Option<&soundcraft_model::Insert> {
+/// The plugin in a slot: an insert, or the instrument at `snipesound_mix::INSTRUMENT_SLOT`.
+fn plugin_at(s: &Session, (track, slot): (TrackId, usize)) -> Option<&snipesound_model::Insert> {
     let t = s.track(track)?;
-    if slot == soundcraft_mix::INSTRUMENT_SLOT { t.instrument.as_ref() } else { t.mixer.inserts.get(slot)?.as_ref() }
+    if slot == snipesound_mix::INSTRUMENT_SLOT { t.instrument.as_ref() } else { t.mixer.inserts.get(slot)?.as_ref() }
 }
 
-fn plugin_at_mut(s: &mut Session, (track, slot): (TrackId, usize)) -> Option<&mut soundcraft_model::Insert> {
+fn plugin_at_mut(s: &mut Session, (track, slot): (TrackId, usize)) -> Option<&mut snipesound_model::Insert> {
     let t = s.track_mut(track)?;
-    if slot == soundcraft_mix::INSTRUMENT_SLOT { t.instrument.as_mut() } else { t.mixer.inserts.get_mut(slot)?.as_mut() }
+    if slot == snipesound_mix::INSTRUMENT_SLOT { t.instrument.as_mut() } else { t.mixer.inserts.get_mut(slot)?.as_mut() }
 }
 
-/// Per plugin slot (track, insert index or `soundcraft_mix::INSTRUMENT_SLOT`), the generation of
+/// Per plugin slot (track, insert index or `snipesound_mix::INSTRUMENT_SLOT`), the generation of
 /// the plugin state the document holds for it. Absent means 0. A send slot has an entry too, past any
 /// plugin slot (see [`Engine::send_generation`]).
 pub type StateGenerations = std::collections::BTreeMap<(TrackId, usize), u64>;
@@ -566,10 +566,10 @@ struct RecordedTake {
 /// What the MIDI of `clips` holds, without when: how many of each note, and which controller values.
 /// Cutting, joining and moving clips keeps that.
 fn midi_material<'a>(clips: impl Iterator<Item = &'a Clip>) -> std::collections::BTreeMap<(u8, u8, u8, i32), usize> {
-    use soundcraft_midi::CtrlKind;
+    use snipesound_midi::CtrlKind;
     let mut out = std::collections::BTreeMap::new();
     for clip in clips {
-        let soundcraft_model::ClipContent::Midi { sequence } = &clip.content else { continue };
+        let snipesound_model::ClipContent::Midi { sequence } = &clip.content else { continue };
         for n in &sequence.notes {
             *out.entry((0, n.channel, n.pitch, i32::from(n.velocity))).or_default() += 1;
         }
@@ -591,7 +591,7 @@ fn midi_material<'a>(clips: impl Iterator<Item = &'a Clip>) -> std::collections:
     out
 }
 
-/// Where send slot 0 sits in [`StateGenerations`]: past every plugin slot, below `soundcraft_mix::INSTRUMENT_SLOT`.
+/// Where send slot 0 sits in [`StateGenerations`]: past every plugin slot, below `snipesound_mix::INSTRUMENT_SLOT`.
 const SEND_GENERATION_BASE: usize = 1 << 20;
 
 /// Engine state: the document, history, clipboard and transport plumbing.
@@ -611,7 +611,7 @@ pub struct Engine {
     pub defer_catalog: bool,
     /// What plugins were doing when an earlier run ended without quitting (`plugins.last_crash`). The desktop
     /// app fills it at launch.
-    pub plugin_crashes: Vec<soundcraft_dsp::plugin_activity::Note>,
+    pub plugin_crashes: Vec<snipesound_dsp::plugin_activity::Note>,
     doc: Arc<Session>,
     undo: Vec<HistoryEntry>,
     /// How many undo steps were ever made.
@@ -702,7 +702,7 @@ pub struct Engine {
     /// The run of impulse responses the last `mix.impulse_step` belongs to: later steps join its undo step.
     impulse_run: Option<cmd::ImpulseRun>,
     /// The responses that steps brought into the session, by the audio they had: one that is replaced leaves again.
-    impulses_tried: HashMap<soundcraft_model::SourceId, std::sync::Weak<soundcraft_model::SourceAudio>>,
+    impulses_tried: HashMap<snipesound_model::SourceId, std::sync::Weak<snipesound_model::SourceAudio>>,
     /// The undo label the running command chose for this call (see [`Engine::name_undo`]).
     undo_name: Option<&'static str>,
     /// What the current gesture's step displaced; dropped when the gesture ends or the history
@@ -748,10 +748,10 @@ pub struct Engine {
     pub(crate) zoom_fit: ZoomFit,
     /// The identity of a source's file as decoded at the file's own rate, kept for the audio it
     /// was found for, so a track preset doesn't decode the file again (see `cmd::track_more`).
-    pub(crate) file_audio: std::cell::RefCell<HashMap<soundcraft_model::SourceId, Vec<cmd::track_more::FileAudio>>>,
+    pub(crate) file_audio: std::cell::RefCell<HashMap<snipesound_model::SourceId, Vec<cmd::track_more::FileAudio>>>,
     /// The fingerprint of a source the session plays from disk, kept for that audio in the same
     /// way: finding it takes reading the whole file.
-    pub(crate) streamed_audio: std::cell::RefCell<HashMap<soundcraft_model::SourceId, cmd::track_more::Known<String>>>,
+    pub(crate) streamed_audio: std::cell::RefCell<HashMap<snipesound_model::SourceId, cmd::track_more::Known<String>>>,
     /// A finished search of the Media Folders ([`Engine::offer_refresh`]).
     #[cfg(any(unix, windows))]
     refreshed: Option<managed::Refreshed>,
@@ -826,15 +826,15 @@ fn open_with_view_in_range(s: &mut Session) {
     let z = &mut s.edit.zoom;
     z.samples_per_px = z.samples_per_px.clamp(cmd::view::MIN_SPP, cmd::view::MAX_SPP);
     z.waveform_zoom = z.waveform_zoom.clamp(cmd::view::MIN_WAVEFORM_ZOOM, cmd::view::MAX_WAVEFORM_ZOOM);
-    z.scroll = z.scroll.clamp(0, soundcraft_time::MAX_POSITION);
+    z.scroll = z.scroll.clamp(0, snipesound_time::MAX_POSITION);
 }
 
 /// Options > Monitor Input on Record-Enabled Tracks always starts off: a saved "on" is ignored,
 /// so opening a session made elsewhere never feeds armed inputs back to the speakers (#42). It
 /// stays a session flag the audio code reads, and can be turned on again once the session is open.
 fn open_with_armed_input_monitoring_off(s: &mut Session) {
-    if s.edit.flag(soundcraft_mix::MONITOR_ARMED_INPUT) {
-        s.edit.set_flag(soundcraft_mix::MONITOR_ARMED_INPUT, false);
+    if s.edit.flag(snipesound_mix::MONITOR_ARMED_INPUT) {
+        s.edit.set_flag(snipesound_mix::MONITOR_ARMED_INPUT, false);
     }
 }
 
@@ -1016,7 +1016,7 @@ impl Engine {
     /// hosts' scans, wherever they were started (the quick menu scans a host directly). A window that shows the
     /// catalog reads it again when this moves, whoever made the change: a panel, a script or an agent.
     pub fn plugin_changes(&self) -> u64 {
-        self.plugin_marks.changes().wrapping_add(soundcraft_clap_host::published_version()).wrapping_add(soundcraft_vst3_host::published_version())
+        self.plugin_marks.changes().wrapping_add(snipesound_clap_host::published_version()).wrapping_add(snipesound_vst3_host::published_version())
     }
 
     /// How far the plugin scan `plugins.scan` runs in the background got, and what the last one read. Never waits.
@@ -1257,7 +1257,7 @@ impl Engine {
         let doc = Arc::clone(&self.doc);
         for t in &doc.tracks {
             let inserts = t.mixer.inserts.iter().enumerate().filter_map(|(slot, ins)| ins.is_some().then_some(slot));
-            for slot in inserts.chain(t.instrument.is_some().then_some(soundcraft_mix::INSTRUMENT_SLOT)) {
+            for slot in inserts.chain(t.instrument.is_some().then_some(snipesound_mix::INSTRUMENT_SLOT)) {
                 self.replace_plugin_state(t.id, slot);
             }
         }
@@ -1427,14 +1427,14 @@ impl Engine {
     /// command running now, as given on purpose. Its new instance is made from that state, which a host stores first
     /// (see [`Engine::plugin_slots_taken`]), and Undo makes one from the state the document had, not from the live one.
     pub(crate) fn replace_rewidened_states(&mut self, from: &Session) {
-        let main = [from, &*self.doc].map(soundcraft_mix::main_channels);
+        let main = [from, &*self.doc].map(snipesound_mix::main_channels);
         let mut slots = Vec::new();
         for t in &self.doc.tracks {
             let Some(was) = from.track(t.id) else { continue };
-            let made_again = |slot| soundcraft_mix::instance_channels(was, main[0], slot) != soundcraft_mix::instance_channels(t, main[1], slot);
+            let made_again = |slot| snipesound_mix::instance_channels(was, main[0], slot) != snipesound_mix::instance_channels(t, main[1], slot);
             let inserts = t.mixer.inserts.iter().enumerate().filter_map(|(slot, i)| Some((slot, i.as_ref()?)));
-            let hosted = inserts.chain(t.instrument.iter().map(|i| (soundcraft_mix::INSTRUMENT_SLOT, i)));
-            slots.extend(hosted.filter(|(slot, i)| soundcraft_mix::is_third_party(&i.plugin) && made_again(*slot)).map(|(slot, _)| (t.id, slot)));
+            let hosted = inserts.chain(t.instrument.iter().map(|i| (snipesound_mix::INSTRUMENT_SLOT, i)));
+            slots.extend(hosted.filter(|(slot, i)| snipesound_mix::is_third_party(&i.plugin) && made_again(*slot)).map(|(slot, _)| (t.id, slot)));
         }
         for (t, slot) in slots {
             self.replace_plugin_state(t, slot);
@@ -1514,7 +1514,7 @@ impl Engine {
     pub(crate) fn store_state_in_undone_steps(&mut self, at: (TrackId, usize), state: Option<&[u8]>) {
         let doc = Arc::clone(&self.doc);
         let Some(now) = plugin_at(&doc, at) else { return };
-        let state = state.filter(|b| !b.is_empty()).map(soundcraft_model::b64::encode);
+        let state = state.filter(|b| !b.is_empty()).map(snipesound_model::b64::encode);
         let steps = self.undone_with(at, self.state_generation(at.0, at.1));
         let steps = steps.take_while(|h| plugin_at(&h.doc, at).is_some_and(|i| i.plugin == now.plugin && i.params == now.params)).count();
         for h in self.redo.iter_mut().rev().take(steps) {
@@ -1606,7 +1606,7 @@ impl Engine {
         std::iter::once(self.session()).chain(self.kept_docs()).any(|s| {
             s.sources
                 .iter()
-                .any(|src| src.unsaved && !io::linked(src) && s.pool.get(src.id).is_some_and(|audio| soundcraft_mix::streamed(audio).is_some()))
+                .any(|src| src.unsaved && !io::linked(src) && s.pool.get(src.id).is_some_and(|audio| snipesound_mix::streamed(audio).is_some()))
         })
     }
 
@@ -1758,7 +1758,7 @@ impl Engine {
         const SWITCHES: [&str; 4] = ["view.", "edit_view.", "expanded_send.", "waveform."];
         let is_switch = |flag: &String| SWITCHES.iter().any(|start| flag.starts_with(start));
         let (now, then) = (&from.edit, &self.doc.edit);
-        let want = soundcraft_model::EditState {
+        let want = snipesound_model::EditState {
             zoom: ZoomState { samples_per_px: now.zoom.samples_per_px, scroll: now.zoom.scroll, ..then.zoom },
             zoom_toggle: now.zoom_toggle.clone(),
             rulers: now.rulers.clone(),
@@ -1813,9 +1813,9 @@ impl Engine {
     /// decides whether armed tracks feed live input to the outputs, so a restored snapshot must
     /// not switch it back on after it was turned off (nor off after it was turned on).
     fn keep_armed_input_monitoring(&mut self, from: &Session) {
-        let now = from.edit.flag(soundcraft_mix::MONITOR_ARMED_INPUT);
-        if self.doc.edit.flag(soundcraft_mix::MONITOR_ARMED_INPUT) != now {
-            Arc::make_mut(&mut self.doc).edit.set_flag(soundcraft_mix::MONITOR_ARMED_INPUT, now);
+        let now = from.edit.flag(snipesound_mix::MONITOR_ARMED_INPUT);
+        if self.doc.edit.flag(snipesound_mix::MONITOR_ARMED_INPUT) != now {
+            Arc::make_mut(&mut self.doc).edit.set_flag(snipesound_mix::MONITOR_ARMED_INPUT, now);
         }
     }
 
@@ -2398,7 +2398,7 @@ struct InsertEdit {
 /// The track and slot of every insert that differs between `a` and `b`, a track's removal
 /// included; a track added with empty slots changes none.
 fn inserts_changed(a: &Session, b: &Session) -> Vec<(TrackId, usize)> {
-    fn slots(s: &Session, t: TrackId) -> &[Option<soundcraft_model::Insert>] {
+    fn slots(s: &Session, t: TrackId) -> &[Option<snipesound_model::Insert>] {
         s.track(t).map_or(&[], |t| &t.mixer.inserts[..])
     }
     let ids = a.tracks.iter().chain(&b.tracks).map(|t| t.id);
@@ -2542,7 +2542,7 @@ mod merge_tests {
     #[test]
     fn a_cancelled_gesture_puts_the_history_back_and_keeps_the_zoom() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute("mix.volume", &json!({"track": t.0, "db": -1.0})).unwrap();
         e.execute("mix.volume", &json!({"track": t.0, "db": -5.0})).unwrap();
         assert!(e.undo());
@@ -2567,7 +2567,7 @@ mod merge_tests {
     #[test]
     fn a_cancelled_gesture_at_the_history_limit_keeps_the_oldest_step() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.set_history_limit(3);
         e.execute("mix.volume", &json!({"track": t.0, "db": -1.0})).unwrap();
         e.execute("mix.pan", &json!({"track": t.0, "pan": 0.5})).unwrap();
@@ -2587,7 +2587,7 @@ mod merge_tests {
     #[test]
     fn an_ended_or_held_gesture_is_not_cancelled() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -2.0}), "fader").unwrap();
         e.end_merge();
         assert!(!e.cancel_merge("fader"), "an ended gesture was cancelled");
@@ -2604,7 +2604,7 @@ mod merge_tests {
     #[test]
     fn a_tick_that_clears_the_history_brings_back_no_redo() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute("mix.volume", &json!({"track": t.0, "db": -1.0})).unwrap();
         assert!(e.undo());
         assert!(e.can_redo());
@@ -2618,7 +2618,7 @@ mod merge_tests {
     #[test]
     fn a_gesture_that_pushed_no_step_cancels_nothing() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -2.0}), "fader").unwrap();
         // Stop leaves the document as it is, so this gesture pushes no step.
         e.execute_merged("transport.stop", &json!({}), "other").unwrap();
@@ -2633,7 +2633,7 @@ mod merge_tests {
     #[test]
     fn a_gesture_after_a_tick_that_changed_nothing_gets_its_own_step() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -2.0}), "fader").unwrap();
         e.end_merge();
         let pan = |e: &Engine| e.session().track(t).unwrap().mixer.pan.clone();
@@ -2650,7 +2650,7 @@ mod merge_tests {
     #[test]
     fn a_failed_merged_call_leaves_the_gesture_as_it_was() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         let journal = e.journal.clone();
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -2.0}), "fader").unwrap();
         assert!(e.execute_merged("no.such.command", &json!({}), "other").is_err());
@@ -2669,7 +2669,7 @@ mod merge_tests {
     #[test]
     fn a_gesture_with_no_history_kept_cancels_nothing() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.history_limit = 0;
         for db in [-1.0, -2.0] {
             e.execute_merged("mix.volume", &json!({"track": t.0, "db": db}), "fader").unwrap();
@@ -2683,7 +2683,7 @@ mod merge_tests {
     #[test]
     fn a_cancel_goes_back_to_where_the_step_began() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -2.0}), "fader").unwrap();
         e.execute("mix.pan", &json!({"track": t.0, "pan": 0.5})).unwrap();
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -3.0}), "fader").unwrap();
@@ -2696,7 +2696,7 @@ mod merge_tests {
     #[test]
     fn a_cancelled_gesture_leaves_the_journal() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute("mix.volume", &json!({"track": t.0, "db": -1.0})).unwrap();
         let journal = e.journal.clone();
         for db in [-2.0, -3.0] {
@@ -2712,7 +2712,7 @@ mod merge_tests {
     #[test]
     fn a_command_that_changes_nothing_still_ends_a_gesture() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -2.0}), "fader").unwrap();
         e.execute("mix.volume", &json!({"track": t.0, "db": -2.0})).unwrap();
         let journal = e.journal.clone();
@@ -2726,7 +2726,7 @@ mod merge_tests {
     #[test]
     fn a_tick_that_changes_nothing_is_no_step() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute("mix.volume", &json!({"track": t.0, "db": -1.0})).unwrap();
         e.execute("mix.mute", &json!({"track": t.0})).unwrap();
         assert!(e.undo());
@@ -2745,7 +2745,7 @@ mod merge_tests {
     #[test]
     fn a_cancelled_gesture_of_several_commands_leaves_the_journal() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute("mix.pan", &json!({"track": t.0, "pan": 0.25})).unwrap();
         let journal = e.journal.clone();
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -2.0}), "knob").unwrap();
@@ -2774,7 +2774,7 @@ mod merge_tests {
     #[test]
     fn a_step_recorded_during_a_held_merge_is_undone_on_its_own() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         let volume = |e: &Engine| e.session().track(t).unwrap().mixer.volume_db;
         e.hold_merge(Some("pass"));
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -1.0}), "fader").unwrap();
@@ -2797,7 +2797,7 @@ mod merge_tests {
     #[test]
     fn undo_mid_gesture_does_not_fold_the_next_tick_into_an_older_step() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute("mix.mute", &json!({"track": t.0})).unwrap();
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -1.0}), "fader").unwrap();
         e.undo();
@@ -2811,7 +2811,7 @@ mod merge_tests {
     #[test]
     fn undoing_a_gesture_moves_only_the_settings_its_ticks_changed() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.hold_merge(Some("pass"));
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -1.0}), "fader").unwrap();
         e.execute_merged("options.loop_playback", &json!({"value": true}), "loop").unwrap();
@@ -2830,7 +2830,7 @@ mod merge_tests {
     #[test]
     fn undoing_a_held_pass_restores_click_as_set_before_track_creation() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute("options.click", &json!({"value": true})).unwrap();
         e.hold_merge(Some("pass"));
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -3.0}), "fader").unwrap();
@@ -2868,7 +2868,7 @@ mod merge_tests {
     #[test]
     fn a_refused_command_does_not_end_a_gesture() {
         let mut e = Engine::default();
-        let t = e.session_mut().add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let t = e.session_mut().add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         e.execute_merged("mix.volume", &json!({"track": t.0, "db": -1.0}), "fader").unwrap();
         // Refused after it has edited: the first row's track is made before the second row is read.
         assert!(e.execute("track.new", &json!({"rows": [{"kind": "audio"}, {"kind": "no such kind"}]})).is_err());

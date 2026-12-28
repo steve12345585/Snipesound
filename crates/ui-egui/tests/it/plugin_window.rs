@@ -23,11 +23,11 @@ fn a_long_plugin_window_stays_on_a_short_screen() {
 /// Space plays and stops from a plugin window whose button has the keyboard, and the button doesn't take it as a press (#2007).
 #[test]
 fn space_plays_and_stops_from_a_focused_plugin_window_button() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
     app.ui.plugin_windows = vec![(kick, 0)];
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -61,11 +61,11 @@ fn space_plays_and_stops_from_a_focused_plugin_window_button() {
 /// A Space chord that runs no command, such as Alt+Space, still reaches the focused plugin window control (#2007).
 #[test]
 fn a_space_chord_that_runs_no_command_reaches_the_focused_plugin_window_button() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
     app.ui.plugin_windows = vec![(kick, 0)];
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -90,13 +90,13 @@ fn a_space_chord_that_runs_no_command_reaches_the_focused_plugin_window_button()
 /// reach the clips (#2975).
 #[test]
 fn chords_work_from_a_focused_plugin_window_button() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
     let clip = app.engine.session().track_by_name("Kick").unwrap().clips()[0].id;
     app.run("edit.select", serde_json::json!({"clips": [clip.0]})).unwrap();
     app.ui.plugin_windows = vec![(kick, 0)];
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -129,14 +129,14 @@ fn chords_work_from_a_focused_plugin_window_button() {
 #[test]
 fn saving_a_preset_again_updates_it_when_its_name_had_to_be_changed() {
     use egui::accesskit::Role;
-    let dir = std::env::temp_dir().join(format!("soundcraft-preset-again-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipesound-preset-again-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.preset_dir = Some(dir.clone());
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
     app.ui.plugin_windows = vec![(kick, 0)];
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

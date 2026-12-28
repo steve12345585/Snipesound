@@ -12,8 +12,8 @@ use super::{
     AutoParam, BusId, ChannelFormat, MAX_CHANNELS, PanLaw, Plugin, Range, Route, SampleSource, Samples, Session, SourceAudio, Track, TrackId,
     TrackKind, Transport, db_to_gain,
 };
-use soundcraft_dsp::ParamAdmission;
-use soundcraft_model::{AutomationLane, INSTRUMENT_AUTO_SLOT, SEND_SLOTS};
+use snipesound_dsp::ParamAdmission;
+use snipesound_model::{AutomationLane, INSTRUMENT_AUTO_SLOT, SEND_SLOTS};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -165,7 +165,7 @@ impl SlotRoom {
     /// made with another version of the plugin, can store keys it no longer has, and every
     /// parameter it does have can still be added to those while the slot plays. The audio thread
     /// works within this room (see `apply_values` and `apply_params`).
-    pub(crate) fn new(ins: &soundcraft_model::Insert, plugin: &dyn Plugin) -> Self {
+    pub(crate) fn new(ins: &snipesound_model::Insert, plugin: &dyn Plugin) -> Self {
         let params = &plugin.info().params;
         let room = params.len().saturating_add(ins.params.len());
         let id_at = |i: usize| params.get(i).map_or("", |p| p.id);
@@ -186,14 +186,14 @@ impl SlotRoom {
 
 impl PluginSlot {
     /// Forgets that the value `ins` stores for `id` was sent, so that the next block sends it again.
-    pub(crate) fn send_again(&mut self, ins: &soundcraft_model::Insert, id: &str) {
+    pub(crate) fn send_again(&mut self, ins: &snipesound_model::Insert, id: &str) {
         // `applied` is in the map's order. When it is from another map, the next block sends every value anyway.
         if let Some((_, sent)) = ins.params.keys().position(|k| k == id).and_then(|i| self.applied.get_mut(i)) {
             *sent = f32::NAN;
         }
     }
 
-    pub(crate) fn new(ins: &soundcraft_model::Insert, ch: usize, plugin: Box<dyn Plugin>) -> Self {
+    pub(crate) fn new(ins: &snipesound_model::Insert, ch: usize, plugin: Box<dyn Plugin>) -> Self {
         let room = SlotRoom::new(ins, plugin.as_ref());
         Self::with_room(room, ch, plugin)
     }
@@ -231,8 +231,8 @@ impl PluginSlot {
     /// when it was bypassed. A compressor or gate keeps its gain. A hosted one can only be reset as a
     /// whole, which would let it come back wide open, and many aren't filed under Dynamics. So of the
     /// hosted ones only those that say they hold sound are reset.
-    pub(crate) fn plays(&mut self, ins: &soundcraft_model::Insert) -> bool {
-        use soundcraft_dsp::Category::{Delay, Modulation, Reverb};
+    pub(crate) fn plays(&mut self, ins: &snipesound_model::Insert) -> bool {
+        use snipesound_dsp::Category::{Delay, Modulation, Reverb};
         let plays = ins.active && !ins.bypass && !self.failed;
         let back = std::mem::replace(&mut self.skipped, !plays) && plays;
         if back && (!is_third_party(&self.id) || matches!(self.plugin.info().category, Delay | Reverb | Modulation)) {
@@ -256,10 +256,10 @@ fn driving<'a>(order: &'a [usize], lanes: &'a [AutomationLane]) -> impl Iterator
 #[cfg(test)]
 impl PluginSlot {
     pub(crate) fn test_instance(id: String, ch: usize, plugin: Box<dyn Plugin>) -> Self {
-        Self::new(&soundcraft_model::Insert::new(id), ch, plugin)
+        Self::new(&snipesound_model::Insert::new(id), ch, plugin)
     }
 
-    fn reserve_for(&mut self, ins: &soundcraft_model::Insert) {
+    fn reserve_for(&mut self, ins: &snipesound_model::Insert) {
         let room = self.params.len().saturating_add(ins.params.len());
         self.applied.reserve(room);
         self.lanes.reserve(room);
@@ -1088,9 +1088,9 @@ pub(crate) fn settle_inserts(s: &Session, t: &Track, strip: &mut Strip, pos: Sam
 
 /// Whether the session moves a knob of insert `i` of `t`: a lane drives one, or the insert
 /// stores another value than the plugin came back with.
-fn moves_knobs(t: &Track, ins: &soundcraft_model::Insert, i: usize, slot: &PluginSlot) -> bool {
+fn moves_knobs(t: &Track, ins: &snipesound_model::Insert, i: usize, slot: &PluginSlot) -> bool {
     let driven =
-        |l: &soundcraft_model::AutomationLane| !l.points.is_empty() && matches!(l.param, AutoParam::Plugin { slot, .. } if usize::from(slot) == i);
+        |l: &snipesound_model::AutomationLane| !l.points.is_empty() && matches!(l.param, AutoParam::Plugin { slot, .. } if usize::from(slot) == i);
     // A value takes a rounding trip through the plugin's own range.
     let moved = |(id, value): (&String, &f32)| slot.plugin.param(id).is_some_and(|now| (now - value).abs() > 1e-4 * value.abs().max(1.0));
     (t.mixer.automation_mode.reads() && t.automation.iter().any(driven)) || ins.params.iter().any(moved)
@@ -1231,7 +1231,7 @@ pub(crate) fn process_strip(s: &Session, t: &Track, strip: &mut Strip, busses: &
     }
     if direct_monitor && !strip.direct_monitor {
         strip.forget_delay();
-        // A fader or send moved until SoundCraft plays the input again starts at its new level.
+        // A fader or send moved until SnipeSound plays the input again starts at its new level.
         strip.forget_faders();
         // The inserts hear nothing while the interface monitors. They come back as from a bypass
         // (see `PluginSlot::plays`): a lookahead does not replay input from before the hand-off, and
@@ -1567,7 +1567,7 @@ fn apply_values(slot: &mut PluginSlot, ins: &snipesound_model::Insert, mut value
 /// [`give_back`] for every parameter that is neither stored nor driven by a lane. Goes over all of
 /// them, so only while `give_back_due`: after the stored keys changed, until no value is left that
 /// the plugin had no room for or whose lane has no hold yet. False when the plugin's queue is full.
-fn give_back_undriven(slot: &mut PluginSlot, ins: &soundcraft_model::Insert, has_lane: impl Fn(&str) -> bool) -> bool {
+fn give_back_undriven(slot: &mut PluginSlot, ins: &snipesound_model::Insert, has_lane: impl Fn(&str) -> bool) -> bool {
     let mut waits_for_hold = false;
     for param in 0..slot.params.len() {
         let written = slot.params.get(param).is_some_and(|s| s.hold.is_none() && matches!(s.own, Own::Value(_)));
@@ -1597,7 +1597,7 @@ fn live_differs_from_lane(live: f32, lane: f32) -> bool {
 /// Ends the holds that are no longer active. The plugin gets its own value back, unless the insert
 /// now stores the parameter: then the stored value follows. False when the plugin's queue is full:
 /// the hold stays, to try again.
-fn release_inactive_holds(slot: &mut PluginSlot, ins: &soundcraft_model::Insert, mut still_active: impl FnMut(&LaneHold) -> bool) -> bool {
+fn release_inactive_holds(slot: &mut PluginSlot, ins: &snipesound_model::Insert, mut still_active: impl FnMut(&LaneHold) -> bool) -> bool {
     let mut i = 0;
     while let Some(hold) = slot.holds.get(i) {
         if still_active(hold) {
@@ -1671,7 +1671,7 @@ fn drive_hold(slot: &mut PluginSlot, index: usize, lane: &AutomationLane, pos: S
 /// insert's map may play on this instance now), every value is sent afresh, and what the new map
 /// lacks is given back. Never grows `applied`: only keys the plugin lacks, added while the slot
 /// plays, can use up its room, and one that has no place is sent in every block.
-fn prepare_values(slot: &mut PluginSlot, ins: &soundcraft_model::Insert) {
+fn prepare_values(slot: &mut PluginSlot, ins: &snipesound_model::Insert) {
     let room = slot.applied.capacity();
     let same = slot.applied.len() == ins.params.len().min(room)
         && ins.params.keys().zip(&slot.applied).all(|(k, &(param, _))| match param {
@@ -1695,7 +1695,7 @@ fn prepare_values(slot: &mut PluginSlot, ins: &soundcraft_model::Insert) {
 /// Stops at the first refusal for lack of room, and is false then.
 fn apply_values(
     slot: &mut PluginSlot,
-    ins: &soundcraft_model::Insert,
+    ins: &snipesound_model::Insert,
     range: std::ops::Range<usize>,
     mut value: impl FnMut(&str, f32) -> (f32, bool),
 ) -> bool {
@@ -1744,7 +1744,7 @@ mod apply_params_tests {
     /// A built-in gain that logs every parameter set.
     struct Recorder {
         inner: Box<dyn Plugin>,
-        info: &'static soundcraft_dsp::PluginInfo,
+        info: &'static snipesound_dsp::PluginInfo,
         sets: Arc<Mutex<Vec<(String, f32)>>>,
         first: Option<ParamAdmission>,
         retry_remaining: usize,
@@ -1786,19 +1786,19 @@ mod apply_params_tests {
     }
 
     fn recorder() -> (PluginSlot, Arc<Mutex<Vec<(String, f32)>>>) {
-        recorder_of(soundcraft_dsp::plugin_info("gain").unwrap())
+        recorder_of(snipesound_dsp::plugin_info("gain").unwrap())
     }
 
     fn recorder_with_admission(first: Option<ParamAdmission>) -> (PluginSlot, Arc<Mutex<Vec<(String, f32)>>>) {
-        recorder_of_with_admission(soundcraft_dsp::plugin_info("gain").unwrap(), first)
+        recorder_of_with_admission(snipesound_dsp::plugin_info("gain").unwrap(), first)
     }
 
-    fn recorder_of(info: &'static soundcraft_dsp::PluginInfo) -> (PluginSlot, Arc<Mutex<Vec<(String, f32)>>>) {
+    fn recorder_of(info: &'static snipesound_dsp::PluginInfo) -> (PluginSlot, Arc<Mutex<Vec<(String, f32)>>>) {
         recorder_of_with_admission(info, None)
     }
 
     fn recorder_of_with_admission(
-        info: &'static soundcraft_dsp::PluginInfo,
+        info: &'static snipesound_dsp::PluginInfo,
         first: Option<ParamAdmission>,
     ) -> (PluginSlot, Arc<Mutex<Vec<(String, f32)>>>) {
         let sets = Arc::new(Mutex::new(Vec::new()));
@@ -1872,8 +1872,8 @@ mod apply_params_tests {
     }
 
     impl Plugin for OwnValue {
-        fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
-            soundcraft_dsp::plugin_info("gain").unwrap()
+        fn info(&self) -> &'static snipesound_dsp::PluginInfo {
+            snipesound_dsp::plugin_info("gain").unwrap()
         }
         fn prepare(&mut self, _sr: f32, _mb: usize, _ch: usize) {}
         fn reset(&mut self) {}
@@ -1922,8 +1922,8 @@ mod apply_params_tests {
             sets: Arc<Mutex<Vec<f32>>>,
         }
         impl Plugin for MuteRead {
-            fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
-                soundcraft_dsp::plugin_info("gain").unwrap()
+            fn info(&self) -> &'static snipesound_dsp::PluginInfo {
+                snipesound_dsp::plugin_info("gain").unwrap()
             }
             fn prepare(&mut self, _sr: f32, _mb: usize, _ch: usize) {}
             fn reset(&mut self) {}
@@ -1964,8 +1964,8 @@ mod apply_params_tests {
     }
 
     impl Plugin for KnownOnceWritten {
-        fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
-            soundcraft_dsp::plugin_info("gain").unwrap()
+        fn info(&self) -> &'static snipesound_dsp::PluginInfo {
+            snipesound_dsp::plugin_info("gain").unwrap()
         }
         fn prepare(&mut self, _sr: f32, _mb: usize, _ch: usize) {}
         fn reset(&mut self) {}
@@ -2051,14 +2051,14 @@ mod apply_params_tests {
 
     /// A plugin that reads back every key it was sent, and `own` for the rest.
     struct OwnValues {
-        info: &'static soundcraft_dsp::PluginInfo,
+        info: &'static snipesound_dsp::PluginInfo,
         own: f32,
         values: HashMap<String, f32>,
         sets: Arc<Mutex<Vec<(String, f32)>>>,
     }
 
     impl Plugin for OwnValues {
-        fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+        fn info(&self) -> &'static snipesound_dsp::PluginInfo {
             self.info
         }
         fn prepare(&mut self, _sr: f32, _mb: usize, _ch: usize) {}
@@ -2292,8 +2292,8 @@ mod apply_params_tests {
         }
         let sets = Arc::new(Mutex::new(Vec::new()));
         let plugin = Box::new(Recorder {
-            inner: soundcraft_dsp::create("gain").unwrap(),
-            info: soundcraft_dsp::plugin_info("gain").unwrap(),
+            inner: snipesound_dsp::create("gain").unwrap(),
+            info: snipesound_dsp::plugin_info("gain").unwrap(),
             sets: Arc::clone(&sets),
             first: None,
             retry_remaining: 3,
@@ -2338,7 +2338,7 @@ mod apply_params_tests {
     }
 
     impl Plugin for QueueGain {
-        fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+        fn info(&self) -> &'static snipesound_dsp::PluginInfo {
             self.gain.info()
         }
         fn prepare(&mut self, sr: f32, mb: usize, ch: usize) {
@@ -2366,7 +2366,7 @@ mod apply_params_tests {
         let track = session.add_track(TrackKind::Audio, ChannelFormat::Stereo, None);
         let track = session.track_mut(track).unwrap();
         let full = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let plugin = QueueGain { gain: soundcraft_dsp::create("gain").unwrap(), full: Arc::clone(&full) };
+        let plugin = QueueGain { gain: snipesound_dsp::create("gain").unwrap(), full: Arc::clone(&full) };
         let mut slot = PluginSlot::test_instance("gain".into(), 2, Box::new(plugin));
         let insert = Insert::new("gain");
         blocks
@@ -2424,7 +2424,7 @@ mod apply_params_tests {
         let tr = s.track_mut(t).unwrap();
         let mut ins = Insert::new("cleanq");
         ins.params.insert("output_gain".into(), 0.0);
-        let (mut slot, sets) = recorder_of(soundcraft_dsp::plugin_info("cleanq").unwrap());
+        let (mut slot, sets) = recorder_of(snipesound_dsp::plugin_info("cleanq").unwrap());
         let solo = |sets: &Arc<Mutex<Vec<(String, f32)>>>| {
             sets.lock().unwrap().iter().filter(|(k, _)| k == crate::AUDITION_PARAM).map(|(_, v)| *v).collect::<Vec<_>>()
         };
@@ -2447,7 +2447,7 @@ mod apply_params_tests {
         tr.automation = vec![lane(0, crate::AUDITION_PARAM, Some(4.0))];
         let ins = Insert::new("cleanq");
         // The real plugin: the lane compares what it sent with the value the plugin reports.
-        let mut slot = PluginSlot::test_instance("cleanq".into(), 2, soundcraft_dsp::create("cleanq").unwrap());
+        let mut slot = PluginSlot::test_instance("cleanq".into(), 2, snipesound_dsp::create("cleanq").unwrap());
         // Several blocks each: the lane must not take the band back while the audition holds it.
         let mut play = |audition: Option<f32>, tr: &Track| {
             slot.audition = audition;
@@ -2476,7 +2476,7 @@ mod apply_params_tests {
         let mut b = Insert::new("cleanq");
         b.params.insert("b01_on".into(), 2.0);
         b.params.insert(crate::AUDITION_PARAM.into(), 1.0);
-        let (mut slot, sets) = recorder_of(soundcraft_dsp::plugin_info("cleanq").unwrap());
+        let (mut slot, sets) = recorder_of(snipesound_dsp::plugin_info("cleanq").unwrap());
         apply_params(&mut slot, &a, tr, 0, 0);
         sets.lock().unwrap().clear();
         apply_params(&mut slot, &b, tr, 0, 0);
@@ -2497,7 +2497,7 @@ mod apply_params_tests {
         let mut b = Insert::new("cleanq");
         b.params.insert("b01_on".into(), 2.0);
         b.params.insert(crate::AUDITION_PARAM.into(), 0.0);
-        let (mut slot, sets) = recorder_of(soundcraft_dsp::plugin_info("cleanq").unwrap());
+        let (mut slot, sets) = recorder_of(snipesound_dsp::plugin_info("cleanq").unwrap());
         apply_params(&mut slot, &a, tr, 0, 0);
         sets.lock().unwrap().clear();
         apply_params(&mut slot, &b, tr, 0, 0);
@@ -2519,9 +2519,9 @@ mod apply_params_tests {
         let mut edited = Insert::new("clap:fixture.gain");
         edited.params.insert("gain".into(), 12.0);
         let saved = Insert::new("clap:fixture.gain");
-        let (mut slot, sets) = recorder_of(soundcraft_dsp::plugin_info("gain").unwrap());
+        let (mut slot, sets) = recorder_of(snipesound_dsp::plugin_info("gain").unwrap());
         slot.id = "clap:fixture.gain".into();
-        let mut loaded = soundcraft_dsp::create("gain").unwrap();
+        let mut loaded = snipesound_dsp::create("gain").unwrap();
         loaded.set_param("gain", -3.0);
         slot.plugin = Box::new(Recorder {
             inner: loaded,
@@ -2547,7 +2547,7 @@ mod apply_params_tests {
         let tr = s.track_mut(t).unwrap();
         let mut ins = Insert::new("clap:fixture.gain");
         ins.params.insert("gain".into(), 3.0);
-        let mut slot = PluginSlot::test_instance("clap:fixture.gain".into(), 2, soundcraft_dsp::create("gain").unwrap());
+        let mut slot = PluginSlot::test_instance("clap:fixture.gain".into(), 2, snipesound_dsp::create("gain").unwrap());
         slot.reserve_for(&ins);
         for (automated, plays) in [(true, -12.0), (false, 6.0)] {
             tr.automation = if automated { vec![lane(0, "gain", Some(-12.0))] } else { Vec::new() };
@@ -2569,7 +2569,7 @@ mod apply_params_tests {
         legacy.params.insert("output_gain".into(), 0.0);
         let mut edited = legacy.clone();
         edited.params.insert(crate::AUDITION_PARAM.into(), 0.0);
-        let (mut slot, sets) = recorder_of(soundcraft_dsp::plugin_info("cleanq").unwrap());
+        let (mut slot, sets) = recorder_of(snipesound_dsp::plugin_info("cleanq").unwrap());
         let solo = |sets: &Arc<Mutex<Vec<(String, f32)>>>| {
             sets.lock().unwrap().iter().filter(|(k, _)| k == crate::AUDITION_PARAM).map(|(_, v)| *v).next_back()
         };
@@ -2592,8 +2592,8 @@ mod apply_params_tests {
         let sets = Arc::new(Mutex::new(Vec::new()));
         let budget = Arc::new(AtomicUsize::new(768));
         let recorder = Recorder {
-            inner: soundcraft_dsp::create("gain").unwrap(),
-            info: soundcraft_dsp::plugin_info("gain").unwrap(),
+            inner: snipesound_dsp::create("gain").unwrap(),
+            info: snipesound_dsp::plugin_info("gain").unwrap(),
             sets: Arc::clone(&sets),
             first: None,
             retry_remaining: 0,
@@ -2633,8 +2633,8 @@ mod apply_params_tests {
         let sets = Arc::new(Mutex::new(Vec::new()));
         let budget = Arc::new(AtomicUsize::new(0));
         let recorder = Recorder {
-            inner: soundcraft_dsp::create("cleanq").unwrap(),
-            info: soundcraft_dsp::plugin_info("cleanq").unwrap(),
+            inner: snipesound_dsp::create("cleanq").unwrap(),
+            info: snipesound_dsp::plugin_info("cleanq").unwrap(),
             sets: Arc::clone(&sets),
             first: None,
             retry_remaining: 0,
@@ -2680,7 +2680,7 @@ mod apply_params_tests {
     fn pressed_gain() -> (PluginSlot, Arc<std::sync::atomic::AtomicUsize>, Arc<Mutex<Vec<(String, f32)>>>) {
         let budget = Arc::new(std::sync::atomic::AtomicUsize::new(usize::MAX));
         let sets = Arc::new(Mutex::new(Vec::new()));
-        let mut inner = soundcraft_dsp::create("gain").unwrap();
+        let mut inner = snipesound_dsp::create("gain").unwrap();
         inner.set_param("gain", -3.0);
         let info = inner.info();
         let plugin = Recorder { inner, info, sets: Arc::clone(&sets), first: None, retry_remaining: 0, block_budget: Some(Arc::clone(&budget)) };

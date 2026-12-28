@@ -140,7 +140,7 @@ fn strip_buttons(app: &mut SoundApp, ui: &mut Ui, track: &Track, strip_r: Rect) 
     if h >= 40.0 && track.kind.has_playlist() {
         let ar = at(3.0, h - 12.0, 9.0, 9.0);
         let aresp = ui.interact(ar, ui.scope_id().with(("auto_lane", id.0)), Sense::click());
-        let showing = soundcraft_model::parse_auto_param(&track.view).is_some();
+        let showing = snipesound_model::parse_auto_param(&track.view).is_some();
         ui.painter().rect_filled(ar, 1.5, shade(strip, if aresp.hovered() || showing { 0.6 } else { 0.45 }));
         let (a, b) = (ar.min + vec2(2.5, 2.5), ar.max - vec2(2.5, 2.5));
         ui.painter().line_segment([a, b], Stroke::new(1.0, ink));
@@ -445,7 +445,7 @@ fn voice_row(app: &mut SoundApp, ui: &mut Ui, track: &Track, head: Rect, inset: 
         let key = at(63.0, 57.0, 59.0, 17.0);
         let aresp = header_selector_frame(ui, key, ui.scope_id().with(("auto_mode", id.0)), shown, true, &mode_name);
         let col = automation_ink(&t, mode, aresp.hovered());
-        if mode == soundcraft_model::AutomationMode::TouchLatch {
+        if mode == snipesound_model::AutomationMode::TouchLatch {
             // Too long for the key: the Mix window's short form, with the whole name on hover and
             // for screen readers.
             header_selector_text(ui, key, crate::localization::text("t/l"), col, true);
@@ -653,8 +653,8 @@ pub(super) fn header_selector(ui: &Ui, r: Rect, id: egui::Id, text: &str, color:
 }
 
 /// The colour of an automation mode's name, `hovered` while the pointer is on its selector.
-fn automation_ink(t: &Tokens, mode: soundcraft_model::AutomationMode, hovered: bool) -> Color32 {
-    use soundcraft_model::AutomationMode as Mode;
+fn automation_ink(t: &Tokens, mode: snipesound_model::AutomationMode, hovered: bool) -> Color32 {
+    use snipesound_model::AutomationMode as Mode;
     match (mode, hovered) {
         (Mode::Read, _) => t.auto_read,
         (Mode::Write, false) => t.auto_write,
@@ -799,7 +799,7 @@ pub(super) fn header_column(app: &mut SoundApp, ui: &mut Ui, track: &Track, col:
             ui.painter().vline(r.min.x, r.y_range(), Stroke::new(1.0, Tokens::current().border));
             let mut c = track.comments.clone();
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r.shrink(3.0)));
-            let edit = egui::TextEdit::multiline(&mut c).char_limit(soundcraft_model::MAX_COMMENT_CHARS);
+            let edit = egui::TextEdit::multiline(&mut c).char_limit(snipesound_model::MAX_COMMENT_CHARS);
             let field = crate::widgets::named_text_field(
                 child.add(edit.desired_width(r.width() - 6.0).font(regular(10.0))),
                 &crate::localized_format!("Comments for {}", track.name),
@@ -896,7 +896,7 @@ fn io_column(app: &mut SoundApp, ui: &mut Ui, track: &Track, r: Rect) {
         ui.painter().rect_filled(vr, 2.0, Color32::from_gray(15));
         ui.painter().rect_filled(vr.shrink(1.5), 1.5, Color32::BLACK);
         let m = &track.mixer;
-        let has_pan = !m.pan.is_empty() && soundcraft_mix::has_pan_and_sends(track.kind);
+        let has_pan = !m.pan.is_empty() && snipesound_mix::has_pan_and_sends(track.kind);
         let pan = m.pan.first().filter(|_| has_pan).map_or("-".into(), |p| crate::widgets::pan_text(*p));
         // The readout is black in both themes, so it takes the dark palette's green.
         let ink = Tokens::DARK.counter_text;
@@ -1124,10 +1124,10 @@ fn plugin_column(app: &mut SoundApp, ui: &mut Ui, track: &Track, col: &str, r: R
         }
         return;
     }
-    if col.starts_with("sends") && !soundcraft_mix::has_pan_and_sends(track.kind) {
+    if col.starts_with("sends") && !snipesound_mix::has_pan_and_sends(track.kind) {
         return;
     }
-    let inserts = soundcraft_engine::cmd::INSERT_SECTIONS.iter().find(|s| s.id == col);
+    let inserts = snipesound_engine::cmd::INSERT_SECTIONS.iter().find(|s| s.id == col);
     let off = inserts.map_or(if col == "sends_ae" { 0 } else { 5 }, |s| s.first);
     let slot = if inserts.is_some() { crate::mix_window::insert_slot } else { crate::mix_window::send_slot };
     let n = match rows {

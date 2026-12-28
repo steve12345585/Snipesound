@@ -566,7 +566,7 @@ fn component_query(ty: u32, apple_only: Option<&OsStr>) -> AudioComponentDescrip
 
 /// Every synchronous component of type `ty` admitted by the process's discovery policy.
 pub fn components(ty: u32) -> Vec<RawComponent> {
-    let apple_only = std::env::var_os("SOUNDCRAFT_AU_APPLE_ONLY");
+    let apple_only = std::env::var_os("SNIPESOUND_AU_APPLE_ONLY");
     let desc = component_query(ty, apple_only.as_deref());
     let mut out = Vec::new();
     let mut comp: AudioComponent = ptr::null_mut();
@@ -1497,7 +1497,7 @@ impl StateLink {
         made
     }
 
-    /// Hides the view's window while SoundCraft asks something, or shows it again. Main thread only.
+    /// Hides the view's window while SnipeSound asks something, or shows it again. Main thread only.
     pub fn set_aside(&self, aside: bool) {
         if let Some(e) = &self.lock().editor {
             objc2::rc::autoreleasepool(|_| e.set_aside(aside));
@@ -1813,8 +1813,8 @@ mod window {
             self.get().is_some_and(|(w, _)| self.aside.load(Ordering::Relaxed) || w.isVisible())
         }
 
-        /// Hides the window while SoundCraft asks something, or shows it again without making it key:
-        /// it floats above SoundCraft's windows, so it would cover the question. While the app is
+        /// Hides the window while SnipeSound asks something, or shows it again without making it key:
+        /// it floats above SnipeSound's windows, so it would cover the question. While the app is
         /// inactive AppKit hides it anyway, so it comes back once the app is active.
         pub fn set_aside(&self, aside: bool) {
             let (Some(mtm), Some((w, _))) = (MainThreadMarker::new(), self.get()) else { return };

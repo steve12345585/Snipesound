@@ -7,7 +7,7 @@ use super::{
 };
 #[cfg(all(unix, not(target_os = "macos")))]
 use super::{clap_plugin_posix_fd_support, clap_plugin_timer_support};
-use soundcraft_dsp::plugin_activity::{Action, note};
+use snipesound_dsp::plugin_activity::{Action, note};
 
 // ---- editor (clap.gui) ---------------------------------------------------------------------
 
@@ -396,8 +396,8 @@ impl GuiLink {
         g.alive && g.created && g.visible && !g.closing && g.window.as_ref().is_none_or(hostwin::HostWindow::is_open)
     }
 
-    /// Hides the host window of an embedded editor while SoundCraft asks something, or shows it
-    /// again. A floating editor's window is the plugin's own: nothing keeps it above SoundCraft's.
+    /// Hides the host window of an embedded editor while SnipeSound asks something, or shows it
+    /// again. A floating editor's window is the plugin's own: nothing keeps it above SnipeSound's.
     /// Main thread only.
     pub fn set_aside(&self, aside: bool) {
         let g = self.lock();

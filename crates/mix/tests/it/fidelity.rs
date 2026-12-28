@@ -4,10 +4,10 @@
 //! deliberately small and synthetic: no Pro Tools, no audio hardware, no hosted plugins.
 
 use craft_audio::AudioBuffer;
-use soundcraft_dsp::pan::PanLaw;
-use soundcraft_mix::{MixEngine, render_range};
-use soundcraft_model::{ChannelFormat, Clip, Session, SourceAudio, SourceId, TrackKind};
-use soundcraft_time::Range;
+use snipesound_dsp::pan::PanLaw;
+use snipesound_mix::{MixEngine, render_range};
+use snipesound_model::{ChannelFormat, Clip, Session, SourceAudio, SourceId, TrackKind};
+use snipesound_time::Range;
 use std::sync::{Arc, Mutex};
 
 const SR: u32 = 48_000;
@@ -32,7 +32,7 @@ fn session() -> Session {
     session
 }
 
-fn add_mono_track(session: &mut Session, name: &str, signal: Vec<f32>, volume_db: f32, pan: f32) -> soundcraft_model::TrackId {
+fn add_mono_track(session: &mut Session, name: &str, signal: Vec<f32>, volume_db: f32, pan: f32) -> snipesound_model::TrackId {
     let source = SourceId(session.alloc());
     session.pool.insert(source, Arc::new(SourceAudio::new(AudioBuffer { sample_rate: SR, channels: vec![signal] })));
     let clip = session.new_clip_id();

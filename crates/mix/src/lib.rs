@@ -222,7 +222,7 @@ pub struct MixEngine {
     lfe_lowpass_hz: f32,
     /// Loudness of the main mix, after the master fader and before the metronome. `None` unless a
     /// host asked for it ([`MixEngine::measure_loudness`]).
-    loudness: Option<soundcraft_dsp::meter::LoudnessMeter>,
+    loudness: Option<snipesound_dsp::meter::LoudnessMeter>,
     /// What [`MixEngine::measure_loudness`] has measured since the last
     /// [`MixEngine::reset_loudness`]. It builds up across stops and locates.
     pub main_loudness: Loudness,
@@ -348,7 +348,7 @@ fn moves_hosted_knobs(t: &Track, first: bool) -> bool {
     }
     // The engine drives a plugin lane only when it has points and the track's automation mode reads.
     let reads = t.mixer.automation_mode.reads();
-    let lane = |l: &soundcraft_model::AutomationLane| {
+    let lane = |l: &snipesound_model::AutomationLane| {
         reads
             && !l.points.is_empty()
             && match l.param {
@@ -599,7 +599,7 @@ impl MixEngine {
     /// measuring. Starts from nothing measured. Allocates: call it outside the realtime thread.
     /// The meter has room for every main format, so a later format change allocates nothing.
     pub fn measure_loudness(&mut self, on: bool) {
-        self.loudness = on.then(|| soundcraft_dsp::meter::LoudnessMeter::new(self.sample_rate, MAX_CHANNELS));
+        self.loudness = on.then(|| snipesound_dsp::meter::LoudnessMeter::new(self.sample_rate, MAX_CHANNELS));
         self.weigh_loudness();
         self.main_loudness = Loudness::default();
     }
@@ -1663,7 +1663,7 @@ pub fn has_pan_and_sends(kind: TrackKind) -> bool {
 }
 
 /// Whether a send waits as a track output to the main mix or an output path does.
-fn waits_as_output(send: &soundcraft_model::SendSlot) -> bool {
+fn waits_as_output(send: &snipesound_model::SendSlot) -> bool {
     matches!(send.target, Route::Main | Route::Hardware(_))
 }
 
@@ -1757,7 +1757,7 @@ fn output_index(s: &Session, name: &str) -> Option<usize> {
 
 /// Physical channels of a named output path (not the main mix's) on a device of `channels`
 /// outputs, or `None` when it does not fit there: then nothing is played on it.
-fn fitted_channels(path: &soundcraft_model::OutputPath, channels: usize) -> Option<std::ops::Range<usize>> {
+fn fitted_channels(path: &snipesound_model::OutputPath, channels: usize) -> Option<std::ops::Range<usize>> {
     let width = path.format.channels();
     let first = usize::from(path.first_channel);
     ((1..=MAX_CHANNELS).contains(&width) && first + width <= channels.min(MAX_HARDWARE_CHANNELS)).then_some(first..first + width)

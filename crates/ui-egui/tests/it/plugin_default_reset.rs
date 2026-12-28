@@ -135,7 +135,7 @@ fn alt_drag_leaves_a_plugin_window_slider_where_it_is() {
 
 #[test]
 fn alt_click_returns_a_plugin_window_choice_to_its_default_without_opening_the_list() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
     let kind = param("eq_1band", "type");
     app.run("mix.insert", json!({"track": kick.0, "slot": 4, "plugin": "eq_1band"})).unwrap();
@@ -370,7 +370,7 @@ fn alt_click_after_typing_in_the_clip_effects_gain_box_is_its_own_undo_step() {
 
 /// The Clip Effects window on Kick's audio clip, and the key of the clip's Threshold in the session.
 fn kick_clip_effects() -> (Harness<'static, SoundApp>, String) {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let clip = app.engine.session().track_by_name("Kick").unwrap().clips().iter().find(|c| c.is_audio()).unwrap().id;
     app.run("edit.select", json!({"clips": [clip.0]})).unwrap();
     app.ui.show_clip_effects = true;

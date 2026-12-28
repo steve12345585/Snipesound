@@ -1,14 +1,14 @@
 //! The typical test project of the Phase 1 finish lines (#2497, #2880): one realistic 2-minute
 //! session built from engine commands, and the checks that run on it in CI.
 //!
-//! The engine runs in this process, not through the `soundcraft-cli` binary: `run` and `script` read
+//! The engine runs in this process, not through the `snipesound-cli` binary: `run` and `script` read
 //! any path, so nothing is gained from a process, and the commands, saving, opening and bouncing are
 //! the same code either way.
 
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use soundcraft_engine::Engine;
+use snipesound_engine::Engine;
 
 use crate::typical_session::{RATE, SECONDS, build, id_at, run, seconds};
 
@@ -50,7 +50,7 @@ fn inspect(e: &mut Engine) -> Value {
     v
 }
 
-fn open(path: &Path) -> (Engine, Result<Value, soundcraft_engine::EngineError>) {
+fn open(path: &Path) -> (Engine, Result<Value, snipesound_engine::EngineError>) {
     let mut e = Engine::default();
     let result = e.execute("session.open", &json!({"path": path}));
     (e, result)
@@ -62,11 +62,11 @@ fn save(e: &mut Engine, path: &Path) {
 
 /// True for a command that returned an error. `Engine::execute` turns a panic into `Internal`, which
 /// is a crash, not an error the user can act on.
-fn is_refused<T>(result: &Result<T, soundcraft_engine::EngineError>) -> bool {
-    matches!(result, Err(err) if !matches!(err, soundcraft_engine::EngineError::Internal(..)))
+fn is_refused<T>(result: &Result<T, snipesound_engine::EngineError>) -> bool {
+    matches!(result, Err(err) if !matches!(err, snipesound_engine::EngineError::Internal(..)))
 }
 
-fn bounce(e: &mut Engine, path: &Path, end: u32) -> Result<Value, soundcraft_engine::EngineError> {
+fn bounce(e: &mut Engine, path: &Path, end: u32) -> Result<Value, snipesound_engine::EngineError> {
     // `replace`: step 4 has to reach the read-only file, not the refusal to replace an existing one.
     let params = json!({"path": path, "bit_depth": "32f", "dither": false, "start": 0, "end": seconds(end), "replace": true});
     e.execute("file.bounce_mix", &params)
@@ -154,7 +154,7 @@ fn step3_damaged_session_and_audio_file_report_an_error() {
     // also match a parent folder with the same name. The engine reports the path as it resolves the
     // stored one (`.` and `..` of the temp folder folded), so the expected text is resolved the same way.
     let stored = format!("Audio Files/{}", audio.file_name().unwrap().to_str().unwrap());
-    let reported = soundcraft_engine::io::stored_path(&stored, &file).unwrap().display().to_string();
+    let reported = snipesound_engine::io::stored_path(&stored, &file).unwrap().display().to_string();
     for (name, damaged) in [("cut short", wav[..20].to_vec()), ("flipped", flipped(&wav))] {
         let (_, result) = with_bytes(&audio, &damaged, || open(&file));
         let missing = &result.unwrap()["missing"];

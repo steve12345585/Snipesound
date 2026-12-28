@@ -4,7 +4,7 @@ use super::{
     Align2, Color32, GridValue, NoteValue, Range, Rect, Samples, Sense, Session, Shape, SoundApp, Stroke, TimeFormat, Tokens, Ui, bold,
     format_position, json, pos2, regular, rgb, vec2,
 };
-use soundcraft_model::{MarkerId, MarkerKind, MemoryLocation};
+use snipesound_model::{MarkerId, MarkerKind, MemoryLocation};
 
 // ---- rulers ----------------------------------------------------------------------------------
 
@@ -1108,7 +1108,7 @@ fn nudge_marker(app: &mut SoundApp, tl: Rect, id: MarkerId, dir: i64) {
     let Some(m) = s.markers.iter().find(|m| m.id == id) else { return };
     let step = s.edit.nudge.step_samples(m.start, s.sample_rate, &s.tempo, s.frame_rate);
     // A selection marker's end moves along, so it has to stay in range too.
-    let latest = soundcraft_time::MAX_POSITION.saturating_sub(m.end.saturating_sub(m.start).max(0)).max(0);
+    let latest = snipesound_time::MAX_POSITION.saturating_sub(m.end.saturating_sub(m.start).max(0)).max(0);
     let at = m.start.saturating_add(step.saturating_mul(dir)).clamp(0, latest);
     // At the session's start there is no earlier to go: it says where it is and leaves no undo step.
     // A refused move leaves its own message on the status line.
@@ -1124,7 +1124,7 @@ fn nudge_marker(app: &mut SoundApp, tl: Rect, id: MarkerId, dir: i64) {
 fn keep_in_view(app: &mut SoundApp, tl: Rect, at: Samples) {
     let s = app.engine.session();
     if !tl.x_range().contains(x_of(s, tl, at)) {
-        let half = soundcraft_time::to_samples(f64::from(tl.width()) / 2.0 * s.edit.zoom.samples_per_px.max(0.01));
+        let half = snipesound_time::to_samples(f64::from(tl.width()) / 2.0 * s.edit.zoom.samples_per_px.max(0.01));
         let _ = app.engine.execute("view.scroll", &json!({"to": at.saturating_sub(half)}));
     }
 }

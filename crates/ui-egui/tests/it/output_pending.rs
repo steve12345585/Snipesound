@@ -1,13 +1,13 @@
 //! An output device that does not answer does not hold the app up: it runs on the silent clock,
 //! says so, and takes the device up when it answers (#2222).
 use serde_json::json;
-use soundcraft_playback::Player;
-use soundcraft_ui_egui::{Services, SoundApp};
+use snipesound_playback::Player;
+use snipesound_ui_egui::{Services, SoundApp};
 use std::sync::mpsc::{Sender, channel};
 
 /// An app whose output device answers when the returned sender does.
 fn app_waiting_for_its_output() -> (SoundApp, Sender<bool>) {
-    let engine = soundcraft_engine::Engine::default();
+    let engine = snipesound_engine::Engine::default();
     let (answer, answered) = channel();
     let player = Player::waiting_for_output(engine.session_arc(), answered);
     (SoundApp::new(engine, Some(player), Services::default()), answer)
@@ -62,16 +62,16 @@ fn the_app_says_the_device_has_not_answered_and_takes_it_up_when_it_does() {
 #[test]
 fn the_waiting_notice_follows_what_the_status_line_held_before_the_first_frame() {
     let (mut app, _answer) = app_waiting_for_its_output();
-    app.ui.status = "The previous SoundCraft Nightly session did not finish normally.".into();
+    app.ui.status = "The previous SnipeSound Nightly session did not finish normally.".into();
     assert!(frames_until(&mut app, |app| app.ui.status.contains("has not answered yet")), "status: {}", app.ui.status);
-    assert!(app.ui.status.starts_with("The previous SoundCraft Nightly session did not finish normally. Audio output:"), "status: {}", app.ui.status);
+    assert!(app.ui.status.starts_with("The previous SnipeSound Nightly session did not finish normally. Audio output:"), "status: {}", app.ui.status);
 }
 
 /// A player that starts waiting after the first frame, as after Reconnect or Apply, says so in place
 /// of what the status line holds by then, so the line does not grow with each one.
 #[test]
 fn the_waiting_notice_of_a_later_player_replaces_the_status_line() {
-    let engine = soundcraft_engine::Engine::default();
+    let engine = snipesound_engine::Engine::default();
     let mut app = SoundApp::new(engine, None, Services::default());
     let ctx = egui::Context::default();
     frame(&ctx, &mut app);
@@ -164,13 +164,13 @@ fn record_refused_before_the_waiting_notice_keeps_its_reason() {
 
 /// An app waiting for its output with a plugin on a track, whose state the session was given twice: the slot is past the
 /// generation a player would start counting from.
-fn app_waiting_with_a_plugin() -> (SoundApp, Sender<bool>, soundcraft_model::TrackId) {
+fn app_waiting_with_a_plugin() -> (SoundApp, Sender<bool>, snipesound_model::TrackId) {
     crate::track_preset_state::install_clap_fixture();
     let state: Vec<u8> = [0.5f64, 0.0].into_iter().flat_map(f64::to_le_bytes).collect();
-    let state = soundcraft_model::b64::encode(&state);
-    let mut engine = soundcraft_engine::Engine::default();
+    let state = snipesound_model::b64::encode(&state);
+    let mut engine = snipesound_engine::Engine::default();
     engine.execute("track.new", &json!({"count": 1, "name": "Vox", "format": "stereo"})).unwrap();
-    engine.execute("mix.insert", &json!({"track": "Vox", "slot": "a", "plugin": "clap:org.soundcraft.test.gain"})).unwrap();
+    engine.execute("mix.insert", &json!({"track": "Vox", "slot": "a", "plugin": "clap:org.snipesound.test.gain"})).unwrap();
     for _ in 0..2 {
         engine.execute("mix.insert_state", &json!({"track": "Vox", "slot": "a", "state": state})).unwrap();
     }

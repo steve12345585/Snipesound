@@ -142,7 +142,7 @@ fn instrument_automation_drives_the_instrument() {
     let quiet = render_range(&synth_session(-48.0), Range::new(0, 12_000), 512);
     let mut s = synth_session(-6.0);
     let tr = &mut s.tracks[0];
-    let mut lane = soundcraft_model::AutomationLane::new(AutoParam::Plugin { slot: soundcraft_model::INSTRUMENT_AUTO_SLOT, param: "level".into() });
+    let mut lane = snipesound_model::AutomationLane::new(AutoParam::Plugin { slot: snipesound_model::INSTRUMENT_AUTO_SLOT, param: "level".into() });
     lane.set_point(0, -48.0);
     tr.automation.push(lane);
     assert_eq!(render_range(&s, Range::new(0, 12_000), 512), quiet, "the lane overrides the stored -6 dB");
@@ -157,7 +157,7 @@ fn automation_drives_a_parameter_the_session_holds_no_value_for() {
     if let Some(ins) = tr.instrument.as_mut() {
         ins.params.clear();
     }
-    let mut lane = soundcraft_model::AutomationLane::new(AutoParam::Plugin { slot: soundcraft_model::INSTRUMENT_AUTO_SLOT, param: "level".into() });
+    let mut lane = snipesound_model::AutomationLane::new(AutoParam::Plugin { slot: snipesound_model::INSTRUMENT_AUTO_SLOT, param: "level".into() });
     lane.set_point(0, -48.0);
     tr.automation.push(lane);
     assert_eq!(render_range(&s, Range::new(0, 12_000), 512), quiet);
@@ -174,8 +174,8 @@ fn unstored_synth() -> Option<(super::strip::PluginSlot, Insert, Session, TrackI
     Some((slot, ins, session, track))
 }
 
-fn level_lane(value: f32) -> soundcraft_model::AutomationLane {
-    let mut lane = soundcraft_model::AutomationLane::new(AutoParam::Plugin { slot: soundcraft_model::INSTRUMENT_AUTO_SLOT, param: "level".into() });
+fn level_lane(value: f32) -> snipesound_model::AutomationLane {
+    let mut lane = snipesound_model::AutomationLane::new(AutoParam::Plugin { slot: snipesound_model::INSTRUMENT_AUTO_SLOT, param: "level".into() });
     lane.set_point(0, value);
     lane
 }
@@ -186,7 +186,7 @@ fn a_new_unstored_lane_in_the_place_of_another_is_sent() {
     // equal the previous one's must still reach the plugin.
     let Some((mut slot, ins, mut s, t)) = unstored_synth() else { return };
     let lane = |param: &str| {
-        let mut l = soundcraft_model::AutomationLane::new(AutoParam::Plugin { slot: soundcraft_model::INSTRUMENT_AUTO_SLOT, param: param.into() });
+        let mut l = snipesound_model::AutomationLane::new(AutoParam::Plugin { slot: snipesound_model::INSTRUMENT_AUTO_SLOT, param: param.into() });
         l.set_point(0, -30.0);
         l
     };
@@ -210,7 +210,7 @@ fn a_lane_on_another_parameter_is_not_the_old_hold() {
     let mut s = Session::default();
     let t = s.add_track(TrackKind::Instrument, ChannelFormat::Stereo, None);
     let lane = |param: &str, v: f32| {
-        let mut l = soundcraft_model::AutomationLane::new(AutoParam::Plugin { slot: soundcraft_model::INSTRUMENT_AUTO_SLOT, param: param.into() });
+        let mut l = snipesound_model::AutomationLane::new(AutoParam::Plugin { slot: snipesound_model::INSTRUMENT_AUTO_SLOT, param: param.into() });
         l.set_point(0, v);
         l
     };
@@ -260,7 +260,7 @@ impl Rounding {
 }
 
 impl Plugin for Rounding {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.inner.info()
     }
     fn prepare(&mut self, sr: f32, mb: usize, ch: usize) {
@@ -294,7 +294,7 @@ fn a_rounding_plugin_is_written_once_while_the_lane_holds_and_an_editor_edit_ret
     let ins = Insert::new("eq_7band");
     let mut session = Session::default();
     let track = session.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
-    let mut lane = soundcraft_model::AutomationLane::new(AutoParam::Plugin { slot: 0, param: "mid_gain".into() });
+    let mut lane = snipesound_model::AutomationLane::new(AutoParam::Plugin { slot: 0, param: "mid_gain".into() });
     // 0.4 rounds to 0, so the value the plugin settles on is not the lane target.
     lane.set_point(0, 0.4);
     {
@@ -375,11 +375,11 @@ fn an_unstored_lane_restores_when_reading_stops_and_again_after_reenable() {
 }
 
 /// Lanes on these synth parameters, all unstored (the insert stores none), each at `value`.
-fn synth_lanes(ids: &[&str], value: f32) -> Vec<soundcraft_model::AutomationLane> {
+fn synth_lanes(ids: &[&str], value: f32) -> Vec<snipesound_model::AutomationLane> {
     ids.iter()
         .map(|id| {
             let mut l =
-                soundcraft_model::AutomationLane::new(AutoParam::Plugin { slot: soundcraft_model::INSTRUMENT_AUTO_SLOT, param: (*id).into() });
+                snipesound_model::AutomationLane::new(AutoParam::Plugin { slot: snipesound_model::INSTRUMENT_AUTO_SLOT, param: (*id).into() });
             l.set_point(0, value);
             l
         })
@@ -690,8 +690,8 @@ fn fades_shorter_than_a_gain_step_keep_their_length() {
     let (mut s, t) = session_with_dc(1.0, 48_000);
     {
         let c = &mut s.track_mut(t).unwrap().playlist_mut().unwrap().clips[0];
-        c.fade_in = soundcraft_model::Fade { len: 5, shape: soundcraft_model::FadeShape::Linear, curvature: 0.0 };
-        c.fade_out = soundcraft_model::Fade { len: 5, shape: soundcraft_model::FadeShape::Linear, curvature: 0.0 };
+        c.fade_in = snipesound_model::Fade { len: 5, shape: snipesound_model::FadeShape::Linear, curvature: 0.0 };
+        c.fade_out = snipesound_model::Fade { len: 5, shape: snipesound_model::FadeShape::Linear, curvature: 0.0 };
     }
     let out = render_range(&s, Range::new(0, 48_000), 512);
     // The steady level is the clip's own full gain; the fades are checked against it.
@@ -711,7 +711,7 @@ fn fades_shorter_than_a_gain_step_keep_their_length() {
 
 #[test]
 fn short_fades_and_close_gain_points_play_as_drawn() {
-    use soundcraft_model::{Fade, FadeShape};
+    use snipesound_model::{Fade, FadeShape};
     let fades = FadeShape::ALL.into_iter().flat_map(|shape| {
         [(0, 0.0), (10, 0.0), (100, 0.0), (100, 0.5), (480, 0.0)].map(|(len, curvature)| (Fade { len, shape, curvature }, Vec::new()))
     });
@@ -760,8 +760,8 @@ fn send_level_automation_is_capped_at_the_fader_top() {
 
 #[test]
 fn a_block_that_reaches_a_breakpoint_at_the_last_timestamp_ends() {
-    let mut lane = soundcraft_model::AutomationLane::new(AutoParam::Volume);
-    lane.points = [(i64::MAX, -6.0), (i64::MAX, 0.0)].iter().map(|&(at, value)| soundcraft_model::AutomationPoint { at, value }).collect();
+    let mut lane = snipesound_model::AutomationLane::new(AutoParam::Volume);
+    lane.points = [(i64::MAX, -6.0), (i64::MAX, 0.0)].iter().map(|&(at, value)| snipesound_model::AutomationPoint { at, value }).collect();
     let mut buf = vec![vec![1.0; 8]];
     apply_gain(&[Level::Lane(&lane, 0.0)], (i64::MAX - 5).into(), 8, f32::INFINITY, &mut buf);
     let gain = db_to_gain(-6.0);
@@ -774,9 +774,9 @@ fn a_send_held_silent_by_breakpoints_is_left_out_like_one_without_automation() {
         let (mut s, t) = session_with_dc(0.5, 4800);
         let bus = s.add_bus("Verb", ChannelFormat::Stereo);
         let tr = s.track_mut(t).unwrap();
-        tr.mixer.sends[0] = Some(soundcraft_model::SendSlot::new(Route::Bus(bus)));
+        tr.mixer.sends[0] = Some(snipesound_model::SendSlot::new(Route::Bus(bus)));
         tr.lane_mut(&AutoParam::SendLevel(0)).points =
-            at.iter().map(|&at| soundcraft_model::AutomationPoint { at, value: soundcraft_dsp::MIN_DB }).collect();
+            at.iter().map(|&at| snipesound_model::AutomationPoint { at, value: snipesound_dsp::MIN_DB }).collect();
         let mut mixer = MixEngine::new(48_000.0, 512);
         render_block(&mut mixer, &s, 0);
         assert_eq!(mixer.busses[&bus].age, send_automation::SignalAge::Empty, "breakpoints at {at:?}");
@@ -788,10 +788,10 @@ fn a_send_below_the_silent_floor_all_block_is_left_out_though_its_breakpoints_di
     let (mut s, t) = session_with_dc(0.5, 4800);
     let bus = s.add_bus("Verb", ChannelFormat::Stereo);
     let tr = s.track_mut(t).unwrap();
-    tr.mixer.sends[0] = Some(soundcraft_model::SendSlot::new(Route::Bus(bus)));
-    tr.lane_mut(&AutoParam::SendLevel(0)).points = [(100, soundcraft_dsp::MIN_DB - 6.0), (200, soundcraft_dsp::MIN_DB - 56.0)]
+    tr.mixer.sends[0] = Some(snipesound_model::SendSlot::new(Route::Bus(bus)));
+    tr.lane_mut(&AutoParam::SendLevel(0)).points = [(100, snipesound_dsp::MIN_DB - 6.0), (200, snipesound_dsp::MIN_DB - 56.0)]
         .iter()
-        .map(|&(at, value)| soundcraft_model::AutomationPoint { at, value })
+        .map(|&(at, value)| snipesound_model::AutomationPoint { at, value })
         .collect();
     let mut mixer = MixEngine::new(48_000.0, 512);
     render_block(&mut mixer, &s, 0);
@@ -1005,7 +1005,7 @@ struct Order {
 }
 
 impl Plugin for Order {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.inner.info()
     }
     fn prepare(&mut self, sr: f32, mb: usize, ch: usize) {
@@ -1036,7 +1036,7 @@ impl Plugin for Order {
 
 /// What the instrument gets, in call order with its offset, for the block starting at `start` of
 /// the clips (all on one instrument track, each from sample 0, 48 000 samples long).
-fn heard_in_block(seqs: Vec<soundcraft_midi::Sequence>, start: i64) -> Vec<(usize, String)> {
+fn heard_in_block(seqs: Vec<snipesound_midi::Sequence>, start: i64) -> Vec<(usize, String)> {
     let mut s = Session::default();
     let t = s.add_track(TrackKind::Instrument, ChannelFormat::Stereo, None);
     s.track_mut(t).unwrap().instrument = Some(Insert::new("clap:test.order"));
@@ -1045,7 +1045,7 @@ fn heard_in_block(seqs: Vec<soundcraft_midi::Sequence>, start: i64) -> Vec<(usiz
         s.track_mut(t).unwrap().playlist_mut().unwrap().clips.push(Clip::midi(cid, "m", 0, 48_000, seq));
     }
     let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
-    let order = Order { inner: soundcraft_dsp::create("gain").unwrap(), seen: Arc::clone(&seen) };
+    let order = Order { inner: snipesound_dsp::create("gain").unwrap(), seen: Arc::clone(&seen) };
     let mut eng = MixEngine::new(48_000.0, 512);
     eng.set_external_instances(true);
     eng.adopt(vec![PreparedInstance { track: t, slot: INSTRUMENT_SLOT, id: "clap:test.order".into(), ch: 2, plugin: Box::new(order) }]);
@@ -1055,7 +1055,7 @@ fn heard_in_block(seqs: Vec<soundcraft_midi::Sequence>, start: i64) -> Vec<(usiz
 }
 
 /// What the instrument gets, in order, for the sample at tick 960 (sample 24 000) of a clip.
-fn heard_at_tick_960(seq: soundcraft_midi::Sequence) -> Vec<String> {
+fn heard_at_tick_960(seq: snipesound_midi::Sequence) -> Vec<String> {
     // The block starts at sample 23 808, so tick 960 is 192 samples in.
     let heard = heard_in_block(vec![seq], 23_808);
     heard.into_iter().filter(|(offset, _)| *offset == 192).map(|(_, what)| what).collect()
@@ -1067,7 +1067,7 @@ fn index_of(heard: &[String], what: &str) -> usize {
 
 #[test]
 fn bank_and_program_on_a_notes_tick_reach_the_instrument_before_the_note() {
-    use soundcraft_midi::{CtrlEvent, CtrlKind, Note, Sequence};
+    use snipesound_midi::{CtrlEvent, CtrlKind, Note, Sequence};
     let mut seq = Sequence::default();
     seq.notes.push(Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 960, length: 240 });
     for (kind, value) in [(CtrlKind::Cc(0), 127), (CtrlKind::Cc(32), 0), (CtrlKind::Program, 24)] {
@@ -1080,7 +1080,7 @@ fn bank_and_program_on_a_notes_tick_reach_the_instrument_before_the_note() {
 
 #[test]
 fn a_pedal_down_on_the_tick_of_a_note_off_does_not_sustain_that_note() {
-    use soundcraft_midi::{CtrlEvent, CtrlKind, Note, Sequence};
+    use snipesound_midi::{CtrlEvent, CtrlKind, Note, Sequence};
     let mut seq = Sequence::default();
     seq.notes.push(Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 0, length: 960 });
     seq.ctrls.push(CtrlEvent { tick: 960, channel: 0, kind: CtrlKind::Cc(64), value: 127 });
@@ -1090,7 +1090,7 @@ fn a_pedal_down_on_the_tick_of_a_note_off_does_not_sustain_that_note() {
 
 #[test]
 fn a_note_off_and_a_note_on_of_one_pitch_on_one_tick_release_before_they_strike() {
-    use soundcraft_midi::{Note, Sequence};
+    use snipesound_midi::{Note, Sequence};
     let mut seq = Sequence::default();
     // The note that starts is listed first, so list order alone would strike it before the release.
     seq.notes.push(Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 960, length: 240 });
@@ -1101,7 +1101,7 @@ fn a_note_off_and_a_note_on_of_one_pitch_on_one_tick_release_before_they_strike(
 
 #[test]
 fn a_note_on_and_off_inside_one_block_keep_their_offsets() {
-    use soundcraft_midi::{Note, Sequence};
+    use snipesound_midi::{Note, Sequence};
     let mut seq = Sequence::default();
     // Ticks 955..960: the block starts at tick 952.3, so both ends are in it, 67 and 192 samples in.
     seq.notes.push(Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 955, length: 5 });
@@ -1112,9 +1112,9 @@ fn a_note_on_and_off_inside_one_block_keep_their_offsets() {
 
 #[test]
 fn a_note_whose_ends_round_to_one_sample_is_not_struck_and_left_held() {
-    use soundcraft_midi::{Note, Sequence};
+    use snipesound_midi::{Note, Sequence};
     // 1000 BPM at 8 kHz is half a sample a tick: ticks 1 and 2 are both sample 1.
-    let mut s = Session { sample_rate: soundcraft_time::SampleRate::new(8_000).unwrap(), ..Session::default() };
+    let mut s = Session { sample_rate: snipesound_time::SampleRate::new(8_000).unwrap(), ..Session::default() };
     s.tempo.set_tempo(0, 1000.0).unwrap();
     let t = s.add_track(TrackKind::Instrument, ChannelFormat::Stereo, None);
     s.track_mut(t).unwrap().instrument = Some(Insert::new("clap:test.order"));
@@ -1123,7 +1123,7 @@ fn a_note_whose_ends_round_to_one_sample_is_not_struck_and_left_held() {
     let cid = s.new_clip_id();
     s.track_mut(t).unwrap().playlist_mut().unwrap().clips.push(Clip::midi(cid, "m", 0, 8_000, seq));
     let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
-    let order = Order { inner: soundcraft_dsp::create("gain").unwrap(), seen: Arc::clone(&seen) };
+    let order = Order { inner: snipesound_dsp::create("gain").unwrap(), seen: Arc::clone(&seen) };
     let mut eng = MixEngine::new(8_000.0, 512);
     eng.set_external_instances(true);
     eng.adopt(vec![PreparedInstance { track: t, slot: INSTRUMENT_SLOT, id: "clap:test.order".into(), ch: 2, plugin: Box::new(order) }]);
@@ -1137,9 +1137,9 @@ fn a_note_whose_ends_round_to_one_sample_is_not_struck_and_left_held() {
 
 #[test]
 fn a_pedal_down_on_the_end_tick_of_a_one_sample_note_does_not_sustain_it() {
-    use soundcraft_midi::{CtrlEvent, CtrlKind, Note, Sequence};
+    use snipesound_midi::{CtrlEvent, CtrlKind, Note, Sequence};
     // 1000 BPM at 8 kHz is half a sample a tick: ticks 1 and 2 are both sample 1.
-    let mut s = Session { sample_rate: soundcraft_time::SampleRate::new(8_000).unwrap(), ..Session::default() };
+    let mut s = Session { sample_rate: snipesound_time::SampleRate::new(8_000).unwrap(), ..Session::default() };
     s.tempo.set_tempo(0, 1000.0).unwrap();
     let t = s.add_track(TrackKind::Instrument, ChannelFormat::Stereo, None);
     s.track_mut(t).unwrap().instrument = Some(Insert::new("clap:test.order"));
@@ -1151,7 +1151,7 @@ fn a_pedal_down_on_the_end_tick_of_a_one_sample_note_does_not_sustain_it() {
     let cid = s.new_clip_id();
     s.track_mut(t).unwrap().playlist_mut().unwrap().clips.push(Clip::midi(cid, "m", 0, 8_000, seq));
     let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
-    let order = Order { inner: soundcraft_dsp::create("gain").unwrap(), seen: Arc::clone(&seen) };
+    let order = Order { inner: snipesound_dsp::create("gain").unwrap(), seen: Arc::clone(&seen) };
     let mut eng = MixEngine::new(8_000.0, 512);
     eng.set_external_instances(true);
     eng.adopt(vec![PreparedInstance { track: t, slot: INSTRUMENT_SLOT, id: "clap:test.order".into(), ch: 2, plugin: Box::new(order) }]);
@@ -1164,7 +1164,7 @@ fn a_pedal_down_on_the_end_tick_of_a_one_sample_note_does_not_sustain_it() {
 
 #[test]
 fn a_program_change_in_an_overlapping_clip_reaches_the_instrument_before_the_note() {
-    use soundcraft_midi::{CtrlEvent, CtrlKind, Note, Sequence};
+    use snipesound_midi::{CtrlEvent, CtrlKind, Note, Sequence};
     let mut notes = Sequence::default();
     notes.notes.push(Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 960, length: 240 });
     let mut patch = Sequence::default();
@@ -1180,8 +1180,8 @@ fn a_replaced_instrument_takes_up_the_notes_held() {
     let mut s = Session::default();
     let t = s.add_track(TrackKind::Instrument, ChannelFormat::Stereo, None);
     s.track_mut(t).unwrap().instrument = Some(Insert::new("clap:test.keys"));
-    let mut seq = soundcraft_midi::Sequence::default();
-    seq.notes.push(soundcraft_midi::Note { pitch: 60, velocity: 90, release_velocity: 64, channel: 0, start: 0, length: 1920 });
+    let mut seq = snipesound_midi::Sequence::default();
+    seq.notes.push(snipesound_midi::Note { pitch: 60, velocity: 90, release_velocity: 64, channel: 0, start: 0, length: 1920 });
     let cid = s.new_clip_id();
     s.track_mut(t).unwrap().playlist_mut().unwrap().clips.push(Clip::midi(cid, "m", 0, 96_000, seq));
     let keys = |heard: &Arc<std::sync::Mutex<Vec<(u8, u8)>>>| PreparedInstance {
@@ -1189,7 +1189,7 @@ fn a_replaced_instrument_takes_up_the_notes_held() {
         slot: INSTRUMENT_SLOT,
         id: "clap:test.keys".into(),
         ch: 2,
-        plugin: Box::new(Keys { inner: soundcraft_dsp::create("gain").unwrap(), heard: Arc::clone(heard) }),
+        plugin: Box::new(Keys { inner: snipesound_dsp::create("gain").unwrap(), heard: Arc::clone(heard) }),
     };
     let (old, new) = (Arc::new(std::sync::Mutex::new(Vec::new())), Arc::new(std::sync::Mutex::new(Vec::new())));
     let mut eng = MixEngine::new(48_000.0, 512);
@@ -1360,7 +1360,7 @@ struct Handed {
 }
 
 impl Plugin for Handed {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.inner.info()
     }
     fn prepare(&mut self, sr: f32, mb: usize, ch: usize) {
@@ -1378,7 +1378,7 @@ impl Plugin for Handed {
     fn process(&mut self, io: &mut [Vec<f32>], frames: usize) {
         self.inner.process(io, frames);
     }
-    fn load_impulse(&mut self, impulse: Option<&dyn soundcraft_dsp::SampleSource>) -> bool {
+    fn load_impulse(&mut self, impulse: Option<&dyn snipesound_dsp::SampleSource>) -> bool {
         self.loads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.inner.load_impulse(impulse)
     }
@@ -1578,8 +1578,8 @@ fn nan_from_an_instrument_or_a_master_insert_is_contained() {
     render_block(&mut eng, &s, 1536);
     assert_eq!(failed(&eng, &s, None), [(m, 0)]);
     let bus = s.add_bus("Verb", ChannelFormat::Stereo);
-    s.track_mut(synth).unwrap().mixer.sends[0] = Some(soundcraft_model::SendSlot::new(Route::Bus(bus)));
-    let send = |s: &mut Session, change: fn(&mut soundcraft_model::SendSlot)| change(s.track_mut(synth).unwrap().mixer.sends[0].as_mut().unwrap());
+    s.track_mut(synth).unwrap().mixer.sends[0] = Some(snipesound_model::SendSlot::new(Route::Bus(bus)));
+    let send = |s: &mut Session, change: fn(&mut snipesound_model::SendSlot)| change(s.track_mut(synth).unwrap().mixer.sends[0].as_mut().unwrap());
     send(&mut s, |x| x.pre_fader = true);
     render_block(&mut eng, &s, 2048);
     assert_eq!(failed(&eng, &s, Some(bus)), [], "a new send is all the way down");
@@ -1604,7 +1604,7 @@ fn nan_from_an_instrument_or_a_master_insert_is_contained() {
     assert_eq!(failed(&eng, &s, None), [(m, 0)], "-160 dB together");
     let trim = AutoParam::Plugin { slot: u8::MAX, param: "trim".into() };
     s.track_mut(aux).unwrap().lane_mut(&trim).points =
-        [(0, 0.0), (100, 30.0), (200, 0.0)].map(|(at, value)| soundcraft_model::AutomationPoint { at, value }).into();
+        [(0, 0.0), (100, 30.0), (200, 0.0)].map(|(at, value)| snipesound_model::AutomationPoint { at, value }).into();
     assert_eq!(failed(&eng, &s, None), all, "trim lifts it for a while");
     for (range, heard) in [((200, 4096), &all[1..]), ((0, 40), &all[1..]), ((60, 90), &all[..]), ((110, 4096), &all[..])] {
         assert_eq!(eng.failed_plugins(&s, None, Range::new(range.0, range.1)), heard, "{range:?}");
@@ -1625,12 +1625,12 @@ fn nan_from_an_instrument_or_a_master_insert_is_contained() {
     let heard = [(synth, INSTRUMENT_SLOT)];
     send(&mut s, |x| x.mute = true);
     assert_eq!(failed(&eng, &s, Some(bus)), []);
-    s.track_mut(synth).unwrap().lane_mut(&AutoParam::SendMute(0)).points.push(soundcraft_model::AutomationPoint { at: 0, value: 0.0 });
+    s.track_mut(synth).unwrap().lane_mut(&AutoParam::SendMute(0)).points.push(snipesound_model::AutomationPoint { at: 0, value: 0.0 });
     assert_eq!(failed(&eng, &s, Some(bus)), heard);
     s.busses.iter_mut().find(|b| b.id == bus).unwrap().format = ChannelFormat::Ambisonics(1);
     assert_eq!(failed(&eng, &s, Some(bus)), [], "the mixer reads no mute lane into an ambisonic bus");
     s.busses.iter_mut().find(|b| b.id == bus).unwrap().format = ChannelFormat::Stereo;
-    s.track_mut(synth).unwrap().mixer.automation_mode = soundcraft_model::AutomationMode::Off;
+    s.track_mut(synth).unwrap().mixer.automation_mode = snipesound_model::AutomationMode::Off;
     assert_eq!(failed(&eng, &s, Some(bus)), []);
     // A send can also go to the main mix, where a bus doesn't hear it.
     send(&mut s, |x| (x.mute, x.target) = (false, Route::Main));
@@ -1729,7 +1729,7 @@ fn a_slot_whose_new_instance_could_not_be_made_stops_playing_the_old_one() {
     let mut eng = MixEngine::new(48_000.0, 512);
     eng.set_external_instances(true);
     let sets = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-    let mut gain = soundcraft_dsp::create("gain").unwrap();
+    let mut gain = snipesound_dsp::create("gain").unwrap();
     gain.prepare(48_000.0, 512, 1);
     let old = Box::new(Stateful { inner: gain, blob: b"old".to_vec(), sets });
     eng.adopt(vec![PreparedInstance { track: t, slot: 0, id: "clap:test.fake".into(), ch: 1, plugin: old }]);
@@ -1751,7 +1751,7 @@ fn a_failed_replacement_also_drops_an_earlier_one_still_waiting() {
     let mut eng = MixEngine::new(48_000.0, 512);
     eng.set_external_instances(true);
     let instance = |blob: &[u8]| {
-        let mut gain = soundcraft_dsp::create("gain").unwrap();
+        let mut gain = snipesound_dsp::create("gain").unwrap();
         gain.prepare(48_000.0, 512, 1);
         let sets = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         PreparedInstance {
@@ -2020,7 +2020,7 @@ fn a_clip_effect_parameter_that_leaves_the_session_returns_to_its_default() {
 /// while they are gone.
 #[test]
 fn clip_effects_that_were_all_removed_start_again_like_new_ones() {
-    let cases: [(&str, i64, fn(&mut soundcraft_model::Track, bool)); 4] = [
+    let cases: [(&str, i64, fn(&mut snipesound_model::Track, bool)); 4] = [
         ("the clip played", 2560, |_, _| {}),
         ("the playhead was past the clip", 9600, |_, _| {}),
         ("the track heard its input", 2560, |t, on| t.mixer.input_monitor = on),
@@ -2111,7 +2111,7 @@ fn delay_compensation_aligns_an_aux_return_on_a_named_output() {
     let mut imp = vec![0.0f32; n];
     imp[1000] = 0.25;
     s.pool.insert(SourceId(902), Arc::new(SourceAudio::new(AudioBuffer { sample_rate: 48_000, channels: vec![imp] })));
-    s.outputs.push(soundcraft_model::OutputPath { name: "Cue".into(), first_channel: 2, format: ChannelFormat::Mono });
+    s.outputs.push(snipesound_model::OutputPath { name: "Cue".into(), first_channel: 2, format: ChannelFormat::Mono });
     let bus = s.add_bus("Cue Bus", ChannelFormat::Mono);
     let aux = s.add_track(TrackKind::Aux, ChannelFormat::Mono, Some("Cue Return"));
     s.track_mut(aux).unwrap().mixer.input = Route::Bus(bus);
@@ -2196,9 +2196,9 @@ fn delay_compensation_aligns_overlapping_named_outputs() {
     let mut imp = vec![0.0f32; n];
     imp[1000] = 0.25;
     s.pool.insert(SourceId(903), Arc::new(SourceAudio::new(AudioBuffer { sample_rate: 48_000, channels: vec![imp] })));
-    s.outputs.push(soundcraft_model::OutputPath { name: "Cue".into(), first_channel: 2, format: ChannelFormat::Mono });
-    s.outputs.push(soundcraft_model::OutputPath { name: "Wide".into(), first_channel: 2, format: ChannelFormat::Stereo });
-    s.outputs.push(soundcraft_model::OutputPath { name: "Alias".into(), first_channel: 3, format: ChannelFormat::Mono });
+    s.outputs.push(snipesound_model::OutputPath { name: "Cue".into(), first_channel: 2, format: ChannelFormat::Mono });
+    s.outputs.push(snipesound_model::OutputPath { name: "Wide".into(), first_channel: 2, format: ChannelFormat::Stereo });
+    s.outputs.push(snipesound_model::OutputPath { name: "Alias".into(), first_channel: 3, format: ChannelFormat::Mono });
     let bus = s.add_bus("Cue Bus", ChannelFormat::Mono);
     let aux = s.add_track(TrackKind::Aux, ChannelFormat::Mono, Some("Cue Return"));
     s.track_mut(aux).unwrap().mixer.input = Route::Bus(bus);
@@ -2285,7 +2285,7 @@ fn delay_compensation_uses_the_main_mix_channels_playback_uses() {
     let mut s = Session::default();
     let n = 4096;
     s.outputs[0].first_channel = 2;
-    s.outputs.push(soundcraft_model::OutputPath { name: "Cue".into(), first_channel: 0, format: ChannelFormat::Mono });
+    s.outputs.push(snipesound_model::OutputPath { name: "Cue".into(), first_channel: 0, format: ChannelFormat::Mono });
     let aux = s.add_track(TrackKind::Aux, ChannelFormat::Stereo, Some("Verb"));
     s.track_mut(aux).unwrap().mixer.inserts[0] = Some(lookahead());
     impulse_tracks(&mut s, n, 904, vec![Route::Main, Route::Hardware("Cue".into())]);
@@ -2310,8 +2310,8 @@ fn delay_compensation_uses_the_main_mix_channels_playback_uses() {
 fn delay_compensation_skips_paths_that_do_not_fit_the_device() {
     let mut s = Session::default();
     let n = 4096;
-    s.outputs.push(soundcraft_model::OutputPath { name: "Wide".into(), first_channel: 1, format: ChannelFormat::Surround51 });
-    s.outputs.push(soundcraft_model::OutputPath { name: "Far".into(), first_channel: 3, format: ChannelFormat::Mono });
+    s.outputs.push(snipesound_model::OutputPath { name: "Wide".into(), first_channel: 1, format: ChannelFormat::Surround51 });
+    s.outputs.push(snipesound_model::OutputPath { name: "Far".into(), first_channel: 3, format: ChannelFormat::Mono });
     let aux = s.add_track(TrackKind::Aux, ChannelFormat::Stereo, Some("Verb"));
     s.track_mut(aux).unwrap().mixer.inserts[0] = Some(lookahead());
     impulse_tracks(&mut s, n, 906, vec![Route::Main, Route::Hardware("Far".into())]);
@@ -2335,8 +2335,8 @@ fn delay_compensation_skips_paths_that_do_not_fit_the_device() {
 fn delay_compensation_lines_paths_on_the_main_channels_up_with_master_inserts() {
     let mut s = Session::default();
     let n = 4096;
-    s.outputs.push(soundcraft_model::OutputPath { name: "Cue".into(), first_channel: 0, format: ChannelFormat::Mono });
-    s.outputs.push(soundcraft_model::OutputPath { name: "Far".into(), first_channel: 3, format: ChannelFormat::Mono });
+    s.outputs.push(snipesound_model::OutputPath { name: "Cue".into(), first_channel: 0, format: ChannelFormat::Mono });
+    s.outputs.push(snipesound_model::OutputPath { name: "Far".into(), first_channel: 3, format: ChannelFormat::Mono });
     let bus = s.add_bus("Cue Bus", ChannelFormat::Mono);
     let aux = s.add_track(TrackKind::Aux, ChannelFormat::Mono, Some("Cue Return"));
     s.track_mut(aux).unwrap().mixer.input = Route::Bus(bus);
@@ -2366,7 +2366,7 @@ fn impulse_senders(s: &mut Session, n: usize, src: u64, sends: Vec<(Route, bool)
     impulse_tracks(s, n, src, vec![Route::None; sends.len()]);
     let added = s.tracks.iter_mut().filter(|t| !before.contains(&t.id));
     for (t, (target, pre)) in added.zip(sends) {
-        let mut send = soundcraft_model::SendSlot::new(target);
+        let mut send = snipesound_model::SendSlot::new(target);
         send.level_db = 0.0;
         send.pre_fader = pre;
         t.mixer.sends[0] = Some(send);
@@ -2380,7 +2380,7 @@ fn impulse_senders(s: &mut Session, n: usize, src: u64, sends: Vec<(Route, bool)
 fn sends_to_an_output_path_line_up_with_an_aux_returning_there() {
     let mut s = Session::default();
     let n = 4096;
-    s.outputs.push(soundcraft_model::OutputPath { name: "Phones".into(), first_channel: 2, format: ChannelFormat::Mono });
+    s.outputs.push(snipesound_model::OutputPath { name: "Phones".into(), first_channel: 2, format: ChannelFormat::Mono });
     let bus = s.add_bus("Verb Bus", ChannelFormat::Mono);
     let aux = s.add_track(TrackKind::Aux, ChannelFormat::Mono, Some("Verb"));
     s.track_mut(aux).unwrap().mixer.input = Route::Bus(bus);
@@ -2408,7 +2408,7 @@ fn sends_to_an_output_path_line_up_with_an_aux_returning_there() {
 fn sends_to_the_main_channels_line_up_with_the_main_mix() {
     let mut s = Session::default();
     let n = 4096;
-    s.outputs.push(soundcraft_model::OutputPath { name: "Cue".into(), first_channel: 0, format: ChannelFormat::Mono });
+    s.outputs.push(snipesound_model::OutputPath { name: "Cue".into(), first_channel: 0, format: ChannelFormat::Mono });
     let master = s.add_track(TrackKind::Master, ChannelFormat::Stereo, None);
     s.track_mut(master).unwrap().mixer.inserts[0] = Some(lookahead());
     impulse_tracks(&mut s, n, 908, vec![Route::Main]);
@@ -3045,7 +3045,7 @@ fn switching_low_latency_monitoring_does_not_move_what_is_played() {
     let backing = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
     s.track_mut(backing).unwrap().playlist_mut().unwrap().clips.push(Clip::audio(clip, "ramp", SourceId(900), 0, 0, 8192));
     let bus = s.add_bus("Verb", ChannelFormat::Stereo);
-    s.track_mut(backing).unwrap().mixer.sends[0] = Some(soundcraft_model::SendSlot::new(Route::Bus(bus)));
+    s.track_mut(backing).unwrap().mixer.sends[0] = Some(snipesound_model::SendSlot::new(Route::Bus(bus)));
     let aux = s.add_track(TrackKind::Aux, ChannelFormat::Stereo, Some("Verb"));
     s.track_mut(aux).unwrap().mixer.input = Route::Bus(bus);
     let vox = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
@@ -3144,7 +3144,7 @@ fn a_compressor_keeps_its_gain_while_the_interface_monitors() {
     assert!(back > 0.0 && back < held * 1.1, "{back} on the way back, {held} before");
 }
 
-/// A fader or send turned down while the interface monitors is down when SoundCraft plays the input again: the
+/// A fader or send turned down while the interface monitors is down when SnipeSound plays the input again: the
 /// first block does not come from the old level.
 #[test]
 fn a_fader_moved_while_the_interface_monitors_does_not_start_from_its_old_level() {
@@ -3153,7 +3153,7 @@ fn a_fader_moved_while_the_interface_monitors_does_not_start_from_its_old_level(
     let live = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
     let track = s.track_mut(live).unwrap();
     (track.mixer.input, track.mixer.input_monitor) = (Route::Hardware("In 1".into()), true);
-    let mut send = soundcraft_model::SendSlot::new(Route::Bus(bus));
+    let mut send = snipesound_model::SendSlot::new(Route::Bus(bus));
     (send.level_db, send.pre_fader) = (0.0, true);
     track.mixer.sends[0] = Some(send);
     let mut eng = MixEngine::new(48_000.0, 512);
@@ -3186,7 +3186,7 @@ fn low_latency_monitoring_blocks_the_live_software_copy_and_sends() {
     let track = s.track_mut(live).unwrap();
     track.mixer.input = Route::Hardware("In 1".into());
     track.mixer.record_arm = true;
-    let mut send = soundcraft_model::SendSlot::new(Route::Bus(bus));
+    let mut send = snipesound_model::SendSlot::new(Route::Bus(bus));
     send.pre_fader = true;
     send.level_db = 0.0;
     track.mixer.sends[0] = Some(send);
@@ -3239,7 +3239,7 @@ fn low_latency_monitoring_blocks_the_live_software_copy_and_sends() {
     assert!((eng.busses[&bus].buf[0][100] - with_send).abs() < 1e-6);
 }
 
-/// In a punch the interface plays only what the punch covers: SoundCraft drops its own late copy there, to the
+/// In a punch the interface plays only what the punch covers: SnipeSound drops its own late copy there, to the
 /// sample, and the clips around it stay.
 #[test]
 fn low_latency_monitoring_leaves_only_the_punch_to_the_interface() {
@@ -3407,7 +3407,7 @@ fn places(eng: &MixEngine) -> Vec<(usize, usize)> {
 /// included, longer blocks, notes, a fader move and a reset leave the render buffers where they are.
 #[test]
 fn playback_keeps_its_render_buffers_where_they_are() {
-    use soundcraft_midi::{Note, Sequence};
+    use snipesound_midi::{Note, Sequence};
     let mut s = Session::default();
     let bus = s.add_bus("fx", ChannelFormat::Stereo);
     s.pool.insert(SourceId(903), Arc::new(SourceAudio::new(AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.2; 96_000]] })));
@@ -3416,7 +3416,7 @@ fn playback_keeps_its_render_buffers_where_they_are() {
         let cid = s.new_clip_id();
         let tr = s.track_mut(t).unwrap();
         tr.playlist_mut().unwrap().clips.push(Clip::audio(cid, "x", SourceId(903), 0, 0, 96_000));
-        let mut send = soundcraft_model::SendSlot::new(Route::Bus(bus));
+        let mut send = snipesound_model::SendSlot::new(Route::Bus(bus));
         send.pre_fader = i == 1;
         tr.mixer.sends[0] = Some(send);
         let lane = tr.lane_mut(&AutoParam::Volume);
@@ -3476,7 +3476,7 @@ fn first_edits_of_a_track_need_no_new_buffers_in_realtime_use() {
     let bus = s.add_bus("fx", ChannelFormat::Stereo);
     let [a, b] = [(); 2].map(|()| s.add_track(TrackKind::Audio, ChannelFormat::Stereo, None));
     s.track_mut(a).unwrap().mixer.inserts[0] = Some(Insert::new("compressor"));
-    s.track_mut(b).unwrap().mixer.sends[0] = Some(soundcraft_model::SendSlot::new(Route::Bus(bus)));
+    s.track_mut(b).unwrap().mixer.sends[0] = Some(snipesound_model::SendSlot::new(Route::Bus(bus)));
     let mut eng = MixEngine::new(48_000.0, 512);
     eng.set_external_instances(true);
     let mut out = vec![vec![0.0; 512]; 2];
@@ -3504,8 +3504,8 @@ fn first_edits_of_a_track_need_no_new_buffers_in_realtime_use() {
 }
 
 /// A send to the main mix at 0 dB: a new one is silent.
-fn audible_send() -> soundcraft_model::SendSlot {
-    soundcraft_model::SendSlot { level_db: 0.0, ..soundcraft_model::SendSlot::new(Route::Main) }
+fn audible_send() -> snipesound_model::SendSlot {
+    snipesound_model::SendSlot { level_db: 0.0, ..snipesound_model::SendSlot::new(Route::Main) }
 }
 
 /// Parts made ahead are the ones the engine would make itself: the same edits sound the same with and without them.
@@ -3644,7 +3644,7 @@ fn a_send_moved_to_a_bus_on_a_wider_track_takes_no_memory_and_forgets_its_sound(
     let mut on_bus = s.clone();
     let track = on_bus.track_mut(t).unwrap();
     track.format = ChannelFormat::Stereo;
-    track.mixer.sends[0] = Some(soundcraft_model::SendSlot { target: Route::Bus(bus), ..audible_send() });
+    track.mixer.sends[0] = Some(snipesound_model::SendSlot { target: Route::Bus(bus), ..audible_send() });
     let mut back = on_bus.clone();
     back.track_mut(t).unwrap().mixer.sends[0] = Some(audible_send());
     let mut eng = MixEngine::new(48_000.0, 512);
@@ -3878,7 +3878,7 @@ fn eighth_note_click_accents_only_the_bar_downbeat_and_is_block_continuous() {
 #[test]
 fn click_timing_ignores_saturating_bar_numbers_across_meter_changes() {
     let mut session = Session::default();
-    session.tempo.set_meter(4 * soundcraft_time::TICKS_PER_QUARTER, 6, 8).unwrap();
+    session.tempo.set_meter(4 * snipesound_time::TICKS_PER_QUARTER, 6, 8).unwrap();
     session.edit.click = true;
     for (denominator, next_click) in [(None, 108_000), (Some(4.0), 132_000)] {
         if let Some(denominator) = denominator {
@@ -4228,7 +4228,7 @@ fn a_fader_that_opens_in_the_latency_flush_is_not_heard() {
     }
     let (late, shut) = (tracks[0], tracks[1]);
     s.track_mut(late).unwrap().mixer.inserts[0] = Some(Insert::new("clap:test.late"));
-    let point = |at: i64, value: f32| soundcraft_model::AutomationPoint { at, value };
+    let point = |at: i64, value: f32| snipesound_model::AutomationPoint { at, value };
     s.track_mut(shut).unwrap().lane_mut(&AutoParam::Volume).points = vec![point(0, -144.0), point(n as i64 - 1, -144.0), point(n as i64, 0.0)];
     let mut r = RangeRender::new(&s, None, Range::new(0, n as i64), 512);
     r.engine().set_external_instances(true);
@@ -4243,7 +4243,7 @@ fn a_fader_that_opens_in_the_latency_flush_is_not_heard() {
 /// missing file is named. One that goes to another output path is neither.
 #[test]
 fn a_track_is_heard_in_a_bounce_when_a_send_takes_it_there() {
-    let path = |name: &str, first_channel| soundcraft_model::OutputPath { name: name.into(), format: ChannelFormat::Stereo, first_channel };
+    let path = |name: &str, first_channel| snipesound_model::OutputPath { name: name.into(), format: ChannelFormat::Stereo, first_channel };
     let named = |name: &str| Route::Hardware(name.into());
     let routes = [
         (Route::None, Route::Main),
@@ -4260,7 +4260,7 @@ fn a_track_is_heard_in_a_bounce_when_a_send_takes_it_there() {
         let track = s.track_mut(t).unwrap();
         track.playlist_mut().unwrap().clips.push(Clip::audio(clip, "tone", SourceId(903), 0, 0, 4096));
         track.mixer.output = output.clone();
-        track.mixer.sends[0] = Some(soundcraft_model::SendSlot { level_db: 0.0, ..soundcraft_model::SendSlot::new(sent.clone()) });
+        track.mixer.sends[0] = Some(snipesound_model::SendSlot { level_db: 0.0, ..snipesound_model::SendSlot::new(sent.clone()) });
         let mut r = RangeRender::new(&s, None, Range::new(0, 4096), 512);
         let mut sounds = false;
         while let Some((chunk, n)) = r.next_block(&s) {
@@ -4279,7 +4279,7 @@ struct MovingDelay {
 }
 
 impl Plugin for MovingDelay {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.inner.info()
     }
     fn prepare(&mut self, _: f32, _: usize, ch: usize) {
@@ -4333,7 +4333,7 @@ fn a_latency_that_changes_while_playing_stays_lined_up() {
             s.track_mut(aux).unwrap().mixer.input = Route::Bus(bus);
             let feed = &mut s.track_mut(tracks[0]).unwrap().mixer;
             if pre_fader {
-                let mut send = soundcraft_model::SendSlot::new(Route::Bus(bus));
+                let mut send = snipesound_model::SendSlot::new(Route::Bus(bus));
                 send.pre_fader = false;
                 send.level_db = 0.0;
                 feed.sends[0] = Some(send);
@@ -4347,7 +4347,7 @@ fn a_latency_that_changes_while_playing_stays_lined_up() {
         };
         s.track_mut(target).unwrap().mixer.inserts[0] = Some(Insert::new("clap:test.moving"));
         let latency = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let mut plugin = MovingDelay { inner: soundcraft_dsp::create("gain").unwrap(), latency: Arc::clone(&latency), past: Vec::new() };
+        let mut plugin = MovingDelay { inner: snipesound_dsp::create("gain").unwrap(), latency: Arc::clone(&latency), past: Vec::new() };
         plugin.prepare(48_000.0, 512, 2);
         let mut eng = MixEngine::new(48_000.0, 512);
         eng.set_external_instances(true);
@@ -4417,7 +4417,7 @@ fn the_first_aux_makes_no_delay_buffers_on_the_other_tracks() {
     let aux = s.add_track(TrackKind::Aux, ChannelFormat::Stereo, None);
     s.track_mut(aux).unwrap().mixer.input = Route::Bus(bus);
     for &t in &tracks {
-        let mut send = soundcraft_model::SendSlot::new(Route::Bus(bus));
+        let mut send = snipesound_model::SendSlot::new(Route::Bus(bus));
         send.pre_fader = true;
         s.track_mut(t).unwrap().mixer.sends[0] = Some(send);
     }
@@ -4443,7 +4443,7 @@ fn a_delay_that_comes_up_does_not_replay_audio_from_before_a_break() {
         let cid = s.new_clip_id();
         s.track_mut(t).unwrap().playlist_mut().unwrap().clips.push(Clip::audio(cid, "tone", SourceId(905), 0, 0, 8192));
         if way == "send off" {
-            let mut send = soundcraft_model::SendSlot::new(Route::Bus(bus));
+            let mut send = snipesound_model::SendSlot::new(Route::Bus(bus));
             send.level_db = 0.0;
             let m = &mut s.track_mut(t).unwrap().mixer;
             m.sends[0] = Some(send);
@@ -4453,7 +4453,7 @@ fn a_delay_that_comes_up_does_not_replay_audio_from_before_a_break() {
         let slow = if way == "no output" { aux } else { other };
         s.track_mut(slow).unwrap().mixer.inserts[0] = Some(Insert::new("clap:test.moving"));
         let latency = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let mut plugin = MovingDelay { inner: soundcraft_dsp::create("gain").unwrap(), latency: Arc::clone(&latency), past: Vec::new() };
+        let mut plugin = MovingDelay { inner: snipesound_dsp::create("gain").unwrap(), latency: Arc::clone(&latency), past: Vec::new() };
         plugin.prepare(48_000.0, 512, 2);
         let mut eng = MixEngine::new(48_000.0, 512);
         eng.set_external_instances(true);
@@ -4601,7 +4601,7 @@ fn the_mix_waits_as_long_as_the_plugins_of_an_aux_and_a_master_take() {
             Some(insert)
         };
         let source = &mut s.track_mut(t).unwrap().mixer;
-        source.sends[0] = Some(soundcraft_model::SendSlot::new(Route::Bus(bus)));
+        source.sends[0] = Some(snipesound_model::SendSlot::new(Route::Bus(bus)));
         source.inserts[0] = late();
         let target = s.track_mut(on).unwrap();
         target.mixer.inserts[..2].fill(late());
@@ -4670,7 +4670,7 @@ impl SlowStart {
 }
 
 impl Plugin for SlowStart {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.inner.info()
     }
     fn prepare(&mut self, sr: f32, mb: usize, ch: usize) {
@@ -4717,8 +4717,8 @@ fn a_note_at_the_start_of_a_render_waits_for_no_instrument() {
         let inst = s.add_track(TrackKind::Instrument, ChannelFormat::Stereo, None);
         s.track_mut(inst).unwrap().instrument = Some(Insert::new("clap:test.slow"));
         let cid = s.new_clip_id();
-        let mut notes = soundcraft_midi::Sequence::default();
-        notes.notes.push(soundcraft_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 0, length: 9600 });
+        let mut notes = snipesound_midi::Sequence::default();
+        notes.notes.push(snipesound_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 0, length: 9600 });
         s.track_mut(inst).unwrap().playlist_mut().unwrap().clips.push(Clip::midi(cid, "note", 0, 96_000, notes));
         let plugin = SlowStart { inner: LateLatency::new(latency), need: 6144, ran: 0, first: None, note: false };
         let mut r = RangeRender::new(&s, None, Range::new(0, 9600), 512);
@@ -4743,7 +4743,7 @@ struct Restarts {
 }
 
 impl Plugin for Restarts {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.inner.info()
     }
     fn prepare(&mut self, sr: f32, mb: usize, ch: usize) {
@@ -4790,8 +4790,8 @@ fn a_restart_an_instrument_asks_for_does_not_cut_off_the_first_note() {
         let inst = s.add_track(TrackKind::Instrument, ChannelFormat::Stereo, None);
         s.track_mut(inst).unwrap().instrument = Some(Insert::new("clap:test.restarts"));
         let cid = s.new_clip_id();
-        let mut notes = soundcraft_midi::Sequence::default();
-        notes.notes.push(soundcraft_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 0, length: 9600 });
+        let mut notes = snipesound_midi::Sequence::default();
+        notes.notes.push(snipesound_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 0, length: 9600 });
         s.track_mut(inst).unwrap().playlist_mut().unwrap().clips.push(Clip::midi(cid, "note", 0, 96_000, notes));
         let inner = SlowStart { inner: LateLatency::new(0), need: 6144, ran: 0, first: None, note: false };
         let plugin = Restarts { inner, asks, asked: false, done: 0 };
@@ -4826,7 +4826,7 @@ struct LatencyFromRestart {
 }
 
 impl Plugin for LatencyFromRestart {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.inner.info()
     }
     fn prepare(&mut self, _: f32, _: usize, _: usize) {
@@ -4875,11 +4875,11 @@ fn a_latency_reported_during_the_warm_up_keeps_a_note_in_its_place() {
         let inst = s.add_track(TrackKind::Instrument, ChannelFormat::Stereo, None);
         s.track_mut(inst).unwrap().instrument = Some(Insert::new("clap:test.latency"));
         let cid = s.new_clip_id();
-        let mut notes = soundcraft_midi::Sequence::default();
-        notes.notes.push(soundcraft_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 0, length: 9600 });
+        let mut notes = snipesound_midi::Sequence::default();
+        notes.notes.push(snipesound_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 0, length: 9600 });
         s.track_mut(inst).unwrap().playlist_mut().unwrap().clips.push(Clip::midi(cid, "note", 1000, 96_000, notes));
         let plugin = LatencyFromRestart {
-            inner: soundcraft_dsp::create("gain").unwrap(),
+            inner: snipesound_dsp::create("gain").unwrap(),
             reported: 0,
             in_idle,
             line: Default::default(),
@@ -5322,7 +5322,7 @@ struct Serviced {
 }
 
 impl Plugin for Serviced {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.inner.info()
     }
     fn prepare(&mut self, sr: f32, mb: usize, ch: usize) {
@@ -5361,14 +5361,14 @@ fn idle_plugins_services_inserts_and_instruments() {
             slot: 0,
             id: "clap:test.serviced".into(),
             ch: 1,
-            plugin: Box::new(Serviced { inner: soundcraft_dsp::create("gain").unwrap(), calls: Arc::clone(&ins_calls) }),
+            plugin: Box::new(Serviced { inner: snipesound_dsp::create("gain").unwrap(), calls: Arc::clone(&ins_calls) }),
         },
         PreparedInstance {
             track: vi,
             slot: INSTRUMENT_SLOT,
             id: "clap:test.serviced".into(),
             ch: 2,
-            plugin: Box::new(Serviced { inner: soundcraft_dsp::create("gain").unwrap(), calls: Arc::clone(&vi_calls) }),
+            plugin: Box::new(Serviced { inner: snipesound_dsp::create("gain").unwrap(), calls: Arc::clone(&vi_calls) }),
         },
     ]);
     render_block(&mut eng, &s, 0);
@@ -5385,7 +5385,7 @@ struct RenderOrder {
 }
 
 impl Plugin for RenderOrder {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.inner.info()
     }
     fn prepare(&mut self, sr: f32, mb: usize, ch: usize) {
@@ -5416,7 +5416,7 @@ fn a_fresh_offline_render_services_a_new_plugin_before_its_first_process() {
     let events = Arc::new(std::sync::Mutex::new(Vec::new()));
     let factory_events = Arc::clone(&events);
     instances::register_test_plugin("test.render-order", move || {
-        Box::new(RenderOrder { inner: soundcraft_dsp::create("gain").unwrap(), events: Arc::clone(&factory_events) })
+        Box::new(RenderOrder { inner: snipesound_dsp::create("gain").unwrap(), events: Arc::clone(&factory_events) })
     });
     let _out = render_range(&s, Range::new(0, 512), 512);
     instances::unregister_test_plugin("test.render-order");
@@ -5434,7 +5434,7 @@ fn an_offline_render_services_an_instrument_between_its_warm_up_and_first_block(
     let events = Arc::new(std::sync::Mutex::new(Vec::new()));
     let factory_events = Arc::clone(&events);
     instances::register_test_plugin("clap:test.warm-order", move || {
-        Box::new(RenderOrder { inner: soundcraft_dsp::create("gain").unwrap(), events: Arc::clone(&factory_events) })
+        Box::new(RenderOrder { inner: snipesound_dsp::create("gain").unwrap(), events: Arc::clone(&factory_events) })
     });
     let _out = render_range(&s, Range::new(0, 512), 512);
     instances::unregister_test_plugin("clap:test.warm-order");
@@ -5452,7 +5452,7 @@ fn an_offline_render_services_a_plugin_after_its_final_process() {
     let events = Arc::new(std::sync::Mutex::new(Vec::new()));
     let factory_events = Arc::clone(&events);
     instances::register_test_plugin("test.render-order", move || {
-        Box::new(RenderOrder { inner: soundcraft_dsp::create("gain").unwrap(), events: Arc::clone(&factory_events) })
+        Box::new(RenderOrder { inner: snipesound_dsp::create("gain").unwrap(), events: Arc::clone(&factory_events) })
     });
     let _out = render_range(&s, Range::new(0, 512), 512);
     instances::unregister_test_plugin("test.render-order");
@@ -5501,7 +5501,7 @@ fn a_ride_that_is_being_written_ramps_like_the_fader() {
 /// Master. A curve that comes to its end by itself plays as it is drawn.
 #[test]
 fn the_first_block_of_a_ride_goes_on_from_the_curve_it_replaces() {
-    let curve = |points: &[(i64, f32)]| points.iter().map(|&(at, value)| soundcraft_model::AutomationPoint { at, value }).collect::<Vec<_>>();
+    let curve = |points: &[(i64, f32)]| points.iter().map(|&(at, value)| snipesound_model::AutomationPoint { at, value }).collect::<Vec<_>>();
     for vca in [false, true] {
         let (mut s, member, fader) = session_under(TrackKind::Vca);
         let on = if vca { fader } else { member };
@@ -5540,7 +5540,7 @@ fn session_under(kind: TrackKind) -> (Session, TrackId, TrackId) {
 fn set_level(s: &mut Session, t: TrackId, automated: bool, db: f32) {
     let track = s.track_mut(t).unwrap();
     if automated {
-        track.lane_mut(&AutoParam::Volume).points = vec![soundcraft_model::AutomationPoint { at: 0, value: db }];
+        track.lane_mut(&AutoParam::Volume).points = vec![snipesound_model::AutomationPoint { at: 0, value: db }];
     } else {
         track.mixer.volume_db = db;
     }
@@ -5612,7 +5612,7 @@ fn a_level_handed_from_the_vca_to_its_member_during_playback_stays_the_same() {
 /// values, and the VCA goes to 0 dB. The output is what it would have been without the hand-off.
 #[test]
 fn a_level_handed_to_a_member_with_a_sloping_volume_lane_stays_the_same() {
-    let lane = |offset: f32| [(0, 0.0), (4096, -10.0)].map(|(at, value)| soundcraft_model::AutomationPoint { at, value: value + offset }).to_vec();
+    let lane = |offset: f32| [(0, 0.0), (4096, -10.0)].map(|(at, value)| snipesound_model::AutomationPoint { at, value: value + offset }).to_vec();
     let render = |hand_over: bool| {
         let (mut s, member, vca) = session_under(TrackKind::Vca);
         s.track_mut(member).unwrap().lane_mut(&AutoParam::Volume).points = lane(0.0);
@@ -5636,7 +5636,7 @@ fn a_level_handed_to_a_member_with_a_sloping_volume_lane_stays_the_same() {
 fn a_vca_moved_where_the_automation_of_its_member_jumps_leaves_the_jump_at_its_sample() {
     let (mut s, member, vca) = session_under(TrackKind::Vca);
     s.track_mut(member).unwrap().lane_mut(&AutoParam::Volume).points =
-        [(511, 0.0), (512, -20.0)].map(|(at, value)| soundcraft_model::AutomationPoint { at, value }).to_vec();
+        [(511, 0.0), (512, -20.0)].map(|(at, value)| snipesound_model::AutomationPoint { at, value }).to_vec();
     let mut mixer = MixEngine::new(48_000.0, 512);
     let mut out = vec![vec![0.0; 512]; 2];
     mixer.render(&s, 0, 512, &mut out);
@@ -5656,7 +5656,7 @@ fn a_fader_moved_with_an_input_monitored_while_stopped_ramps_from_the_level_at_t
     track.mixer.input = Route::Hardware("In 1".into());
     track.mixer.input_monitor = true;
     s.track_mut(vca).unwrap().lane_mut(&AutoParam::Volume).points =
-        [(511, 0.0), (512, -20.0)].map(|(at, value)| soundcraft_model::AutomationPoint { at, value }).to_vec();
+        [(511, 0.0), (512, -20.0)].map(|(at, value)| snipesound_model::AutomationPoint { at, value }).to_vec();
     let mut mixer = MixEngine::new(48_000.0, 512);
     mixer.monitor_only = true;
     mixer.input = vec![vec![0.25; 512]];
@@ -5778,7 +5778,7 @@ fn an_audition_sounds_on_a_track_that_is_neither_armed_nor_monitored() {
     // The tail is over: the stopped engine has nothing to render for it any more.
     assert!(!eng.auditioning());
     // An audition for another track leaves this one silent.
-    let other = Audition { track: soundcraft_model::TrackId(t.0 + 1000), event: AuditionEvent::On { note: 60, velocity: 100 } };
+    let other = Audition { track: snipesound_model::TrackId(t.0 + 1000), event: AuditionEvent::On { note: 60, velocity: 100 } };
     assert_eq!(audition_peak(&mut eng, &s, &[other], 8), 0.0);
 }
 
@@ -5830,7 +5830,7 @@ fn a_reverb_after_the_instrument_rings_out_and_is_not_resumed_by_the_next_auditi
             let aux = s.track_mut(aux).unwrap();
             aux.mixer.input = Route::Bus(bus);
             aux.mixer.inserts[0] = Some(plate);
-            let mut send = soundcraft_model::SendSlot::new(Route::Bus(bus));
+            let mut send = snipesound_model::SendSlot::new(Route::Bus(bus));
             send.level_db = 0.0;
             s.track_mut(t).unwrap().mixer.sends[0] = Some(send);
         } else {
@@ -5866,7 +5866,7 @@ struct Ringer {
 }
 
 impl Plugin for Ringer {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.inner.info()
     }
     fn prepare(&mut self, sr: f32, mb: usize, ch: usize) {
@@ -5910,7 +5910,7 @@ fn ringer_session(armed: bool) -> (Session, TrackId, MixEngine, Arc<std::sync::M
     s.track_mut(t).unwrap().instrument = Some(Insert::new("clap:test.ringer"));
     s.track_mut(t).unwrap().mixer.record_arm = armed;
     let log = Arc::new(std::sync::Mutex::new(Vec::new()));
-    let ringer = Ringer { inner: soundcraft_dsp::create("gain").unwrap(), held: false, ring: 0, log: Arc::clone(&log) };
+    let ringer = Ringer { inner: snipesound_dsp::create("gain").unwrap(), held: false, ring: 0, log: Arc::clone(&log) };
     let mut eng = MixEngine::new(48_000.0, 512);
     eng.set_external_instances(true);
     eng.adopt(vec![PreparedInstance { track: t, slot: INSTRUMENT_SLOT, id: "clap:test.ringer".into(), ch: 2, plugin: Box::new(ringer) }]);
@@ -6134,7 +6134,7 @@ fn a_release_reaches_an_audition_on_a_track_made_inactive() {
 fn a_reverb_on_an_output_path_rings_out_after_an_audition() {
     let mut s = synth_session(-6.0);
     let t = s.tracks[0].id;
-    s.outputs.push(soundcraft_model::OutputPath { name: "Phones".into(), first_channel: 2, format: ChannelFormat::Stereo });
+    s.outputs.push(snipesound_model::OutputPath { name: "Phones".into(), first_channel: 2, format: ChannelFormat::Stereo });
     let bus = s.add_bus("Verb", ChannelFormat::Stereo);
     let aux = s.add_track(TrackKind::Aux, ChannelFormat::Stereo, None);
     let mixer = &mut s.track_mut(aux).unwrap().mixer;
@@ -6143,7 +6143,7 @@ fn a_reverb_on_an_output_path_rings_out_after_an_audition() {
     plate.params.insert("decay".into(), 10.0);
     plate.params.insert("mix".into(), 100.0);
     mixer.inserts[0] = Some(plate);
-    s.track_mut(t).unwrap().mixer.sends[0] = Some(soundcraft_model::SendSlot { level_db: 0.0, ..soundcraft_model::SendSlot::new(Route::Bus(bus)) });
+    s.track_mut(t).unwrap().mixer.sends[0] = Some(snipesound_model::SendSlot { level_db: 0.0, ..snipesound_model::SendSlot::new(Route::Bus(bus)) });
     let mut eng = MixEngine::new(48_000.0, 512);
     eng.set_hardware_channels(4);
     audition_peak(&mut eng, &s, &[Audition { track: t, event: AuditionEvent::On { note: 60, velocity: 100 } }], 40);
@@ -6653,7 +6653,7 @@ fn a_clip_volume_moved_earlier_by_the_track_delay_counts_as_set_when_a_device_go
 fn a_send_put_back_plays_nothing_from_before_it_was_removed() {
     let (mut s, t) = session_with_dc(0.5, 512);
     s.edit.delay_compensation = true;
-    s.outputs.push(soundcraft_model::OutputPath { name: "Phones".into(), first_channel: 2, format: ChannelFormat::Mono });
+    s.outputs.push(snipesound_model::OutputPath { name: "Phones".into(), first_channel: 2, format: ChannelFormat::Mono });
     let bus = s.add_bus("Verb", ChannelFormat::Mono);
     let aux = s.add_track(TrackKind::Aux, ChannelFormat::Mono, None);
     let aux = s.track_mut(aux).unwrap();
@@ -6662,7 +6662,7 @@ fn a_send_put_back_plays_nothing_from_before_it_was_removed() {
     let mut late = Insert::new("compressor");
     late.params.insert("lookahead".into(), 5.0);
     aux.mixer.inserts[0] = Some(late);
-    let mut send = soundcraft_model::SendSlot::new(Route::Hardware("Phones".into()));
+    let mut send = snipesound_model::SendSlot::new(Route::Hardware("Phones".into()));
     send.level_db = 0.0;
     s.track_mut(t).unwrap().mixer.sends[0] = Some(send.clone());
     let mut mix = MixEngine::new(48_000.0, 128);
@@ -6688,15 +6688,15 @@ fn a_send_put_back_plays_nothing_from_before_it_was_removed() {
 #[test]
 fn a_send_to_an_output_path_sums_into_its_hardware_channels() {
     let (mut s, t) = session_with_dc(0.5, 4800);
-    s.outputs.push(soundcraft_model::OutputPath { name: "Out 9-10".into(), first_channel: 8, format: ChannelFormat::Stereo });
-    s.outputs.push(soundcraft_model::OutputPath { name: "Cue".into(), first_channel: 4, format: ChannelFormat::Mono });
+    s.outputs.push(snipesound_model::OutputPath { name: "Out 9-10".into(), first_channel: 8, format: ChannelFormat::Stereo });
+    s.outputs.push(snipesound_model::OutputPath { name: "Cue".into(), first_channel: 4, format: ChannelFormat::Mono });
     {
         let tr = s.track_mut(t).unwrap();
         tr.mixer.output = Route::None;
-        let mut pair = soundcraft_model::SendSlot::new(Route::Hardware("out 9-10".into()));
+        let mut pair = snipesound_model::SendSlot::new(Route::Hardware("out 9-10".into()));
         pair.level_db = 0.0;
         tr.mixer.sends[0] = Some(pair);
-        let mut cue = soundcraft_model::SendSlot::new(Route::Hardware("Cue".into()));
+        let mut cue = snipesound_model::SendSlot::new(Route::Hardware("Cue".into()));
         cue.level_db = -6.0;
         tr.mixer.sends[1] = Some(cue);
     }
@@ -6748,18 +6748,18 @@ fn a_send_to_an_output_path_sums_into_its_hardware_channels() {
     assert!(mix.hardware_output().iter().all(|channel| channel[100].abs() < 1e-6));
 }
 
-/// A bounce of the main mix (File › Bounce Mix, `soundcraft-cli run --bounce`) takes the main path
+/// A bounce of the main mix (File › Bounce Mix, `snipesound-cli run --bounce`) takes the main path
 /// as its source: only what is routed to the main path is in it. What is routed to another output
 /// path is left out, even a path that shares the main path's channels.
 #[test]
 fn a_main_mix_bounce_leaves_out_what_is_routed_to_other_output_paths() {
     let (mut s, t) = session_with_dc(0.5, 4800);
     if s.outputs.is_empty() {
-        s.outputs.push(soundcraft_model::OutputPath { name: "Out 1-2".into(), first_channel: 0, format: ChannelFormat::Stereo });
+        s.outputs.push(snipesound_model::OutputPath { name: "Out 1-2".into(), first_channel: 0, format: ChannelFormat::Stereo });
     }
     let main_name = s.outputs[0].name.clone();
-    s.outputs.push(soundcraft_model::OutputPath { name: "Speakers".into(), first_channel: 0, format: ChannelFormat::Stereo });
-    s.outputs.push(soundcraft_model::OutputPath { name: "Phones".into(), first_channel: 2, format: ChannelFormat::Stereo });
+    s.outputs.push(snipesound_model::OutputPath { name: "Speakers".into(), first_channel: 0, format: ChannelFormat::Stereo });
+    s.outputs.push(snipesound_model::OutputPath { name: "Phones".into(), first_channel: 2, format: ChannelFormat::Stereo });
     let peak = |s: &Session| render_range(s, Range::new(0, 4800), 512).iter().flat_map(|c| c.iter()).fold(0.0f32, |m, x| m.max(x.abs()));
     for main in [Route::Main, Route::Hardware(main_name)] {
         s.track_mut(t).unwrap().mixer.output = main.clone();
@@ -6770,7 +6770,7 @@ fn a_main_mix_bounce_leaves_out_what_is_routed_to_other_output_paths() {
         assert!(peak(&s) < 1e-6, "a track on {other} is not in the main mix bounce");
         let tr = s.track_mut(t).unwrap();
         tr.mixer.output = Route::None;
-        let mut send = soundcraft_model::SendSlot::new(Route::Hardware(other.into()));
+        let mut send = snipesound_model::SendSlot::new(Route::Hardware(other.into()));
         send.level_db = 0.0;
         tr.mixer.sends[0] = Some(send);
         assert!(peak(&s) < 1e-6, "a send to {other} is not in the main mix bounce");
@@ -6828,7 +6828,7 @@ fn a_monitored_input_does_not_wait_on_an_output_path() {
         for send in [false, true] {
             let mut s = Session::default();
             s.edit.delay_compensation = true;
-            s.outputs.push(soundcraft_model::OutputPath { name: "Phones".into(), first_channel: first, format: ChannelFormat::Mono });
+            s.outputs.push(snipesound_model::OutputPath { name: "Phones".into(), first_channel: first, format: ChannelFormat::Mono });
             let master = s.add_track(TrackKind::Master, ChannelFormat::Stereo, None);
             s.track_mut(master).unwrap().mixer.inserts[0] = Some(lookahead());
             let aux = s.add_track(TrackKind::Aux, ChannelFormat::Mono, None);
@@ -6840,7 +6840,7 @@ fn a_monitored_input_does_not_wait_on_an_output_path() {
             m.input_monitor = true;
             m.output = if send { Route::None } else { Route::Hardware("Phones".into()) };
             if send {
-                let mut slot = soundcraft_model::SendSlot::new(Route::Hardware("Phones".into()));
+                let mut slot = snipesound_model::SendSlot::new(Route::Hardware("Phones".into()));
                 slot.level_db = 0.0;
                 m.sends[0] = Some(slot);
             }
@@ -6874,7 +6874,7 @@ fn an_input_up_to_a_punch_out_inside_a_block_does_not_wait_on_an_output_path() {
             s.edit.delay_compensation = true;
             s.edit.click = false;
             s.edit.set_flag(crate::MONITOR_ARMED_INPUT, true);
-            s.outputs.push(soundcraft_model::OutputPath { name: "Phones".into(), first_channel: first, format: ChannelFormat::Mono });
+            s.outputs.push(snipesound_model::OutputPath { name: "Phones".into(), first_channel: first, format: ChannelFormat::Mono });
             let master = s.add_track(TrackKind::Master, ChannelFormat::Stereo, None);
             s.track_mut(master).unwrap().mixer.inserts[0] = Some(lookahead());
             let aux = s.add_track(TrackKind::Aux, ChannelFormat::Mono, None);
@@ -6886,7 +6886,7 @@ fn an_input_up_to_a_punch_out_inside_a_block_does_not_wait_on_an_output_path() {
             m.record_arm = true;
             m.output = if send { Route::None } else { Route::Hardware("Phones".into()) };
             if send {
-                let mut slot = soundcraft_model::SendSlot::new(Route::Hardware("Phones".into()));
+                let mut slot = snipesound_model::SendSlot::new(Route::Hardware("Phones".into()));
                 slot.level_db = 0.0;
                 m.sends[0] = Some(slot);
             }
@@ -6947,7 +6947,7 @@ fn playback_still_waits_for_a_latent_track_while_an_input_is_monitored() {
         left = left.or(at(&out[0]));
         right = right.or(at(&out[1]));
     }
-    let lat = soundcraft_dsp::create("maximizer").unwrap().latency();
+    let lat = snipesound_dsp::create("maximizer").unwrap().latency();
     assert!(lat > 0, "test needs a latent plugin");
     assert_eq!(left, Some(1000 + lat), "the played track waits for the latent track");
     assert_eq!(right, Some(2 * 512 + 100), "the monitored input does not");
@@ -7017,7 +7017,7 @@ fn an_armed_track_waits_for_a_latent_track_until_it_hears_its_input() {
         eng.render(&s, b * 512, 512, &mut out);
         heard.extend(out[0].iter().enumerate().filter(|(_, x)| x.abs() > 0.05).map(|(i, _)| b as usize * 512 + i));
     }
-    let lat = soundcraft_dsp::create("maximizer").unwrap().latency();
+    let lat = snipesound_dsp::create("maximizer").unwrap().latency();
     assert!(lat > 0, "test needs a latent plugin");
     assert_eq!(heard, [1000 + lat, 10 * 512 + 100], "the clip waits, the input does not");
 }
@@ -7028,7 +7028,7 @@ fn an_armed_track_waits_for_a_latent_track_until_it_hears_its_input() {
 /// none of that input plays a second time.
 #[test]
 fn an_input_heard_up_to_a_punch_out_inside_a_block_plays_without_a_wait() {
-    let lat = soundcraft_dsp::create("maximizer").unwrap().latency();
+    let lat = snipesound_dsp::create("maximizer").unwrap().latency();
     assert!(lat > 0, "test needs a latent plugin");
     for latent_aux in [false, true] {
         let mut s = Session::default();
@@ -7067,7 +7067,7 @@ fn an_input_heard_up_to_a_punch_out_inside_a_block_plays_without_a_wait() {
 /// wait.
 #[test]
 fn a_punch_in_inside_a_block_keeps_the_clip_lined_up_until_the_input_starts() {
-    let lat = soundcraft_dsp::create("maximizer").unwrap().latency();
+    let lat = snipesound_dsp::create("maximizer").unwrap().latency();
     assert!(lat > 0, "test needs a latent plugin");
     let mut s = Session::default();
     s.edit.delay_compensation = true;
@@ -7114,7 +7114,7 @@ fn a_punch_in_inside_a_block_keeps_the_clip_lined_up_until_the_input_starts() {
 /// its output, and its send's level. Both move at the same sample inside those frames.
 #[test]
 fn the_pan_and_sends_of_an_input_up_to_a_punch_out_inside_a_block_move_at_its_own_time() {
-    let lat = soundcraft_dsp::create("maximizer").unwrap().latency();
+    let lat = snipesound_dsp::create("maximizer").unwrap().latency();
     assert!(lat > 0, "test needs a latent plugin");
     let moves_at = 4 * 512 + 128;
     let out_at = 4 * 512 + 448;
@@ -7135,7 +7135,7 @@ fn the_pan_and_sends_of_an_input_up_to_a_punch_out_inside_a_block_move_at_its_ow
         if by_send {
             // The send goes silent where it moves.
             t.mixer.output = Route::None;
-            t.mixer.sends[0] = Some(soundcraft_model::SendSlot::new(Route::Bus(bus)));
+            t.mixer.sends[0] = Some(snipesound_model::SendSlot::new(Route::Bus(bus)));
             let l = t.lane_mut(&AutoParam::SendLevel(0));
             l.set_point(0, 0.0);
             l.set_point(moves_at as i64 - 1, 0.0);
@@ -7163,29 +7163,29 @@ fn the_pan_and_sends_of_an_input_up_to_a_punch_out_inside_a_block_move_at_its_ow
     }
 }
 
-const fn unsorted_param(id: &'static str) -> soundcraft_dsp::ParamInfo {
-    soundcraft_dsp::ParamInfo {
+const fn unsorted_param(id: &'static str) -> snipesound_dsp::ParamInfo {
+    snipesound_dsp::ParamInfo {
         id,
         name: id,
         min: 0.0,
         max: 1.0,
         default: 0.5,
-        unit: soundcraft_dsp::Unit::None,
-        taper: soundcraft_dsp::Taper::Linear,
+        unit: snipesound_dsp::Unit::None,
+        taper: snipesound_dsp::Taper::Linear,
         choices: &[],
         automatable: true,
     }
 }
 
 /// Ids out of order, with a duplicate: the slot's id index must not depend on the plugin's order.
-static UNSORTED_PARAMS: [soundcraft_dsp::ParamInfo; 5] =
+static UNSORTED_PARAMS: [snipesound_dsp::ParamInfo; 5] =
     [unsorted_param("zeta"), unsorted_param("alpha"), unsorted_param("mid"), unsorted_param("alpha"), unsorted_param("Beta")];
 
-static UNSORTED_INFO: soundcraft_dsp::PluginInfo = soundcraft_dsp::PluginInfo {
+static UNSORTED_INFO: snipesound_dsp::PluginInfo = snipesound_dsp::PluginInfo {
     id: "unsorted",
     name: "Unsorted",
     short_name: "Unsorted",
-    category: soundcraft_dsp::Category::Other,
+    category: snipesound_dsp::Category::Other,
     params: &UNSORTED_PARAMS,
     is_instrument: false,
     audiosuite: false,
@@ -7194,7 +7194,7 @@ static UNSORTED_INFO: soundcraft_dsp::PluginInfo = soundcraft_dsp::PluginInfo {
 struct Unsorted(Box<dyn Plugin>);
 
 impl Plugin for Unsorted {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         &UNSORTED_INFO
     }
     fn prepare(&mut self, sr: f32, mb: usize, ch: usize) {
@@ -7290,7 +7290,7 @@ fn the_lfe_low_pass_filters_send_feeds_in_any_block_size() {
         let aux = s.add_track(TrackKind::Aux, ChannelFormat::Surround51, None);
         s.track_mut(aux).unwrap().mixer.input = Route::Bus(bus);
         let m = &mut s.track_mut(t).unwrap().mixer;
-        let mut send = soundcraft_model::SendSlot::new(Route::Bus(bus));
+        let mut send = snipesound_model::SendSlot::new(Route::Bus(bus));
         send.level_db = -6.0;
         send.surround = Some(SurroundPan { lfe_db: 0.0, ..SurroundPan::default() });
         m.sends[0] = Some(send);
@@ -7379,7 +7379,7 @@ fn the_lfe_low_pass_does_not_ring_into_a_mute_automation_gate() {
             let bus = s.add_bus("Sub", ChannelFormat::Surround51);
             let aux = s.add_track(TrackKind::Aux, ChannelFormat::Surround51, None);
             s.track_mut(aux).unwrap().mixer.input = Route::Bus(bus);
-            let mut slot = soundcraft_model::SendSlot::new(Route::Bus(bus));
+            let mut slot = snipesound_model::SendSlot::new(Route::Bus(bus));
             slot.level_db = 0.0;
             slot.surround = Some(pan);
             s.track_mut(t).unwrap().mixer.sends[0] = Some(slot);
@@ -7459,7 +7459,7 @@ fn the_lfe_low_pass_follows_a_short_mute_through_the_alignment_delay() {
     let tr = s.track_mut(other).unwrap();
     tr.playlist_mut().unwrap().clips.push(Clip::audio(cid, "late", SourceId(1311), 0, 9_600, 64));
     tr.mixer.inserts[0] = Some(Insert::new("maximizer"));
-    let delay = soundcraft_dsp::create("maximizer").unwrap().latency();
+    let delay = snipesound_dsp::create("maximizer").unwrap().latency();
     assert!(delay > 0 && !delay.is_multiple_of(512), "the test needs a delay that is not whole blocks: {delay}");
     let mut muted = s.clone();
     muted.track_mut(t).unwrap().mixer.mute = true;
@@ -7495,7 +7495,7 @@ fn the_lfe_low_pass_of_a_send_forgets_the_bus_it_was_sent_to_before() {
     }
     let send_to = |s: &Session, bus| {
         let mut s = s.clone();
-        let mut slot = soundcraft_model::SendSlot::new(Route::Bus(bus));
+        let mut slot = snipesound_model::SendSlot::new(Route::Bus(bus));
         slot.level_db = 0.0;
         slot.surround = Some(SurroundPan { lfe_db: 0.0, ..SurroundPan::default() });
         s.track_mut(t).unwrap().mixer.sends[0] = Some(slot);
@@ -7624,8 +7624,8 @@ fn loudness_of_one_channel(fmt: ChannelFormat, at: impl Fn(&Speaker) -> bool) ->
 fn the_lfe_is_left_out_of_loudness_in_every_surround_format() {
     for fmt in [ChannelFormat::Surround51, ChannelFormat::Surround71, ChannelFormat::Atmos712, ChannelFormat::Atmos514] {
         let lfe = loudness_of_one_channel(fmt, |sp| sp.is_lfe());
-        assert_eq!(lfe.integrated_lufs, soundcraft_dsp::MIN_DB, "{fmt:?}: {lfe:?}");
-        assert_eq!(lfe.momentary_lufs, soundcraft_dsp::MIN_DB, "{fmt:?}: {lfe:?}");
+        assert_eq!(lfe.integrated_lufs, snipesound_dsp::MIN_DB, "{fmt:?}: {lfe:?}");
+        assert_eq!(lfe.momentary_lufs, snipesound_dsp::MIN_DB, "{fmt:?}: {lfe:?}");
         assert!(lfe.true_peak_db > -13.0, "{fmt:?}: {lfe:?}");
         let centre = loudness_of_one_channel(fmt, |sp| *sp == Speaker::C);
         assert!(centre.integrated_lufs > -20.0, "{fmt:?}: {centre:?}");
@@ -7653,8 +7653,8 @@ fn a_value_is_sent_again_on_request_only() {
     #[derive(Clone, Default)]
     struct Sets(Arc<std::sync::Mutex<Vec<String>>>);
     impl Plugin for Sets {
-        fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
-            soundcraft_dsp::plugin_info("gain").unwrap()
+        fn info(&self) -> &'static snipesound_dsp::PluginInfo {
+            snipesound_dsp::plugin_info("gain").unwrap()
         }
         fn prepare(&mut self, _: f32, _: usize, _: usize) {}
         fn reset(&mut self) {}
@@ -7706,7 +7706,7 @@ struct Glider {
 }
 
 impl Plugin for Glider {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.inner.info()
     }
     fn prepare(&mut self, _: f32, _: usize, _: usize) {}
@@ -7747,13 +7747,13 @@ impl Plugin for Glider {
 fn a_bounce_starts_the_same_wherever_playback_left_a_knob() {
     const START: i64 = 4_800;
     let lane = |points: &[(i64, f32)]| {
-        let mut lane = soundcraft_model::AutomationLane::new(AutoParam::Plugin { slot: 1, param: "gain".into() });
+        let mut lane = snipesound_model::AutomationLane::new(AutoParam::Plugin { slot: 1, param: "gain".into() });
         points.iter().for_each(|&(at, v)| lane.set_point(at, v));
         Some(lane)
     };
     for (id, relayed) in [("clap:test.glider", false), ("clap:test.relayed-glider", true)] {
         instances::register_test_plugin(id, move || {
-            Box::new(Glider { inner: soundcraft_dsp::create("gain").unwrap(), relayed, given: 1.0, target: 1.0, now: 1.0 })
+            Box::new(Glider { inner: snipesound_dsp::create("gain").unwrap(), relayed, given: 1.0, target: 1.0, now: 1.0 })
         });
         // A lane that moves, one that jumps where the bounce starts, and a knob without a lane.
         for lane in [lane(&[(0, 0.35), (24_000, 0.65)]), lane(&[(0, 0.9), (START - 1, 0.9), (START, 0.35)]), None] {
@@ -7789,13 +7789,13 @@ fn a_bounce_starts_the_same_wherever_playback_left_a_knob() {
 fn a_bounce_that_starts_at_a_jump_starts_with_the_new_value() {
     const ID: &str = "clap:test.jump-glider";
     instances::register_test_plugin(ID, || {
-        Box::new(Glider { inner: soundcraft_dsp::create("gain").unwrap(), relayed: false, given: 1.0, target: 1.0, now: 1.0 })
+        Box::new(Glider { inner: snipesound_dsp::create("gain").unwrap(), relayed: false, given: 1.0, target: 1.0, now: 1.0 })
     });
     let (mut s, t) = session_with_dc(0.5, 24_000);
     let track = s.track_mut(t).unwrap();
     track.mixer.inserts[0] = Some(Insert::new("maximizer"));
     track.mixer.inserts[1] = Some(Insert::new(ID));
-    let mut lane = soundcraft_model::AutomationLane::new(AutoParam::Plugin { slot: 1, param: "gain".into() });
+    let mut lane = snipesound_model::AutomationLane::new(AutoParam::Plugin { slot: 1, param: "gain".into() });
     [(0, 0.9), (4_799, 0.9), (4_800, 0.35)].into_iter().for_each(|(at, v)| lane.set_point(at, v));
     track.automation.push(lane);
     let mut render = RangeRender::new(&s, None, Range::new(4_800, 24_000), 512);
@@ -7821,7 +7821,7 @@ struct KnobsOnMainThread {
 }
 
 impl Plugin for KnobsOnMainThread {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.inner.info()
     }
     fn prepare(&mut self, _: f32, _: usize, _: usize) {
@@ -7859,7 +7859,7 @@ impl Plugin for KnobsOnMainThread {
 fn bounce_with_more_tracks(mut s: Session) -> Vec<Vec<f32>> {
     const ID: &str = "clap:test.knobs-on-main-thread";
     instances::register_test_plugin(ID, || {
-        let inner = soundcraft_dsp::create("gain").unwrap();
+        let inner = snipesound_dsp::create("gain").unwrap();
         Box::new(KnobsOnMainThread { inner, made_on: std::thread::current().id(), level: 1.0, next: 1.0, ran: false, latency: 0 })
     });
     let bounce = |s: &Session| render_range(s, Range::new(0, 4096), 256);
@@ -7874,7 +7874,7 @@ fn bounce_with_more_tracks(mut s: Session) -> Vec<Vec<f32>> {
 
 #[test]
 fn a_bounce_moves_hosted_knobs_however_many_tracks_there_are() {
-    let knob = soundcraft_dsp::create("gain").unwrap().info().params[0].id;
+    let knob = snipesound_dsp::create("gain").unwrap().info().params[0].id;
     let plain = || {
         let (mut s, t) = session_with_dc(0.5, 4096);
         s.track_mut(t).unwrap().mixer.inserts[0] = Some(Insert::new("clap:test.knobs-on-main-thread"));
@@ -7883,7 +7883,7 @@ fn a_bounce_moves_hosted_knobs_however_many_tracks_there_are() {
     let untouched = bounce_with_more_tracks(plain().0);
 
     let (mut s, t) = plain();
-    let mut lane = soundcraft_model::AutomationLane::new(AutoParam::Plugin { slot: 0, param: knob.into() });
+    let mut lane = snipesound_model::AutomationLane::new(AutoParam::Plugin { slot: 0, param: knob.into() });
     lane.set_point(0, 1.0);
     lane.set_point(4095, 0.0);
     s.track_mut(t).unwrap().automation.push(lane);
@@ -7901,8 +7901,8 @@ fn a_bounce_sends_a_hosted_instrument_its_controllers_however_many_tracks_there_
     let t = s.add_track(TrackKind::Instrument, ChannelFormat::Stereo, None);
     s.track_mut(t).unwrap().instrument = Some(Insert::new("clap:test.knobs-on-main-thread"));
     let id = s.new_clip_id();
-    let ctrls = [(0, 100), (40, 20)].map(|(tick, value)| soundcraft_midi::CtrlEvent { tick, channel: 0, kind: CtrlKind::Cc(1), value }).to_vec();
-    let clip = Clip::midi(id, "wheel", 0, 4096, soundcraft_midi::Sequence { ctrls, ..Default::default() });
+    let ctrls = [(0, 100), (40, 20)].map(|(tick, value)| snipesound_midi::CtrlEvent { tick, channel: 0, kind: CtrlKind::Cc(1), value }).to_vec();
+    let clip = Clip::midi(id, "wheel", 0, 4096, snipesound_midi::Sequence { ctrls, ..Default::default() });
     s.track_mut(t).unwrap().playlist_mut().unwrap().clips.push(clip);
     let out = bounce_with_more_tracks(s);
     assert_ne!(out[0][100], out[0][4000], "the wheel is heard");
@@ -8062,7 +8062,7 @@ fn a_monitored_input_leaves_its_aux_automation_with_the_played_tracks() {
             s.track_mut(played).unwrap().playlist_mut().unwrap().clips.push(clip);
             for t in [played, input] {
                 let mixer = &mut s.track_mut(t).unwrap().mixer;
-                let send = |b| Some(soundcraft_model::SendSlot { level_db: 0.0, ..soundcraft_model::SendSlot::new(Route::Bus(b)) });
+                let send = |b| Some(snipesound_model::SendSlot { level_db: 0.0, ..snipesound_model::SendSlot::new(Route::Bus(b)) });
                 mixer.output = if way == "output" { Route::Bus(bus) } else { Route::None };
                 mixer.sends[0] = if way == "send" { send(bus) } else { None };
                 mixer.sends[1] = if returned { send(other) } else { None };
@@ -8071,7 +8071,7 @@ fn a_monitored_input_leaves_its_aux_automation_with_the_played_tracks() {
             s.track_mut(latent).unwrap().mixer.inserts[0] = Some(Insert::new("maximizer"));
             let aux = s.add_track(TrackKind::Aux, ChannelFormat::Mono, None);
             s.track_mut(aux).unwrap().mixer.input = Route::Bus(bus);
-            let points = [(4000, 0.0), (4001, -144.0)].map(|(at, value)| soundcraft_model::AutomationPoint { at, value });
+            let points = [(4000, 0.0), (4001, -144.0)].map(|(at, value)| snipesound_model::AutomationPoint { at, value });
             s.track_mut(aux).unwrap().lane_mut(&AutoParam::Volume).points = points.to_vec();
             if returned {
                 let echo = s.add_track(TrackKind::Aux, ChannelFormat::Mono, None);
@@ -8097,7 +8097,7 @@ fn a_monitored_input_leaves_its_aux_automation_with_the_played_tracks() {
 /// What an instrument played its last sample from goes back with the parts: it isn't freed where the engine runs.
 #[test]
 fn a_replaced_sample_goes_back_with_the_parts() {
-    use soundcraft_model::{Insert, SourceId};
+    use snipesound_model::{Insert, SourceId};
     let mut s = Session::default();
     for id in [1, 2] {
         let audio = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.2; 480]] };

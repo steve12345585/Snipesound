@@ -82,7 +82,7 @@ fn highlighted(h: &Harness<'static, SoundApp>, row: egui::Rect) -> bool {
             _ => false,
         }
     }
-    let fill = soundcraft_ui_egui::theme::Tokens::current().row_selected;
+    let fill = snipesound_ui_egui::theme::Tokens::current().row_selected;
     h.output().shapes.iter().any(|s| walk(&s.shape, fill, row.center()))
 }
 
@@ -97,7 +97,7 @@ fn ringed(h: &Harness<'static, SoundApp>, row: egui::Rect) -> bool {
             _ => false,
         }
     }
-    let ink = soundcraft_ui_egui::theme::Tokens::current().text;
+    let ink = snipesound_ui_egui::theme::Tokens::current().text;
     h.output().shapes.iter().any(|s| walk(&s.shape, ink, row))
 }
 

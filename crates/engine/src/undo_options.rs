@@ -1,8 +1,8 @@
 //! The Options settings and the tracks' MIDI settings an undo step keeps from each of its ends, so
 //! Undo and Redo move only the settings the step itself changed.
 
-use soundcraft_model::{EditState, Session, TrackId};
-use soundcraft_time::Samples;
+use snipesound_model::{EditState, Session, TrackId};
+use snipesound_time::Samples;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The flags of the `options.*` toggles in `cmd/setup_more.rs`, and which groups the Groups list shows.

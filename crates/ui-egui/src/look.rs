@@ -1,14 +1,14 @@
-//! The custom look: the user's own colours over SoundCraft's built-in theme, the sections the UI Customization
+//! The custom look: the user's own colours over SnipeSound's built-in theme, the sections the UI Customization
 //! window groups them in, and the `ui.theme.*` commands that change, reset, export and import it.
 //!
 //! A custom look holds one colour per craft-theme token and mode, and only for the tokens a craft-theme definition
 //! carries (the semantic tokens of `theme::SEMANTIC`), so the theme in force stays an ordinary craft-theme theme:
-//! SoundCraft's painting and craft-ui's widgets both follow it. It is saved with the per-user preferences
+//! SnipeSound's painting and craft-ui's widgets both follow it. It is saved with the per-user preferences
 //! (`UiState::custom_look`), never in the session.
 //!
 //! When a change takes effect: one made between frames (a panel, `SoundApp::run`) is in force for the whole next
 //! frame. One the control channel delivers is accepted by `logic`'s drain, partway through a pass: that frame paints
-//! SoundCraft's own painting and egui's widgets with it, and craft-ui's widgets follow from the next frame, because
+//! SnipeSound's own painting and egui's widgets with it, and craft-ui's widgets follow from the next frame, because
 //! craft-ui takes its root theme when the pass begins and craft-libs has no way to refresh it within a pass.
 
 use crate::SoundApp;
@@ -68,7 +68,7 @@ pub struct LookSection {
 }
 
 /// The sections, in sidebar order. Every token here must be one of `theme::SEMANTIC`'s: those are the colours
-/// SoundCraft reads back from the resolved theme.
+/// SnipeSound reads back from the resolved theme.
 pub const SECTIONS: &[LookSection] = &[
     LookSection {
         id: "general",
@@ -149,7 +149,7 @@ fn resolve(theme: &ThemeDef, mode: Mode) -> craft_theme::Resolved {
     craft_theme::resolve(theme, appearance, None)
 }
 
-/// The contrast pairs SoundCraft's own theme already fails in each mode: a custom look is not blamed for them unless
+/// The contrast pairs SnipeSound's own theme already fails in each mode: a custom look is not blamed for them unless
 /// it makes them worse.
 static BUILTIN_WARNINGS: std::sync::LazyLock<[Vec<ContrastCheck>; 2]> = std::sync::LazyLock::new(|| {
     let builtin = crate::theme::builtin_theme();
@@ -157,7 +157,7 @@ static BUILTIN_WARNINGS: std::sync::LazyLock<[Vec<ContrastCheck>; 2]> = std::syn
 });
 
 /// The pairs below their minimum in `resolved`: the ones craft-theme checks, and the names in the Tracks, Groups and
-/// Clips lists on a selected row. craft-theme only checks its own text for selected rows there; SoundCraft's lists
+/// Clips lists on a selected row. craft-theme only checks its own text for selected rows there; SnipeSound's lists
 /// keep the ordinary text colours.
 pub(crate) fn failing_pairs(resolved: &craft_theme::Resolved) -> Vec<ContrastCheck> {
     let color = |token| to_color32(resolved.tokens.color.get(token));
@@ -169,11 +169,11 @@ pub(crate) fn failing_pairs(resolved: &craft_theme::Resolved) -> Vec<ContrastChe
     resolved.warnings.iter().copied().chain(on_row).filter(|w| !w.passes()).collect()
 }
 
-/// The share of the built-in ratio a pair SoundCraft's own theme fails has to drop below before a custom look is told
+/// The share of the built-in ratio a pair SnipeSound's own theme fails has to drop below before a custom look is told
 /// about it, so rounding a colour or nudging it a step stays quiet.
 const WORSE_THAN_BUILTIN: f64 = 0.9;
 
-/// `warnings` from resolving a custom look in `mode`, without the pairs SoundCraft's own theme fails about as badly.
+/// `warnings` from resolving a custom look in `mode`, without the pairs SnipeSound's own theme fails about as badly.
 pub(crate) fn new_warnings(mode: Mode, warnings: Vec<ContrastCheck>) -> Vec<ContrastCheck> {
     let builtin = &BUILTIN_WARNINGS[usize::from(mode == Mode::Light)];
     let ours = |w: &ContrastCheck| builtin.iter().find(|b| (b.fg, b.bg) == (w.fg, w.bg));
@@ -229,13 +229,13 @@ fn to_color32(c: craft_theme::Rgba) -> Color32 {
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }
 
-/// Editable colours SoundCraft's built-in theme had in earlier versions, each with the mode it was used in. An export
+/// Editable colours SnipeSound's built-in theme had in earlier versions, each with the mode it was used in. An export
 /// writes every colour, so a file from then holds them although nobody chose them. When an editable colour of the
 /// built-in theme changes, its old value goes in here.
 const RETIRED: &[(Mode, ColorToken, Color32)] = &[(Mode::Dark, ColorToken::TextMuted, Color32::from_rgb(150, 150, 152))];
 
-/// The look a theme file shows: each editable colour of each mode the theme has, where it differs from SoundCraft's
-/// built-in theme, now and in earlier versions ([`RETIRED`]). A mode the theme lacks keeps SoundCraft's colours.
+/// The look a theme file shows: each editable colour of each mode the theme has, where it differs from SnipeSound's
+/// built-in theme, now and in earlier versions ([`RETIRED`]). A mode the theme lacks keeps SnipeSound's colours.
 fn look_of(theme: &ThemeDef) -> CustomLook {
     let builtin = crate::theme::builtin_theme();
     let mut look = CustomLook::default();
@@ -308,7 +308,7 @@ pub(crate) fn can_be_translucent(token: ColorToken) -> bool {
     TRANSLUCENT.contains(&token)
 }
 
-/// The colour `token` of the palette `t`, for the tokens SoundCraft reads back from the theme.
+/// The colour `token` of the palette `t`, for the tokens SnipeSound reads back from the theme.
 pub(crate) fn token_color(t: &crate::theme::Tokens, token: ColorToken) -> Option<Color32> {
     crate::theme::SEMANTIC.iter().find(|(tk, _)| *tk == token).map(|(_, field)| {
         let mut t = *t;
@@ -327,7 +327,7 @@ pub(crate) fn params_doc(id: &str) -> Option<&'static str> {
     Some(match id {
         "ui.theme.color" => concat!(
             "{token: \"surface.panel\"|…, color?: \"#rrggbb\"|\"#rrggbbaa\"|null, mode?: \"dark\"|\"light\"} — set one custom colour; ",
-            "null goes back to SoundCraft's, and without `color` it reads. ui.theme.colors lists the tokens. `mode` is the one ",
+            "null goes back to SnipeSound's, and without `color` it reads. ui.theme.colors lists the tokens. `mode` is the one ",
             "on screen when left out. Reply: {token, mode, color, custom: bool, warnings: [{with, ratio, minimum}]}"
         ),
         "ui.theme.reset" => concat!(
@@ -399,7 +399,7 @@ fn set_color(app: &mut SoundApp, p: &Value) -> Result<Value, String> {
         let color = match value {
             Value::Null => None,
             Value::String(s) => Some(parse_color(s).ok_or_else(|| format!("`{s}` is not a colour; use #rrggbb"))?),
-            _ => return Err("`color` is a string such as \"#2b2d31\", or null to go back to SoundCraft's colour".into()),
+            _ => return Err("`color` is a string such as \"#2b2d31\", or null to go back to SnipeSound's colour".into()),
         };
         if let Some(c) = color {
             pinned(&crate::theme::builtin_theme(), mode, token, c)?;
@@ -455,24 +455,24 @@ fn path_param(p: &Value, id: &str) -> Result<std::path::PathBuf, String> {
     p.get("path").and_then(Value::as_str).filter(|s| !s.trim().is_empty()).map(std::path::PathBuf::from).ok_or_else(|| format!("{id} needs a `path`"))
 }
 
-/// Writes SoundCraft's theme with the app's look as a craft-design-theme file. It reads the app's look rather than
+/// Writes SnipeSound's theme with the app's look as a craft-design-theme file. It reads the app's look rather than
 /// the theme in force, which catches up only at the start of the next frame.
 fn export(app: &SoundApp, p: &Value) -> Result<Value, String> {
     let path = path_param(p, "ui.theme.export")?;
     let theme = theme_with(crate::theme::builtin_theme(), &app.ui.custom_look);
     let text = format::to_file(&theme).and_then(|f| format::write(&f)).map_err(|e| e.to_string())?;
-    soundcraft_engine::io::write_file(&path.to_string_lossy(), text.as_bytes()).map_err(|e| e.to_string())?;
+    snipesound_engine::io::write_file(&path.to_string_lossy(), text.as_bytes()).map_err(|e| e.to_string())?;
     Ok(json!({"path": path.display().to_string()}))
 }
 
 /// The theme in the file at `path`.
 fn read_theme(path: &std::path::Path) -> Result<ThemeDef, String> {
-    soundcraft_engine::file_access::check_read(path)?;
+    snipesound_engine::file_access::check_read(path)?;
     let file = std::fs::File::open(path).map_err(|e| format!("could not read {}: {e}", path.display()))?;
     let mut bytes = Vec::new();
     // One byte past the limit, so the parser reports a file that is too large instead of reading all of it.
     file.take(format::MAX_THEME_BYTES as u64 + 1).read_to_end(&mut bytes).map_err(|e| format!("could not read {}: {e}", path.display()))?;
-    Ok(format::parse(&bytes).map_err(|e| format!("{} is not a theme file SoundCraft can read: {e}", path.display()))?.theme)
+    Ok(format::parse(&bytes).map_err(|e| format!("{} is not a theme file SnipeSound can read: {e}", path.display()))?.theme)
 }
 
 fn import(app: &mut SoundApp, p: &Value) -> Result<Value, String> {
@@ -483,7 +483,7 @@ fn import(app: &mut SoundApp, p: &Value) -> Result<Value, String> {
     let theme = match read_theme(&path) {
         Ok(theme) => theme,
         Err(unread) => {
-            if soundcraft_engine::io::recover_interrupted_save(&path).is_err() {
+            if snipesound_engine::io::recover_interrupted_save(&path).is_err() {
                 return Err(unread);
             }
             read_theme(&path)?
@@ -513,7 +513,7 @@ mod tests {
     use crate::Services;
     use crate::theme::{Tokens, lock_test_palette};
 
-    /// Puts SoundCraft's own colours back in force when a test ends, even a failing one, so the process-wide theme
+    /// Puts SnipeSound's own colours back in force when a test ends, even a failing one, so the process-wide theme
     /// is the built-in one for the next test that takes the palette lock. Declare it after that lock.
     struct BuiltinAfter;
 
@@ -524,7 +524,7 @@ mod tests {
     }
 
     fn app() -> SoundApp {
-        SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default())
+        SoundApp::new(snipesound_engine::Engine::default(), None, Services::default())
     }
 
     /// An export writes every colour, so a file from before Dim text changed in Dark holds the old one.
@@ -540,7 +540,7 @@ mod tests {
     }
 
     #[test]
-    fn a_custom_colour_reaches_soundcraft_and_craft_ui_in_the_same_frame_and_resets() {
+    fn a_custom_colour_reaches_snipesound_and_craft_ui_in_the_same_frame_and_resets() {
         let _palette = lock_test_palette();
         let _builtin = BuiltinAfter;
         let ctx = egui::Context::default();
@@ -561,11 +561,11 @@ mod tests {
         assert_ne!(builtin.0, ours);
         app.run("ui.theme.color", json!({"token": "surface.panel", "color": "#123456", "mode": "dark"})).unwrap();
         let (tokens, craft_ui, egui) = frame(&mut app);
-        assert_eq!(tokens, ours, "SoundCraft's painting must take the custom colour");
+        assert_eq!(tokens, ours, "SnipeSound's painting must take the custom colour");
         assert_eq!(craft_ui, Some(to_rgba(ours)), "craft-ui's widgets must take it in the same frame");
         assert_eq!(egui, ours, "egui's own widgets must take it too");
         app.run("ui.theme.reset", json!({})).unwrap();
-        assert_eq!(frame(&mut app), builtin, "reset must bring back SoundCraft's colours everywhere");
+        assert_eq!(frame(&mut app), builtin, "reset must bring back SnipeSound's colours everywhere");
     }
 
     #[test]
@@ -623,7 +623,7 @@ mod tests {
 
     #[test]
     fn an_exported_look_imports_back_and_stays_inside_an_agents_folders() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-look-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-look-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("look.json");
         let path = file.display().to_string();
@@ -643,9 +643,9 @@ mod tests {
         assert_eq!(app.ui.custom_look, ours, "the file brings back exactly the custom colours");
         assert_eq!(imported["colors"], 2);
         // An agent confined to no folders can neither write nor read a look.
-        let none = soundcraft_engine::file_access::AutomationRoots::none();
-        assert!(soundcraft_engine::file_access::confine(Some(&none), || app.run("ui.theme.export", json!({"path": path}))).is_err());
-        assert!(soundcraft_engine::file_access::confine(Some(&none), || app.run("ui.theme.import", json!({"path": path}))).is_err());
+        let none = snipesound_engine::file_access::AutomationRoots::none();
+        assert!(snipesound_engine::file_access::confine(Some(&none), || app.run("ui.theme.export", json!({"path": path}))).is_err());
+        assert!(snipesound_engine::file_access::confine(Some(&none), || app.run("ui.theme.import", json!({"path": path}))).is_err());
         std::fs::write(&file, b"{\"schema\": \"something else\"}").unwrap();
         assert!(app.run("ui.theme.import", json!({"path": path})).is_err());
         assert_eq!(app.ui.custom_look, ours, "a file that is not a theme leaves the look alone");
@@ -660,7 +660,7 @@ mod tests {
         crate::framework::install_headless(&ctx);
         let (tx, rx) = std::sync::mpsc::channel();
         let mut app = app().with_control(rx);
-        // What each frame paints with once `logic` has run, as `ui` would read it: SoundCraft's tokens, egui's own
+        // What each frame paints with once `logic` has run, as `ui` would read it: SnipeSound's tokens, egui's own
         // visuals, and craft-ui's shared theme (the root `Env` the framework took from `shared_theme`).
         let frame = |app: &mut SoundApp| {
             app.before_input(&ctx, &egui::RawInput::default());
@@ -676,7 +676,7 @@ mod tests {
         let (builtin, _, builtin_shared) = frame(&mut app);
         let ours = Color32::from_rgb(0x12, 0x34, 0x56);
         assert_ne!(builtin, ours);
-        assert_eq!(builtin_shared, to_rgba(builtin), "before the change, craft-ui and SoundCraft agree");
+        assert_eq!(builtin_shared, to_rgba(builtin), "before the change, craft-ui and SnipeSound agree");
         let params = json!({"id": "ui.theme.color", "params": {"token": "surface.panel", "color": "#123456", "mode": "dark"}});
         let (request, reply) = crate::control::ControlRequest::new("engine.execute", params);
         tx.send(request).unwrap();
@@ -700,7 +700,7 @@ mod tests {
         let _builtin = BuiltinAfter;
         let mut app = app();
         let first = app.run("ui.theme.color", json!({"token": "surface.panel", "color": "#202020", "mode": "dark"})).unwrap();
-        assert_eq!(first["warnings"], json!([]), "a dark panel under SoundCraft's light text reads well");
+        assert_eq!(first["warnings"], json!([]), "a dark panel under SnipeSound's light text reads well");
         let second = app.run("ui.theme.color", json!({"token": "text.normal", "color": "#202020", "mode": "dark"})).unwrap();
         assert_eq!(second["custom"], true, "a hard-to-read pair is the user's call, not refused");
         let warnings = second["warnings"].as_array().unwrap();

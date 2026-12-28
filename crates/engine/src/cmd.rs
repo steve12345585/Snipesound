@@ -301,7 +301,7 @@ pub fn bad(cmd: &str, msg: impl Into<String>) -> EngineError {
     EngineError::BadParams(cmd.to_string(), msg.into())
 }
 
-pub(crate) fn validate_automation_target(e: &Engine, cmd: &str, tracks: &[TrackId], param: &soundcraft_model::AutoParam) -> Result<()> {
+pub(crate) fn validate_automation_target(e: &Engine, cmd: &str, tracks: &[TrackId], param: &snipesound_model::AutoParam) -> Result<()> {
     for t in tracks {
         if let Some((plugin, id)) = e.session().track(*t).and_then(|tr| not_automatable(tr, param)) {
             return Err(bad(cmd, format!("{plugin} parameter `{id}` is not automatable")));
@@ -312,9 +312,9 @@ pub(crate) fn validate_automation_target(e: &Engine, cmd: &str, tracks: &[TrackI
 
 /// The name of the plug-in in `param`'s slot on `track` and the parameter's id, when that plug-in
 /// marks the parameter as not automatable.
-pub(crate) fn not_automatable<'a>(track: &soundcraft_model::Track, param: &'a soundcraft_model::AutoParam) -> Option<(&'static str, &'a str)> {
-    let soundcraft_model::AutoParam::Plugin { slot, param } = param else { return None };
-    let ins = soundcraft_model::TrackPlugins::plugin_at(track, *slot)?;
+pub(crate) fn not_automatable<'a>(track: &snipesound_model::Track, param: &'a snipesound_model::AutoParam) -> Option<(&'static str, &'a str)> {
+    let snipesound_model::AutoParam::Plugin { slot, param } = param else { return None };
+    let ins = snipesound_model::TrackPlugins::plugin_at(track, *slot)?;
     let info = clap::plugin_info(&ins.plugin)?;
     (!info.param(param)?.automatable).then_some((info.name, param.as_str()))
 }
@@ -365,7 +365,7 @@ pub fn param_id(cmd: &str, p: &Value, key: &str) -> Result<String> {
 
 /// The `comments` in params. A longer text than a session keeps when it is opened is refused, so none is lost then.
 fn comments_param<'a>(cmd: &str, p: &'a Value) -> Result<Option<&'a str>> {
-    let max = soundcraft_model::MAX_COMMENT_CHARS;
+    let max = snipesound_model::MAX_COMMENT_CHARS;
     match str_param(p, "comments") {
         Some(c) if c.chars().count() > max => Err(bad(cmd, format!("`comments` must be at most {max} characters"))),
         comments => Ok(comments),
@@ -523,13 +523,13 @@ mod tests {
 
     #[test]
     fn the_longest_comments_that_the_commands_take_are_whole_in_the_opened_session() {
-        let text = "é".repeat(soundcraft_model::MAX_COMMENT_CHARS);
+        let text = "é".repeat(snipesound_model::MAX_COMMENT_CHARS);
         let mut e = crate::demo::demo_engine();
         e.execute("track.comments", &serde_json::json!({"track": "Kick", "comments": text})).unwrap();
         e.execute("markers.add", &serde_json::json!({"name": "Added", "at": 0, "comments": text})).unwrap();
         e.execute("markers.add", &serde_json::json!({"name": "Edited", "at": 0})).unwrap();
         e.execute("markers.edit", &serde_json::json!({"name": "Edited", "comments": text})).unwrap();
-        let opened = soundcraft_model::Session::from_json(&e.session().to_json().unwrap()).unwrap();
+        let opened = snipesound_model::Session::from_json(&e.session().to_json().unwrap()).unwrap();
         assert_eq!(opened.track_by_name("Kick").unwrap().comments, text);
         for name in ["Added", "Edited"] {
             assert_eq!(opened.markers.iter().find(|m| m.name == name).unwrap().comments, text, "{name}");
@@ -538,7 +538,7 @@ mod tests {
 
     #[test]
     fn comments_that_an_opened_session_would_cut_are_refused() {
-        let text = "é".repeat(soundcraft_model::MAX_COMMENT_CHARS + 1);
+        let text = "é".repeat(snipesound_model::MAX_COMMENT_CHARS + 1);
         let mut e = crate::demo::demo_engine();
         e.execute("markers.add", &serde_json::json!({"name": "Verse", "at": 0})).unwrap();
         let before = e.session_arc();

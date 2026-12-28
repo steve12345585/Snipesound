@@ -4,8 +4,8 @@ use super::{CommandSpec, bad, has_selection};
 
 use crate::{Engine, LivePlugins, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_dsp::{ParamInfo, Plugin, PluginInfo, Unit};
-use soundcraft_model::Insert;
+use snipesound_dsp::{ParamInfo, Plugin, PluginInfo, Unit};
+use snipesound_model::Insert;
 
 const CMD: &str = "mix.plugin_params";
 const DEFAULT_LIMIT: usize = 200;
@@ -17,7 +17,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "List Plugin Parameters",
         [],
         None,
-        "{track?, slot: 0..9 | a..j | \"instrument\", filter?: string (max 200 characters), offset?: 0, limit?: 200 (1..1000), probe?: false} → {plugin, name, total, offset, limit, has_more, next_offset (null on the last page), params: [{id, name, min, max, default, unit, taper, steps, values, value, value_source, display, display_min?, display_max?}], warnings?}. Filter is a Unicode-lowercase substring of id or name; total is the filtered count before pagination. Unit is None|Db|Hz|Ms|Percent|Ratio|Semitones|Cents|Seconds|Toggle|Choice; taper is Linear|Log|Curve (the plug-in's own). Toggle/Choice value is a numeric index into values; Toggle values are always [\"Off\",\"On\"] (host-provided toggle strings are not yet read), and continuous values is []. Non-finite min/max/default/value is null. Without probe, value/value_source come from the session map or default; display uses SoundCraft formatting for built-ins and is null for hosted plugins. With probe, a parameter stored in the session is authoritative: value is that stored value and value_source is \"session\", because the live instance only receives the new value on the next UI frame or audio block. Its display is the plugin's own text for that stored value — the live instance's value_text when the app has the same plugin loaded in the slot (no temporary instance is created), otherwise a temporary instance's value_text, otherwise SoundCraft formatting. A parameter that is not stored is read from that same instance with value_source \"plugin\". display_min and display_max are the plugin's text at the endpoints. Probing is read-only with no session side effects. A temporary instance of a large hosted instrument can take seconds; the live instance does not. The desktop app loads no temporary instance of a hosted plugin: until the plugin runs in its slot, a probe there answers as without probe, and warnings says so.",
+        "{track?, slot: 0..9 | a..j | \"instrument\", filter?: string (max 200 characters), offset?: 0, limit?: 200 (1..1000), probe?: false} → {plugin, name, total, offset, limit, has_more, next_offset (null on the last page), params: [{id, name, min, max, default, unit, taper, steps, values, value, value_source, display, display_min?, display_max?}], warnings?}. Filter is a Unicode-lowercase substring of id or name; total is the filtered count before pagination. Unit is None|Db|Hz|Ms|Percent|Ratio|Semitones|Cents|Seconds|Toggle|Choice; taper is Linear|Log|Curve (the plug-in's own). Toggle/Choice value is a numeric index into values; Toggle values are always [\"Off\",\"On\"] (host-provided toggle strings are not yet read), and continuous values is []. Non-finite min/max/default/value is null. Without probe, value/value_source come from the session map or default; display uses SnipeSound formatting for built-ins and is null for hosted plugins. With probe, a parameter stored in the session is authoritative: value is that stored value and value_source is \"session\", because the live instance only receives the new value on the next UI frame or audio block. Its display is the plugin's own text for that stored value — the live instance's value_text when the app has the same plugin loaded in the slot (no temporary instance is created), otherwise a temporary instance's value_text, otherwise SnipeSound formatting. A parameter that is not stored is read from that same instance with value_source \"plugin\". display_min and display_max are the plugin's text at the endpoints. Probing is read-only with no session side effects. A temporary instance of a large hosted instrument can take seconds; the live instance does not. The desktop app loads no temporary instance of a hosted plugin: until the plugin runs in its slot, a probe there answers as without probe, and warnings says so.",
         has_selection,
         plugin_params
     )]
@@ -129,7 +129,7 @@ fn parameter_json(param: &ParamInfo, insert: &Insert, hosted: bool, mut probe: O
 fn response(info: &PluginInfo, insert: &Insert, filter: Option<&str>, offset: usize, limit: usize, probe: Option<&mut dyn Probe>) -> Value {
     let matching: Vec<_> = info.params.iter().filter(|param| filter.is_none_or(|needle| matches_filter(param, needle))).collect();
     let total = matching.len();
-    let hosted = soundcraft_mix::is_third_party(&insert.plugin);
+    let hosted = snipesound_mix::is_third_party(&insert.plugin);
     let page = matching.into_iter().skip(offset).take(limit);
     let params: Vec<_> = match probe {
         Some(probe) => page.map(|param| parameter_json(param, insert, hosted, Some(&mut *probe))).collect(),
@@ -195,7 +195,7 @@ fn plugin_params(e: &mut Engine, p: &Value) -> Result<Value> {
     }
     let wants_instance = probe && page_has_params(info, filter.as_deref(), offset);
     // The desktop app loads no hosted plugin here: a large one would stall the window.
-    if wants_instance && soundcraft_mix::is_third_party(&insert.plugin) && !e.plugin_sources().temporary {
+    if wants_instance && snipesound_mix::is_third_party(&insert.plugin) && !e.plugin_sources().temporary {
         let mut reply = response(info, &insert, filter.as_deref(), offset, limit, None);
         reply["warnings"] = json!([format!(
             "not probed: `{}` is not running in this slot yet, and the app does not load a plugin just to read its parameters; these are the session's values and the defaults. Probe again once it runs",
@@ -206,7 +206,7 @@ fn plugin_params(e: &mut Engine, p: &Value) -> Result<Value> {
     let mut instance = if wants_instance {
         let state = insert.state_bytes();
         let sample_rate = e.session().sample_rate.as_f64() as f32;
-        let mut instance = soundcraft_mix::create_instance(&insert.plugin, state.as_deref(), sample_rate, 512, 2)
+        let mut instance = snipesound_mix::create_instance(&insert.plugin, state.as_deref(), sample_rate, 512, 2)
             .ok_or_else(|| bad(CMD, format!("could not instantiate plugin `{}`", insert.plugin)))?;
         for (id, value) in &insert.params {
             instance.plugin.set_param(id, *value);
@@ -229,8 +229,8 @@ mod tests {
     use super::{CMD, DEFAULT_LIMIT, matches_filter, page_has_params, pagination, parameter_json, response};
     use crate::Engine;
     use serde_json::{Value, json};
-    use soundcraft_dsp::{Category, ParamInfo, PluginInfo, Taper, Unit};
-    use soundcraft_model::Insert;
+    use snipesound_dsp::{Category, ParamInfo, PluginInfo, Taper, Unit};
+    use snipesound_model::Insert;
 
     fn new_track(e: &mut Engine, kind: Option<&str>) -> u64 {
         let params = kind.map_or_else(|| json!({}), |kind| json!({"kind": kind}));
@@ -254,12 +254,12 @@ mod tests {
         let track = insert_eq(&mut e);
         e.execute("mix.insert_param", &json!({"track": track, "slot": 0, "param": "mid_gain", "value": 7.5})).unwrap();
         if let Some(insert) =
-            e.session_mut().track_mut(soundcraft_model::TrackId(track)).and_then(|track| track.mixer.inserts.first_mut()).and_then(Option::as_mut)
+            e.session_mut().track_mut(snipesound_model::TrackId(track)).and_then(|track| track.mixer.inserts.first_mut()).and_then(Option::as_mut)
         {
             insert.params.remove("input_gain");
         }
         let result = e.execute(CMD, &json!({"track": track, "slot": "a", "limit": 1000})).unwrap();
-        let info = soundcraft_dsp::plugin_info("eq_7band").unwrap();
+        let info = snipesound_dsp::plugin_info("eq_7band").unwrap();
         let params = listed_params(&result);
 
         assert_eq!(result.get("plugin"), Some(&json!(info.id)));
@@ -293,11 +293,11 @@ mod tests {
         e.execute("mix.insert_param", &json!({"track": track, "slot": 0, "param": "mid_gain", "value": 7.5})).unwrap();
         let result = e.execute(CMD, &json!({"track": track, "slot": 0, "filter": "mid_gain", "probe": true})).unwrap();
         let param = listed_params(&result).iter().find(|param| param.get("id") == Some(&json!("mid_gain"))).unwrap();
-        let info = soundcraft_dsp::plugin_info("eq_7band").unwrap().param("mid_gain").unwrap();
+        let info = snipesound_dsp::plugin_info("eq_7band").unwrap().param("mid_gain").unwrap();
         assert_eq!(param.get("value"), Some(&json!(7.5)));
         assert_eq!(param.get("value_source"), Some(&json!("session")), "a stored parameter is the session's value");
         // mix.insert stores every default: take one key out to see a parameter the session lacks.
-        let id = soundcraft_model::TrackId(track);
+        let id = snipesound_model::TrackId(track);
         e.session_mut().track_mut(id).and_then(|tr| tr.mixer.inserts[0].as_mut()).unwrap().params.remove("mid_freq");
         let probed = e.execute(CMD, &json!({"track": track, "slot": 0, "filter": "mid_freq", "probe": true})).unwrap();
         let unstored = listed_params(&probed)
@@ -313,7 +313,7 @@ mod tests {
 
     #[test]
     fn a_probe_of_an_empty_page_loads_nothing() {
-        let info = soundcraft_dsp::plugin_info("eq_7band").unwrap();
+        let info = snipesound_dsp::plugin_info("eq_7band").unwrap();
         let count = info.params.len();
         assert!(page_has_params(info, None, 0));
         assert!(page_has_params(info, None, count - 1));
@@ -332,7 +332,7 @@ mod tests {
         let mut e = Engine::default();
         let track = new_track(&mut e, Some("instrument"));
         let result = e.execute(CMD, &json!({"track": track, "slot": "instrument"})).unwrap();
-        let info = soundcraft_dsp::plugin_info("subtractive_synth").unwrap();
+        let info = snipesound_dsp::plugin_info("subtractive_synth").unwrap();
         assert_eq!(result.get("plugin"), Some(&json!("subtractive_synth")));
         assert_eq!(result.get("total"), Some(&json!(info.params.len())));
         assert_eq!(listed_params(&result).len(), info.params.len().min(DEFAULT_LIMIT));
@@ -343,7 +343,7 @@ mod tests {
         let mut e = Engine::default();
         let track = insert_eq(&mut e);
         let all = e.execute(CMD, &json!({"track": track, "slot": 0, "filter": "FrEq", "limit": 1000})).unwrap();
-        let expected: Vec<_> = soundcraft_dsp::plugin_info("eq_7band")
+        let expected: Vec<_> = snipesound_dsp::plugin_info("eq_7band")
             .unwrap()
             .params
             .iter()
@@ -446,7 +446,7 @@ mod tests {
         assert!(e.execute(CMD, &json!({"track": audio, "slot": "instrument"})).unwrap_err().to_string().contains("the track has no instrument"));
         assert!(e.execute(CMD, &json!({"track": audio, "slot": "unknown"})).is_err());
 
-        if let Some(track) = e.session_mut().track_mut(soundcraft_model::TrackId(audio)) {
+        if let Some(track) = e.session_mut().track_mut(snipesound_model::TrackId(audio)) {
             track.mixer.inserts[0] = Some(Insert::new("not_a_plugin"));
         }
         assert!(e.execute(CMD, &json!({"track": audio, "slot": 0})).unwrap_err().to_string().contains("unknown plugin"));

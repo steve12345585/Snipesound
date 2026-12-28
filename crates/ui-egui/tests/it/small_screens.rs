@@ -5,16 +5,16 @@ use egui::accesskit::Role;
 use egui::{Rect, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
-use soundcraft_ui_egui::docking::Panel;
-use soundcraft_ui_egui::{Services, SoundApp};
+use snipesound_ui_egui::docking::Panel;
+use snipesound_ui_egui::{Services, SoundApp};
 
 const SMALL: egui::Vec2 = vec2(911.0, 480.0);
 
 fn harness(size: egui::Vec2, set_up: impl FnOnce(&mut SoundApp)) -> Harness<'static, SoundApp> {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     set_up(&mut app);
     let mut h = Harness::builder()
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .with_size(size)
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(

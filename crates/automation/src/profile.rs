@@ -13,11 +13,11 @@ pub const PORTABLE_DATA_DIR: &str = "SnipeSoundData";
 /// The variable that overrides the settings folder.
 pub const CONFIG_DIR_VAR: &str = "SNIPESOUND_CONFIG_DIR";
 
-/// The SoundCraft-era name of [`CONFIG_DIR_VAR`], honoured so an upgrade keeps an explicitly set
+/// The SnipeSound-era name of [`CONFIG_DIR_VAR`], honoured so an upgrade keeps an explicitly set
 /// settings folder.
-const LEGACY_CONFIG_DIR_VAR: &str = "SOUNDCRAFT_CONFIG_DIR";
-/// The SoundCraft-era portable data folder, adopted when it exists.
-const LEGACY_PORTABLE_DATA_DIR: &str = "SoundCraftData";
+const LEGACY_CONFIG_DIR_VAR: &str = "SNIPESOUND_CONFIG_DIR";
+/// The SnipeSound-era portable data folder, adopted when it exists.
+const LEGACY_PORTABLE_DATA_DIR: &str = "SnipeSoundData";
 
 /// The platform whose default settings folder applies.
 #[derive(Clone, Copy, Debug)]
@@ -59,7 +59,7 @@ pub fn config_dir_with(platform: Platform, env: impl Fn(&str) -> Option<OsString
     }
     if let Some(exe_dir) = exe_dir.filter(|d| d.join(PORTABLE_MARKER).is_file()) {
         let data = exe_dir.join(PORTABLE_DATA_DIR);
-        // A portable install upgraded in place keeps its SoundCraftData folder.
+        // A portable install upgraded in place keeps its SnipeSoundData folder.
         let data = if !data.exists() && exe_dir.join(LEGACY_PORTABLE_DATA_DIR).is_dir() { exe_dir.join(LEGACY_PORTABLE_DATA_DIR) } else { data };
         match writable(&data) {
             Ok(()) => return Some(data),
@@ -76,12 +76,12 @@ pub fn config_dir_with(platform: Platform, env: impl Fn(&str) -> Option<OsString
     dir.map(|d| legacy_dir(&d).unwrap_or(d))
 }
 
-/// The SoundCraft-era settings folder, adopted when it exists and `dir` does not yet, so an
+/// The SnipeSound-era settings folder, adopted when it exists and `dir` does not yet, so an
 /// upgrade keeps its settings instead of starting empty.
 fn legacy_dir(dir: &Path) -> Option<PathBuf> {
     let legacy = match dir.file_name()?.to_str()? {
-        "SnipeSound" => "SoundCraft",
-        "snipesound" => "soundcraft",
+        "SnipeSound" => "SnipeSound",
+        "snipesound" => "snipesound",
         _ => return None,
     };
     let old = dir.with_file_name(legacy);

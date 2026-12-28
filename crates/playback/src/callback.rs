@@ -202,7 +202,7 @@ impl Publication {
             retired: Vec::with_capacity(slots),
             synced_retired: Vec::with_capacity(slots),
             left_retired: Vec::with_capacity(slots),
-            synced_parts: soundcraft_mix::offers(),
+            synced_parts: snipesound_mix::offers(),
             parts,
             mix,
             meters,
@@ -499,7 +499,7 @@ impl AudioState {
             unsent: MeterSnapshot::with_room(),
             #[cfg(test)]
             forget_shared: Vec::new(),
-            meters_due: Vec::with_capacity(soundcraft_mix::MAX_OFFERS),
+            meters_due: Vec::with_capacity(snipesound_mix::MAX_OFFERS),
         }
     }
 
@@ -1499,7 +1499,7 @@ impl AudioState {
             && self.session.tracks.iter().any(|t| matches!(t.kind, TrackKind::Instrument | TrackKind::Midi) && midi_thru(t));
         // A note the editor auditions plays while stopped too, until its tail has rung out.
         let auditioning = !self.mix.audition.is_empty() || self.mix.audition_lost || self.mix.auditioning();
-        let audio_monitoring = self.input.is_some() && soundcraft_mix::hears_audio_input(&self.session);
+        let audio_monitoring = self.input.is_some() && snipesound_mix::hears_audio_input(&self.session);
         if !self.playing && !audio_monitoring {
             // Nothing reads the monitor input now; keep it from piling up into latency.
             if let Some(ring) = &self.input {
@@ -1878,7 +1878,7 @@ pub(crate) enum Refused {
 impl Refused {
     fn unchanged_since_open(&self, plugin: &str, live: &[u8]) -> bool {
         let Self::Opened { state, edited, .. } = self else { return false };
-        state == live || !edited && soundcraft_mix::same_settings(plugin, state, live)
+        state == live || !edited && snipesound_mix::same_settings(plugin, state, live)
     }
 
     /// Only the close itself may have changed the settings. Keep the old comparison if either read fails.
@@ -1907,8 +1907,8 @@ impl Refused {
 /// Gives a plugin that refused its stored state the parameters stored beside it, before the audio thread has it. CLAP and
 /// VST3 plugins take them with a block only, and only so many with one. So its state is the one it plays with before its
 /// editor can open, before the user has had a chance to change it.
-pub(crate) fn play_stored_params(plugin: &mut dyn Plugin, s: &Session, spec: &soundcraft_mix::InstanceSpec) {
-    let slot = u8::try_from(spec.slot).unwrap_or(soundcraft_model::INSTRUMENT_AUTO_SLOT);
+pub(crate) fn play_stored_params(plugin: &mut dyn Plugin, s: &Session, spec: &snipesound_mix::InstanceSpec) {
+    let slot = u8::try_from(spec.slot).unwrap_or(snipesound_model::INSTRUMENT_AUTO_SLOT);
     let mut left: Vec<_> = s.track(spec.track).and_then(|t| t.plugin_at(slot)).into_iter().flat_map(|ins| &ins.params).collect();
     loop {
         let before = left.len();
@@ -1926,7 +1926,7 @@ pub(crate) struct Side {
     pub(crate) shadow: HashMap<(TrackId, usize), (String, usize, bool)>,
     /// The impulse response each of those was made with, for built-ins that play one: the decoded
     /// audio itself, since another session can have other audio under the same source id.
-    impulses: HashMap<(TrackId, usize), std::sync::Weak<soundcraft_model::SourceAudio>>,
+    impulses: HashMap<(TrackId, usize), std::sync::Weak<snipesound_model::SourceAudio>>,
     /// The state generation each slot's instance was made for (see [`StateGenerations`]).
     made_for: HashMap<(TrackId, usize), u64>,
     /// Session sample rate the instances were prepared for.
@@ -2068,7 +2068,7 @@ impl Side {
 
     /// For a device with `channels` output channels.
     pub(crate) fn with_device_channels(mut self, channels: usize) -> Side {
-        self.hardware = channels.clamp(1, soundcraft_mix::MAX_HARDWARE_CHANNELS);
+        self.hardware = channels.clamp(1, snipesound_mix::MAX_HARDWARE_CHANNELS);
         self
     }
 
@@ -2220,7 +2220,7 @@ impl Side {
     }
 
     /// Lets the open editor windows run their timers and paint, in turn: once [`WINDOWS_FOR`] is used
-    /// up, the rest waits for the next call, which goes on after the window served last. SoundCraft
+    /// up, the rest waits for the next call, which goes on after the window served last. SnipeSound
     /// answers nothing meanwhile, so many or slow windows must not all run in one UI frame.
     pub(crate) fn service_windows(&mut self) {
         let mut open: Vec<_> = self.editors.iter().filter(|(_, e)| e.is_open()).map(|(&key, _)| key).collect();
@@ -2505,7 +2505,7 @@ impl Side {
     /// The engine may have as many offers waiting as it keeps, and refuse the next one with its larger tables.
     /// `before` is how many publications go before the one the maker is for.
     fn fit_room(before: usize, maker: Option<&mut PartsMaker>) {
-        if before >= soundcraft_mix::MAX_OFFERS
+        if before >= snipesound_mix::MAX_OFFERS
             && let Some(maker) = maker
         {
             maker.forget_room();
@@ -2568,9 +2568,9 @@ impl Side {
     /// replace (`None` for a slot with none), for a plugin that refuses the settings of now.
     fn with_live_settings(
         &mut self,
-        mut specs: Vec<soundcraft_mix::InstanceSpec>,
+        mut specs: Vec<snipesound_mix::InstanceSpec>,
         gens: &StateGenerations,
-    ) -> (Vec<soundcraft_mix::InstanceSpec>, HashMap<(TrackId, usize), Option<Vec<u8>>>) {
+    ) -> (Vec<snipesound_mix::InstanceSpec>, HashMap<(TrackId, usize), Option<Vec<u8>>>) {
         let mut stored = HashMap::new();
         for spec in &mut specs {
             let key = (spec.track, spec.slot);
@@ -2591,7 +2591,7 @@ impl Side {
         let rate = s.sample_rate.as_f64() as f32;
         let same_rate = (rate - self.rate).abs() <= 0.5;
         let mut plan = PreparedSlots { rate, keep: HashSet::new(), handles: Vec::new(), instances: Vec::new(), failed: Vec::new() };
-        let specs = soundcraft_mix::instance_specs(s);
+        let specs = snipesound_mix::instance_specs(s);
         // A rate change makes every instance anew, so there is nothing live to read settings from.
         let (specs, stored) = if same_rate { self.with_live_settings(specs, gens) } else { (specs, HashMap::new()) };
         for spec in specs {
@@ -2610,14 +2610,14 @@ impl Side {
             }
             // On a rate change the whole old engine goes in the same envelope.
             let was_live = same_rate && same_slot && self.shadow.get(&key).is_some_and(|(_, _, made)| *made);
-            let mut made = soundcraft_mix::create_spec_instance(&spec, s, rate, BLOCK);
+            let mut made = snipesound_mix::create_spec_instance(&spec, s, rate, BLOCK);
             if made.as_ref().is_some_and(|m| m.refused_state)
                 && let Some(was) = stored.get(&key)
             {
                 // The plugin refused its settings of now: it starts from what the session holds, that
                 // state or, with none, its defaults.
-                let again = soundcraft_mix::InstanceSpec { state: was.clone(), ..spec.clone() };
-                made = soundcraft_mix::create_spec_instance(&again, s, rate, BLOCK).or(made);
+                let again = snipesound_mix::InstanceSpec { state: was.clone(), ..spec.clone() };
+                made = snipesound_mix::create_spec_instance(&again, s, rate, BLOCK).or(made);
             }
             let mut slot = PreparedSlot {
                 key,
@@ -2634,7 +2634,7 @@ impl Side {
                 plan.failed.push(key);
             }
             log::debug!("plugin instance for {:?} slot {}: {} ({} ch, created: {})", spec.track, spec.slot, spec.id, spec.ch, made.is_some());
-            if let Some(soundcraft_mix::NewInstance { mut plugin, refused_state }) = made {
+            if let Some(snipesound_mix::NewInstance { mut plugin, refused_state }) = made {
                 if refused_state {
                     play_stored_params(&mut *plugin, s, &spec);
                     slot.refused = Some(Refused::Unopened(plugin.info().params.iter().map(|p| p.id).collect()));
@@ -2686,7 +2686,7 @@ struct PreparedSlot {
     id: String,
     ch: usize,
     generation: u64,
-    impulse: Option<Weak<soundcraft_model::SourceAudio>>,
+    impulse: Option<Weak<snipesound_model::SourceAudio>>,
     editor: Option<Box<dyn PluginEditor>>,
     state: Option<Box<dyn PluginStateReader>>,
     refused: Option<Refused>,

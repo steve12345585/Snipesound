@@ -8,15 +8,15 @@ use egui_kittest::{
     kittest::{NodeT, Queryable},
 };
 use serde_json::json;
-use soundcraft_engine::cmd::MidiEditorView;
-use soundcraft_ui_egui::{Services, SoundApp};
+use snipesound_engine::cmd::MidiEditorView;
+use snipesound_ui_egui::{Services, SoundApp};
 
 fn harness() -> Harness<'static, SoundApp> {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.ui.show_midi_editor = true;
     app.run("edit.select", json!({"tracks": ["Keys"]})).unwrap();
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

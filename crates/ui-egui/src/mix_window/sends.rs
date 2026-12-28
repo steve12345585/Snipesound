@@ -385,11 +385,11 @@ fn linked_levels(app: &SoundApp, id: TrackId, slot: usize, held: bool) -> Vec<se
     let stopped = !app.is_playing();
     super::ridden_members(app, id, Some(slot))
         .filter(|t| !held || !super::carries(app, t.id, Some(slot)))
-        .filter(|t| t.mixer.automation_mode == soundcraft_model::AutomationMode::Touch || !app.touched_sends.contains(&(t.id, slot)))
+        .filter(|t| t.mixer.automation_mode == snipesound_model::AutomationMode::Touch || !app.touched_sends.contains(&(t.id, slot)))
         .filter(|t| !stopped || !app.stopped_send_overrides.contains(&(t.id, slot, super::control_instance(app, t.id, Some(slot)))))
         .filter_map(|t| {
             let stored = t.mixer.sends.get(slot)?.as_ref()?.level_db;
-            let lane = t.lane(&soundcraft_model::AutoParam::SendLevel(slot.try_into().ok()?)).filter(|l| !l.points.is_empty())?;
+            let lane = t.lane(&snipesound_model::AutoParam::SendLevel(slot.try_into().ok()?)).filter(|l| !l.points.is_empty())?;
             Some(json!({"track": t.id.0, "db": lane.value_at(position, stored).clamp(-144.0, 12.0)}))
         })
         .collect()
@@ -412,14 +412,14 @@ fn set_send_level(app: &mut SoundApp, id: TrackId, slot: usize, db: f32) {
 
 /// After a send was moved by hand while stopped: it and the sends linked to it go on from where they are now. `before`
 /// is the session the move was made on.
-fn keep_stopped_send_levels(app: &mut SoundApp, id: TrackId, slot: usize, before: &std::sync::Arc<soundcraft_model::Session>) {
+fn keep_stopped_send_levels(app: &mut SoundApp, id: TrackId, slot: usize, before: &std::sync::Arc<snipesound_model::Session>) {
     if app.is_playing() {
         return;
     }
     let step = super::step_since(app, before);
     let s = app.engine.session();
     let sends = |t: &TrackId| s.track(*t).and_then(|t| t.mixer.sends.get(slot)).is_some_and(Option::is_some);
-    let linked: Vec<_> = soundcraft_engine::cmd::group_members(s, id, Some(slot)).into_iter().chain([id]).filter(sends).collect();
+    let linked: Vec<_> = snipesound_engine::cmd::group_members(s, id, Some(slot)).into_iter().chain([id]).filter(sends).collect();
     for t in linked {
         let send = super::control_instance(app, t, Some(slot));
         app.stopped_send_overrides.hold((t, slot, send), step);
@@ -438,7 +438,7 @@ fn say_why_off(pan: egui::Response) {
 /// Whether the mixer pans this track's sends: it does for a mono signal, and sends a wider one channel by channel.
 fn is_panned(app: &SoundApp, id: TrackId) -> bool {
     let s = app.engine.session();
-    s.track(id).is_some_and(|t| soundcraft_mix::strip_processing_format(t, soundcraft_mix::main_channels(s)).channels() == 1)
+    s.track(id).is_some_and(|t| snipesound_mix::strip_processing_format(t, snipesound_mix::main_channels(s)).channels() == 1)
 }
 
 /// Channels of a send's destination: the main mix, a bus or an output path (0 when it is missing).
@@ -756,7 +756,7 @@ enum SendRow {
     /// An output path: its label and the name `mix.send` is given as `output`.
     Output(String, String),
     /// A bus, by name.
-    Bus(soundcraft_model::BusId, String),
+    Bus(snipesound_model::BusId, String),
 }
 
 /// The send's destination menu: a title and the search on top, then the output paths in I/O
@@ -909,7 +909,7 @@ mod tests {
     use snipesound_model::ChannelFormat;
 
     fn app_with_send() -> (SoundApp, TrackId) {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.run("track.new", json!({"name": "Vox"})).unwrap();
         let track = app.engine.session().tracks[0].id;
         app.run("edit.select", json!({"tracks": [track.0]})).unwrap();
@@ -973,7 +973,7 @@ mod tests {
     #[test]
     fn undo_and_redo_announce_only_restored_pre_fader_changes() {
         let (mut app, track) = app_with_send();
-        app.engine = soundcraft_engine::Engine::new(app.engine.session().clone());
+        app.engine = snipesound_engine::Engine::new(app.engine.session().clone());
         let mut h = send_harness(app);
         let pre = "Send A for Vox: Pre-fader";
         let post = "Send A for Vox: Post-fader";
@@ -1099,7 +1099,7 @@ mod tests {
     fn send_test_viewports(mix_focused: bool) -> egui::ViewportIdMap<egui::ViewportInfo> {
         let root = egui::ViewportInfo { focused: Some(!mix_focused), ..Default::default() };
         let mix = egui::ViewportInfo { parent: Some(egui::ViewportId::ROOT), focused: Some(mix_focused), ..Default::default() };
-        [(egui::ViewportId::ROOT, root), (egui::ViewportId::from_hash_of("soundcraft.mix"), mix)].into_iter().collect()
+        [(egui::ViewportId::ROOT, root), (egui::ViewportId::from_hash_of("snipesound.mix"), mix)].into_iter().collect()
     }
 
     #[derive(Default)]
@@ -1233,7 +1233,7 @@ mod tests {
             for (window, height, compact) in
                 [(MainWindow::Mix, "medium", false), (MainWindow::Edit, "medium", false), (MainWindow::Edit, "small", true)]
             {
-                let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+                let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
                 app.ui.theme = theme;
                 app.ui.window = window;
                 app.run("track.new", json!({"name": "Vox"})).unwrap();
@@ -1421,7 +1421,7 @@ mod tests {
     /// starts there keeps the balance.
     #[test]
     fn a_level_typed_while_stopped_moves_the_linked_sends_from_their_curves() {
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
         app.run("mix.new_bus", json!({"name": "Aux"})).unwrap();
         let id = |app: &SoundApp, name: &str| app.engine.session().track_by_name(name).unwrap().id;
         let (kick, snare) = (id(&app, "Kick"), id(&app, "Snare"));
@@ -1540,7 +1540,7 @@ mod tests {
     #[test]
     fn the_send_selector_lists_the_output_paths_in_io_setup_and_the_buses() {
         let _palette = crate::theme::lock_test_palette();
-        let mut engine = soundcraft_engine::Engine::default();
+        let mut engine = snipesound_engine::Engine::default();
         engine.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap();
         engine.execute("setup.io", &json!({"action": "create_output", "name": "Cue", "format": "mono", "first_channel": 4})).unwrap();
         engine.execute("mix.new_bus", &json!({"name": "Verb"})).unwrap();

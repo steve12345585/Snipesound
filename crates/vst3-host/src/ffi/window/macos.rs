@@ -217,8 +217,8 @@ impl HostWindow {
         })
     }
 
-    /// Hides the window while SoundCraft asks something, or shows it again without making it key:
-    /// it floats above SoundCraft's windows, so it would cover the question. While the app is
+    /// Hides the window while SnipeSound asks something, or shows it again without making it key:
+    /// it floats above SnipeSound's windows, so it would cover the question. While the app is
     /// inactive AppKit hides it anyway, so it comes back once the app is active.
     pub fn set_aside(&self, aside: bool) {
         let (Some(mtm), Some(w)) = (MainThreadMarker::new(), self.get()) else { return };

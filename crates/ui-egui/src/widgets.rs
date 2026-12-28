@@ -209,7 +209,7 @@ fn button_style(selected_fill: Color32, normal_icon: Color32, radius: u8) -> Ico
 
 /// Ends the undo step `key` of the value field `resp` once its drag or its typing is over. In a field that is typed
 /// in, a drag selects text and ends nothing. The step of something else, such as an automation pass, goes on.
-pub(crate) fn end_value_edit(engine: &mut soundcraft_engine::Engine, resp: &Response, key: &str) {
+pub(crate) fn end_value_edit(engine: &mut snipesound_engine::Engine, resp: &Response, key: &str) {
     let ended = resp.lost_focus() || (resp.drag_stopped() && !resp.has_focus());
     if ended && engine.merge_key() == Some(key) {
         engine.end_merge();
@@ -668,7 +668,7 @@ pub struct FineSlider<'a> {
     integer: bool,
     default: Option<f64>,
     suffix: &'a str,
-    curve: Option<&'a soundcraft_dsp::ParamInfo>,
+    curve: Option<&'a snipesound_dsp::ParamInfo>,
 }
 
 impl<'a> FineSlider<'a> {
@@ -717,10 +717,10 @@ impl<'a> FineSlider<'a> {
         self
     }
 
-    /// The rail follows the parameter's own travel ([`soundcraft_dsp::Taper::Curve`]) instead of a
+    /// The rail follows the parameter's own travel ([`snipesound_dsp::Taper::Curve`]) instead of a
     /// linear or logarithmic one, whatever [`Self::logarithmic`] says. The slider's range must be the parameter's. It never
     /// shows a value box.
-    pub fn curve(mut self, param: &'a soundcraft_dsp::ParamInfo) -> Self {
+    pub fn curve(mut self, param: &'a snipesound_dsp::ParamInfo) -> Self {
         self.curve = Some(param);
         self
     }

@@ -1,4 +1,4 @@
-use soundcraft_model::{Fade, FadeShape};
+use snipesound_model::{Fade, FadeShape};
 
 use super::{Bound, Clip, ClipContent, Plugin, Range, Samples, Session, db_to_gain};
 
@@ -344,7 +344,7 @@ fn gain_from(clip: &Clip, points: &[(Samples, f32)], rel: Samples) -> f32 {
     let fade_out =
         if clip.fade_out.len > 0 && from_end <= clip.fade_out.len { clip.fade_out.gain(from_end as f32 / clip.fade_out.len as f32) } else { 1.0 };
     // `Clip::gain_at` goes no higher than 48 dB. Not `min`: that makes 48 dB of a NaN, which is silence.
-    db_to_gain((clip.gain_db + env).clamp(soundcraft_dsp::MIN_DB, 48.0)) * fade_in * fade_out
+    db_to_gain((clip.gain_db + env).clamp(snipesound_dsp::MIN_DB, 48.0)) * fade_in * fade_out
 }
 
 struct Span<'a> {

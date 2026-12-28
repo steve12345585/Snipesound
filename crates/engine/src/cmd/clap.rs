@@ -38,15 +38,15 @@ pub fn plugin_info(id: &str) -> Option<&'static PluginInfo> {
 /// Whether the plugin makes stereo from a mono input: the built-in reverbs, or a hosted CLAP or
 /// VST3 plugin that takes mono in with stereo out. Audio Units aren't asked.
 pub fn mono_to_stereo(id: &str) -> bool {
-    matches!(id, "room_reverb" | "plate_reverb") || soundcraft_clap_host::mono_to_stereo(id) || soundcraft_vst3_host::mono_to_stereo(id)
+    matches!(id, "room_reverb" | "plate_reverb") || snipesound_clap_host::mono_to_stereo(id) || snipesound_vst3_host::mono_to_stereo(id)
 }
 
 /// Test harness: hosted-plugin scans read only `CLAP_PATH`/`VST3_PATH` and added folders, never
 /// the machine's installed plugins (some never let a test process exit once loaded).
 #[cfg(test)]
 pub(crate) fn leave_out_system_plugin_folders() {
-    soundcraft_clap_host::set_system_folders(false);
-    soundcraft_vst3_host::set_system_folders(false);
+    snipesound_clap_host::set_system_folders(false);
+    snipesound_vst3_host::set_system_folders(false);
 }
 
 #[cfg(test)]

@@ -286,7 +286,7 @@ fn lock_new_folder(dir: &Path) -> std::io::Result<std::fs::File> {
     if lock.is_err() {
         let _ = std::fs::remove_dir_all(dir);
     } else if !dir.join(LOCK).is_file() {
-        // Another SoundCraft took it for an empty leftover and deleted it before it was locked.
+        // Another SnipeSound took it for an empty leftover and deleted it before it was locked.
         return Err(std::io::ErrorKind::NotFound.into());
     }
     lock
@@ -449,7 +449,7 @@ impl Autosave {
             match lock_new_folder(&dir) {
                 Ok(lock) => return Ok(Autosave { dir, lock, copies: BTreeMap::new(), next: 1, recording: false, anchor: None }),
                 Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {}
-                // Another SoundCraft looking for leftovers held the new lock, or deleted the
+                // Another SnipeSound looking for leftovers held the new lock, or deleted the
                 // still empty folder: take another one.
                 Err(err) if collisions < 20 && matches!(err.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::NotFound) => {
                     collisions += 1;
@@ -462,8 +462,8 @@ impl Autosave {
     /// Makes the sources of `s` that play `audio` links to its original, when that can no longer be
     /// read ([`crate::io::links_to_unreadable`]); `session` has them as they were before this write.
     fn link_unreadable(s: &mut Session, session: &Session, audio: &Arc<SourceAudio>, failed: crate::io::Failed) -> bool {
-        let Some(st) = soundcraft_mix::streamed(audio) else { return false };
-        let plays = |src: &soundcraft_model::Source| session.pool.get(src.id).is_some_and(|a| Arc::ptr_eq(a, audio));
+        let Some(st) = snipesound_mix::streamed(audio) else { return false };
+        let plays = |src: &snipesound_model::Source| session.pool.get(src.id).is_some_and(|a| Arc::ptr_eq(a, audio));
         let sources: Vec<_> = session.sources.iter().filter(|src| plays(src)).collect();
         let Some(links) = crate::io::links_to_unreadable(&sources, &st, failed) else { return false };
         for link in links {
@@ -502,7 +502,7 @@ impl Autosave {
             let audio = s.pool.get(src.id);
             // After Undo past a Save As a saved source still names the file in the folder saved in before, and plays
             // the copy the save made. That copy is kept: the old folder may be deleted now.
-            let plays = audio.filter(|_| !src.unsaved && !crate::io::linked(src)).and_then(|a| soundcraft_mix::streamed(a));
+            let plays = audio.filter(|_| !src.unsaved && !crate::io::linked(src)).and_then(|a| snipesound_mix::streamed(a));
             let elsewhere = |p: &&Path| p.is_file() && !file.as_ref().is_some_and(|f| crate::io::same_path(p, f));
             let copy = plays.as_ref().map(|st| st.path()).filter(elsewhere);
             if let Some(full) = copy.and_then(Path::to_str).filter(|full| opens(full)) {
@@ -558,7 +558,7 @@ impl Autosave {
             failed.set(crate::io::Failed::Before);
             // An import still played from its original can be larger than memory: a block at a time.
             #[cfg(not(target_arch = "wasm32"))]
-            if let Some(st) = soundcraft_mix::streamed(audio) {
+            if let Some(st) = snipesound_mix::streamed(audio) {
                 let path = audio_dir.join(name);
                 let f = create_folder(&audio_dir).and_then(|()| std::fs::File::create(&path)).map_err(|err| io_error(&path, err))?;
                 crate::io::write_streamed(f, &st, rate).map_err(|err| {
@@ -631,7 +631,7 @@ impl Autosave {
                 continue;
             }
             // Redo can bring back an import that plays its original, and this copy may be all that is left of it.
-            if !self.copies.contains_key(&id) && audio.upgrade().is_some_and(|a| soundcraft_mix::streamed(&a).is_some()) {
+            if !self.copies.contains_key(&id) && audio.upgrade().is_some_and(|a| snipesound_mix::streamed(&a).is_some()) {
                 self.copies.insert(id, (audio, name));
                 continue;
             }
@@ -997,7 +997,7 @@ fn unfinished_takes(left: &Leftover, s: &Session, skipped: &mut Vec<String>) -> 
 /// later: the Media Catalog is off, its folder is there but not one of `media` (the connected
 /// Media Folders in use), or its folder isn't connected. `None` when no later recovery can
 /// repair it: its folder is connected and listed, and the file is there but isn't usable (not a
-/// regular file, or not a take SoundCraft recorded, such as one cut short before its header was
+/// regular file, or not a take SnipeSound recorded, such as one cut short before its header was
 /// whole), so keeping the plan would only ask again at every launch.
 fn why_kept(e: &Engine, file: &Path, media: &[PathBuf], err: &std::io::Error) -> Option<PlanKept> {
     #[cfg(any(unix, windows))]
@@ -1177,7 +1177,7 @@ fn repair_take(path: &Path, file: &Path, folders: &[PathBuf], channels: usize, r
         return Err(refuse("not in a folder SnipeSound records into"));
     }
     // A WAV header holds no more channels than this: the plan is damaged.
-    let channels = u16::try_from(channels).map_err(|_| refuse("not a take SoundCraft recorded"))?;
+    let channels = u16::try_from(channels).map_err(|_| refuse("not a take SnipeSound recorded"))?;
     let header = |frames| take_header(path, rate, channels, frames);
     let block = u64::from(channels.max(1)) * 4;
     let expected = header(0)?;
@@ -1241,7 +1241,7 @@ fn is_take_header(head: &[u8], block: u64, header: impl Fn(u64) -> std::io::Resu
     data_len.filter(|n| block > 0 && n % block == 0).and_then(|n| header(n / block).ok()).is_some_and(|written| written == head)
 }
 
-/// Delete a leftover autosave; `false` when some of it is still there, or another SoundCraft is
+/// Delete a leftover autosave; `false` when some of it is still there, or another SnipeSound is
 /// recovering it.
 pub fn discard(left: &Leftover) -> bool {
     claim(left).is_ok_and(Claim::discard)
@@ -1267,7 +1267,7 @@ pub struct Claim {
 pub fn claim(left: &Leftover) -> Result<Claim> {
     // (`Claim::discard` deletes the session first)
     let claim = Claim::take(&left.dir).filter(|c| c.dir.join(SESSION).is_file());
-    claim.ok_or_else(|| EngineError::Io("this unsaved work is gone, or another SoundCraft is recovering it".into()))
+    claim.ok_or_else(|| EngineError::Io("this unsaved work is gone, or another SnipeSound is recovering it".into()))
 }
 
 impl Claim {
@@ -1547,7 +1547,7 @@ mod folder {
 }
 
 /// The autosave folder of a session confined to automation roots, in one of its write roots.
-pub const AGENT_FOLDER: &str = "SoundCraft Autosave";
+pub const AGENT_FOLDER: &str = "SnipeSound Autosave";
 
 /// Delete the [`AGENT_FOLDER`] `root` when nothing is in it; any other autosave folder stays.
 pub(crate) fn remove_if_unused(root: &Path) {
@@ -1688,7 +1688,7 @@ mod tests {
         let left = leftovers(&root);
         let mut seen = std::collections::HashSet::new();
         for _ in 0..3 {
-            for slot in [2, soundcraft_mix::INSTRUMENT_SLOT] {
+            for slot in [2, snipesound_mix::INSTRUMENT_SLOT] {
                 assert!(seen.insert((slot, e.state_generation(track, slot))), "slot {slot} goes on with the last session's instance");
             }
             recover(&mut e, &left[0]).unwrap();
@@ -1821,13 +1821,13 @@ mod tests {
         record(&mut e, 0.5);
         crate::io::save_session(&mut e, &dir.0.join("Old/Song.scraft").to_string_lossy()).unwrap();
         let src = &mut e.session_mut().sources[0];
-        src.path = r"\\localhost\soundcraft-no-share\linked.wav".into();
+        src.path = r"\\localhost\snipesound-no-share\linked.wav".into();
         src.reference.external = true;
         let id = SourceId(e.session_mut().alloc());
-        e.session_mut().videos.push(soundcraft_model::VideoSource {
+        e.session_mut().videos.push(snipesound_model::VideoSource {
             id,
             name: "movie".into(),
-            path: r"\\localhost\soundcraft-no-share\movie.mov".into(),
+            path: r"\\localhost\snipesound-no-share\movie.mov".into(),
             width: 0,
             height: 0,
             frame_rate: 0.0,
@@ -1835,7 +1835,7 @@ mod tests {
             codec: String::new(),
             offline: None,
         });
-        let saved_to = r"\\localhost\soundcraft-no-share\Song.scraft";
+        let saved_to = r"\\localhost\snipesound-no-share\Song.scraft";
         e.path = Some(saved_to.into());
 
         let mut a = Autosave::create(&dir.0.join("Autosave"), "Song").unwrap();
@@ -1845,7 +1845,7 @@ mod tests {
         let missing = recover(&mut r, &leftovers(&dir.0.join("Autosave"))[0]).unwrap();
         assert_eq!(missing.len(), 2, "{missing:?}");
         let refused = missing.iter().any(|m| m.contains("another computer"));
-        let there = crate::io::stored_path(r"\\localhost\soundcraft-no-share\movie.mov", Path::new(saved_to));
+        let there = crate::io::stored_path(r"\\localhost\snipesound-no-share\movie.mov", Path::new(saved_to));
         assert_eq!(refused, there.is_err(), "{missing:?}");
 
         // The session file can't be checked, so the recovery has none: another crash before it is
@@ -2103,7 +2103,7 @@ mod tests {
     #[test]
     fn recovered_bounce_preserves_the_original_relative_recording() {
         use serde_json::json;
-        use soundcraft_model::FileFormat;
+        use snipesound_model::FileFormat;
 
         let root = tempfile::tempdir().unwrap();
         let project = root.path().join("Project");
@@ -2133,7 +2133,7 @@ mod tests {
         assert_eq!(recovered.session().sources[0].path, "Audio Files/Take.wav");
         let source = &recovered.session().sources[0];
         assert!(!crate::io::linked(source));
-        assert!(soundcraft_mix::streamed(recovered.session().pool.get(source.id).unwrap()).is_none());
+        assert!(snipesound_mix::streamed(recovered.session().pool.get(source.id).unwrap()).is_none());
         let args = |path: &Path| json!({"path": path, "start": 0, "end": 1024, "replace": true});
         let error = recovered.execute("file.bounce_mix", &args(&take)).unwrap_err();
         assert!(error.to_string().contains("used by session media"), "{error}");
@@ -2240,7 +2240,7 @@ mod tests {
             use crate::io::Take;
             let mut t = Engine::default();
             let track =
-                soundcraft_model::TrackId(t.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+                snipesound_model::TrackId(t.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
             let song = dir.join("AUX/Vox.scraft").to_string_lossy().into_owned();
             crate::io::save_session(&mut t, &song).unwrap();
             backdate(Path::new(&song));
@@ -2625,7 +2625,7 @@ mod tests {
         let mut e = Engine::default();
         e.execute("session.new", &json!({"name": "AUX"})).unwrap();
         let track = e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap();
-        let track = soundcraft_model::TrackId(track);
+        let track = snipesound_model::TrackId(track);
         let take = root.join("AUX/Audio Files/Vox_01.wav");
         std::fs::create_dir_all(take.parent().unwrap()).unwrap();
         std::fs::write(&take, [craft_audio::wav_float_header(48_000, 1, 480).unwrap(), vec![0; 480 * 4]].concat()).unwrap();
@@ -2655,7 +2655,7 @@ mod tests {
             let file = |folder: &str| dir.0.join(folder).join("Song.scraft").to_string_lossy().into_owned();
             let mut e = Engine::default();
             let track =
-                soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+                snipesound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
             let origin = from.map(file);
             let take = take_folder(&root, &e.session().name, origin.as_deref()).join("Vox_01.wav");
             std::fs::create_dir_all(take.parent().unwrap()).unwrap();
@@ -2697,7 +2697,7 @@ mod tests {
         let file = |folder: &str| dir.0.join(folder).join("Song.scraft").to_string_lossy().into_owned();
         let mut e = Engine::default();
         let track =
-            soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+            snipesound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
         let plan = |folder: &str| {
             let path = dir.0.join(folder).join("Audio Files/Vox_01.wav");
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -2738,7 +2738,7 @@ mod tests {
         let file = |folder: &str| dir.0.join(folder).join("Song.scraft").to_string_lossy().into_owned();
         let mut e = Engine::default();
         let track =
-            soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+            snipesound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
         let plan = |folder: &str| Recording {
             start: 0,
             pass: None,
@@ -2774,7 +2774,7 @@ mod tests {
         let file = |folder: &str| dir.0.join(folder).join("Song.scraft").to_string_lossy().into_owned();
         let mut e = Engine::default();
         let track =
-            soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+            snipesound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
         let plan = |folder: &str| {
             let path = dir.0.join(folder).join("Audio Files/Vox_01.wav");
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -2898,7 +2898,7 @@ mod tests {
         let root = dir.join("Autosave");
         let mut e = Engine::default();
         let track =
-            soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+            snipesound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
         let take = root.join(sanitize_name(&e.session().name)).join("Audio Files/Vox_01.wav");
         std::fs::create_dir_all(take.parent().unwrap()).unwrap();
         let audio = |n: usize| (0..n).flat_map(|i| (i as f32 / 1000.0).to_le_bytes()).collect::<Vec<u8>>();
@@ -2907,7 +2907,7 @@ mod tests {
         let plan = Recording {
             start: 48_000,
             pass: None,
-            punch: Some(soundcraft_time::Range::new(48_400, 48_550)),
+            punch: Some(snipesound_time::Range::new(48_400, 48_550)),
             placement_offset: 0,
             record_offset: 0,
             rate: 48_000,
@@ -2943,7 +2943,7 @@ mod tests {
         };
         let mut e = engine();
         let track =
-            soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+            snipesound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
         let take = crate::io::take_into(&media, Path::new("Vox_01.wav"));
         let audio: Vec<f32> = (0..1_000).map(|i| i as f32 / 1_000.0).collect();
         // The last second of the take isn't in its header yet.
@@ -3008,7 +3008,7 @@ mod tests {
         };
         let mut e = engine();
         let track =
-            soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+            snipesound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
         let take = crate::io::take_into(&media, Path::new("Vox_01.wav"));
         let audio: Vec<f32> = (0..1_600).map(|i| i as f32 / 1_600.0).collect();
         for (path, part) in [(take.clone(), &audio[..1_200]), (take_part(&take, 2), &audio[1_200..])] {
@@ -3089,7 +3089,7 @@ mod tests {
         };
         let mut e = engine();
         let mut track = |name: &str| {
-            soundcraft_model::TrackId(e.execute("track.new", &json!({"name": name, "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap())
+            snipesound_model::TrackId(e.execute("track.new", &json!({"name": name, "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap())
         };
         let (vox, gtr) = (track("Vox"), track("Gtr"));
         let voice: Vec<f32> = (0..1_600).map(|i| i as f32 / 1_600.0).collect();
@@ -3155,7 +3155,7 @@ mod tests {
             };
             let mut e = engine();
             let vox =
-                soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+                snipesound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
             let voice: Vec<f32> = (0..1_600).map(|i| i as f32 / 1_600.0).collect();
             let take = managed_take(&media, "Vox_01.wav", &voice, &[1_200, 400]);
             let plan = Recording {
@@ -3201,7 +3201,7 @@ mod tests {
             let mut e = Engine::default();
             e.execute("media.configure", &json!({"enabled": true, "folders": [media], "record_to": media})).unwrap();
             let mut track = |name: &str| {
-                soundcraft_model::TrackId(e.execute("track.new", &json!({"name": name, "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap())
+                snipesound_model::TrackId(e.execute("track.new", &json!({"name": name, "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap())
             };
             let (vox, gtr) = (track("Vox"), track("Gtr"));
             let audio: Vec<f32> = (0..500).map(|i| i as f32 / 500.0).collect();
@@ -3235,9 +3235,9 @@ mod tests {
         let mut e = Engine::default();
         e.execute("media.configure", &json!({"enabled": true, "folders": [media], "record_to": media})).unwrap();
         let vox =
-            soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+            snipesound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
         let audio: Vec<f32> = (0..1_000).map(|i| i as f32 / 1_000.0).collect();
-        for punch in [Some(soundcraft_time::Range::new(5_000, 6_000)), None] {
+        for punch in [Some(snipesound_time::Range::new(5_000, 6_000)), None] {
             let take = managed_take(&media, "Vox_01.wav", &audio, &[1_000]);
             let plan = Recording {
                 start: 120,
@@ -3270,7 +3270,7 @@ mod tests {
         };
         let mut e = engine();
         let track =
-            soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+            snipesound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
         let audio: Vec<f32> = (0..1_000).map(|i| i as f32 / 1_000.0).collect();
         let take = managed_take(&media, "Vox_01.wav", &audio, &[1_000]);
         let plan = Recording {
@@ -3644,7 +3644,7 @@ mod tests {
         std::fs::remove_file(dir.join(SESSION)).unwrap();
         assert!(leftovers(&root).is_empty());
         assert!(dir.join("Audio Files").is_dir(), "a start keeps it");
-        // The end of `soundcraft-cli mcp`: `Recovery` is dropped.
+        // The end of `snipesound-cli mcp`: `Recovery` is dropped.
         e.recovery.folder = Some(root.clone());
         e.recovery.keeper = crate::recovery::Keeper::Commands;
         crate::recovery::keep_changes(&mut e);
@@ -3780,7 +3780,7 @@ mod tests {
                 remove(d.join(RECORDING));
                 no_audio(d);
             }),
-            ("a file SoundCraft doesn't know", &|d| {
+            ("a file SnipeSound doesn't know", &|d| {
                 remove(d.join(SESSION));
                 remove(d.join(RECORDING));
                 no_audio(d);

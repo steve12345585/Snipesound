@@ -2,8 +2,8 @@
 //! place it leaves keeps a straight line between the values at its edges.
 
 use serde_json::{Value, json};
-use soundcraft_engine::Engine;
-use soundcraft_model::{AutoParam, Clip, ClipContent, ClipId, Source, SourceId, TrackId};
+use snipesound_engine::Engine;
+use snipesound_model::{AutoParam, Clip, ClipContent, ClipId, Source, SourceId, TrackId};
 
 const CLIP: (i64, i64) = (48_000, 96_000);
 /// Volume breakpoints: a dip inside the clip, back up after it.
@@ -19,7 +19,7 @@ fn source(id: u64, frames: u64) -> Source {
         channels: 1,
         frames,
         sample_rate: 48_000,
-        format: soundcraft_model::FileFormat::Wav,
+        format: snipesound_model::FileFormat::Wav,
         media_identity: None,
         original_media_identity: None,
         reference: Default::default(),

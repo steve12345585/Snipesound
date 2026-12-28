@@ -44,10 +44,10 @@ file.import_midi {"path":"song.mid"}
 Run this command from that folder.
 
 ```sh
-soundcraft-cli script render-midi.txt --bounce song.wav
+snipesound-cli script render-midi.txt --bounce song.wav
 ```
 
-This imports the MIDI file into a new session and uses its tempo map when present. SoundCraft
+This imports the MIDI file into a new session and uses its tempo map when present. SnipeSound
 assigns its built-in Drum Synth to percussion-only tracks on MIDI channel 10 and its Subtractive
 Synth to other tracks. The WAV contains the resulting session mix. With neither `--start` nor `--end`,
 `--bounce` renders from the start through the end of the session content. To leave time for synth
@@ -58,7 +58,7 @@ that extends far enough past the last note.
 
 There is no audio device here, so nothing can play or record. The commands that start playback or
 recording (`transport.play`, `transport.record`, `edit.play_timeline` and so on) fail and say they need
-the open window, as `window.plugin` does. `soundcraft-cli app` sends them to a running app. To render
+the open window, as `window.plugin` does. `snipesound-cli app` sends them to a running app. To render
 a session without the window, use `--bounce`.
 
 ## Output and exit codes
@@ -158,8 +158,8 @@ For stable Linux AppImages built with this launcher, pass `--cli` as the first
 argument to run the bundled command-line program. For example:
 
 ```sh
-./SoundCraft.AppImage --cli --version
-./SoundCraft.AppImage --cli commands bounce
+./SnipeSound.AppImage --cli --version
+./SnipeSound.AppImage --cli commands bounce
 ```
 
 The second command lists bounce commands without opening a window. Relative paths remain relative
@@ -174,9 +174,9 @@ own settings, presets and autosaves stay untouched), drives it over the control 
 status is 0 only for `PASS`. Build the app, then run a step:
 
 ```sh
-cargo build --release -p soundcraft
-cargo run --release -p soundcraft-cli --example phase1-runner -- --app target/release/soundcraft crash
-cargo run --release -p soundcraft-cli --example phase1-runner -- --app target/release/soundcraft dropouts
+cargo build --release -p snipesound
+cargo run --release -p snipesound-cli --example phase1-runner -- --app target/release/snipesound crash
+cargo run --release -p snipesound-cli --example phase1-runner -- --app target/release/snipesound dropouts
 ```
 
 | Step | What it does | PASS when |
@@ -188,8 +188,8 @@ Both steps run on the typical test project (#2880), which the runner builds itse
 tracks and a Master fader. `--tracks 100` builds the big one from the same parts (the Master is not
 counted), and `--session FILE` takes a session of your own.
 The built project plays quietly (a Master fader at -40 dB); a session of your own plays as loud as it is.
-For the packaged macOS app, `--app` is `SoundCraft.app/Contents/MacOS/SoundCraft`. Ctrl-C leaves the
-scratch folder (`soundcraft-phase1…`, a few hundred MB) in the temp folder, and ending only the runner
+For the packaged macOS app, `--app` is `SnipeSound.app/Contents/MacOS/SnipeSound`. Ctrl-C leaves the
+scratch folder (`snipesound-phase1…`, a few hundred MB) in the temp folder, and ending only the runner
 leaves the app open.
 On Windows, ASIO4ALL and WASAPI can report 0 `xruns` while
 callbacks run late: read `late_callbacks`, not only `xruns`. Close other audio programs first and

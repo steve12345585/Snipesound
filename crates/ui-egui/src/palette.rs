@@ -135,7 +135,7 @@ mod tests {
         let listed: Vec<&str> = commands().iter().map(|c| c.id).collect();
         assert!(!listed.is_empty());
         // Named here, not only read from the list, so emptying the list fails the test.
-        assert!(soundcraft_engine::find_command("track.object").is_some(), "track.object is still a command");
+        assert!(snipesound_engine::find_command("track.object").is_some(), "track.object is still a command");
         assert!(!listed.contains(&"track.object"), "Search offers the Object command, which changes nothing you hear");
         for (id, _) in crate::menus::NOT_IMPLEMENTED {
             assert!(!listed.contains(id), "Search offers {id}");

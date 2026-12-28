@@ -348,7 +348,7 @@ fn play_and_record_say_they_need_the_window() {
     for id in ["transport.play", "transport.toggle", "transport.record", "transport.half_speed", "transport.play_selection", "edit.play_timeline"] {
         let got = invoke(&["run", "--demo", "--cmd", id]);
         assert_eq!((got.code, got.stdout.as_str()), (1, ""), "{id}");
-        assert!(got.stderr.contains("needs the open SoundCraft window"), "{id}: {}", got.stderr);
+        assert!(got.stderr.contains("needs the open SnipeSound window"), "{id}: {}", got.stderr);
     }
     let got = invoke(&["run", "--demo", "--cmd", "transport.stop", "--cmd", r#"transport.locate={"at":48000}"#]);
     assert_eq!((got.code, got.stderr.as_str()), (0, ""), "{}", got.stdout);
@@ -360,7 +360,7 @@ fn run_command_failures() {
     // A window command (#2242) says it needs the window rather than that it is unknown.
     assert_fails(
         &invoke(&["run", "--cmd", "window.plugin"]),
-        "window.plugin: `window.plugin` is not available: it needs the open SoundCraft window: run it through `soundcraft-cli app` while SoundCraft is open",
+        "window.plugin: `window.plugin` is not available: it needs the open SnipeSound window: run it through `snipesound-cli app` while SnipeSound is open",
     );
     assert_fails(&invoke(&["run", "--in", "nope.scraft"]), &format!("nope.scraft: {}", not_found()));
     assert_fails(&invoke(&["run", "--in=nope.scraft"]), &format!("nope.scraft: {}", not_found()));

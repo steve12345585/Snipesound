@@ -266,11 +266,11 @@ fn elastic(e: &mut Engine, p: &Value) -> Result<Value> {
 
 /// Refuses a `ratio` at which one of the clips `ids`, stretched from its start, would cover another of them. [`elastic`]
 /// replaces them one after the other, in this order, and each overwrites what it covers, stretched already or not.
-fn refuse_covered_clips(s: &soundcraft_model::Session, ids: &[ClipId], ratio: f64) -> Result<()> {
+fn refuse_covered_clips(s: &snipesound_model::Session, ids: &[ClipId], ratio: f64) -> Result<()> {
     /// Where a clip is now and once `elastic` has been at it: the same place, unless it is `rendered`.
     struct Stretch {
         id: ClipId,
-        track: soundcraft_model::TrackId,
+        track: snipesound_model::TrackId,
         was: Range,
         to: Range,
         rendered: bool,
@@ -280,7 +280,7 @@ fn refuse_covered_clips(s: &soundcraft_model::Session, ids: &[ClipId], ratio: f6
         let (source, len) = warp_original(s, *id).map_or((c.source(), c.length), |orig| (Some(orig.source), orig.length));
         let elastic = s.track(track)?.elastic.as_deref().is_some_and(|a| a != "varispeed");
         let rendered = elastic && source.is_some_and(|src| s.pool.get(src).is_some());
-        let len = if rendered { soundcraft_time::to_samples(len as f64 * ratio).max(1) } else { c.length };
+        let len = if rendered { snipesound_time::to_samples(len as f64 * ratio).max(1) } else { c.length };
         Some(Stretch { id: *id, track, was: c.range(), to: Range::new(c.start, c.start.saturating_add(len)), rendered })
     };
     let clips: Vec<Stretch> = ids.iter().filter_map(stretch).collect();
@@ -326,14 +326,14 @@ fn remove_warp(e: &mut Engine, p: &Value) -> Result<Value> {
 }
 
 /// Whether warping a clip on track `t` renders its audio. Otherwise only the clip's speed changes.
-fn renders_warps(s: &soundcraft_model::Session, t: soundcraft_model::TrackId) -> bool {
+fn renders_warps(s: &snipesound_model::Session, t: snipesound_model::TrackId) -> bool {
     s.track(t).and_then(|x| x.elastic.as_deref()).is_some_and(|a| a != "varispeed")
 }
 
 /// What a clip played before its first warp.
 #[derive(Clone, Copy)]
 pub(super) struct WarpOriginal {
-    pub(super) source: soundcraft_model::SourceId,
+    pub(super) source: snipesound_model::SourceId,
     offset: Samples,
     length: Samples,
     /// How much Conform to Tempo had stretched the clip by then: `length` holds `length / stretch` samples of the file.
@@ -341,8 +341,8 @@ pub(super) struct WarpOriginal {
 }
 
 impl WarpOriginal {
-    fn put_back(self, c: &mut soundcraft_model::Clip) {
-        c.content = soundcraft_model::ClipContent::Audio { source: self.source, offset: self.offset };
+    fn put_back(self, c: &mut snipesound_model::Clip) {
+        c.content = snipesound_model::ClipContent::Audio { source: self.source, offset: self.offset };
         c.length = self.length;
         c.stretch = self.stretch;
     }
@@ -498,7 +498,7 @@ fn set_env_point(env: &mut Vec<(Samples, f32)>, at: Samples, db: f32) {
 }
 
 /// The clip gain line's level at each edge of `c` that a trim or a cut has left points beyond.
-fn hidden_edges(c: &soundcraft_model::Clip) -> Vec<(Samples, f32)> {
+fn hidden_edges(c: &snipesound_model::Clip) -> Vec<(Samples, f32)> {
     let start = c.gain_env.first().is_some_and(|p| p.0 < 0).then_some(0);
     let end = c.gain_env.last().is_some_and(|p| p.0 > c.length).then_some(c.length);
     [start, end].into_iter().flatten().map(|at| (at, c.env_db_at(at))).collect()
@@ -506,7 +506,7 @@ fn hidden_edges(c: &soundcraft_model::Clip) -> Vec<(Samples, f32)> {
 
 /// Put a point at each of `edges` ([`hidden_edges`], from before an edit of the points in sight) that has none, so
 /// the edit leaves the level there and the hidden part of the line as they were.
-fn pin_edges(c: &mut soundcraft_model::Clip, edges: &[(Samples, f32)]) {
+fn pin_edges(c: &mut snipesound_model::Clip, edges: &[(Samples, f32)]) {
     for &(at, db) in edges {
         if !c.gain_env.iter().any(|&(o, _)| o == at) {
             set_env_point(&mut c.gain_env, at, db);
@@ -683,9 +683,9 @@ mod tests {
         let (mut e, t, a) = elastic_clip(20_000, 10_000, 20_000);
         let s = e.session_mut();
         let buf = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; 20_000]] };
-        let src = crate::io::add_source(s, "Next", buf, None, soundcraft_model::FileFormat::Wav);
+        let src = crate::io::add_source(s, "Next", buf, None, snipesound_model::FileFormat::Wav);
         let b = s.new_clip_id();
-        crate::edit::place_clip(s, t, soundcraft_model::Clip::audio(b, "Next", src, 0, start, 20_000));
+        crate::edit::place_clip(s, t, snipesound_model::Clip::audio(b, "Next", src, 0, start, 20_000));
         (e, t, [a, b])
     }
 
@@ -804,7 +804,7 @@ mod tests {
         let range = e.session().find_clip(cid).unwrap().1.range();
         let mid = range.start + range.len() / 2;
         let peak = |a, b| {
-            soundcraft_mix::render_clips(e.session(), t, soundcraft_time::Range::new(a, b)).iter().flatten().fold(0.0f32, |m, x| m.max(x.abs()))
+            snipesound_mix::render_clips(e.session(), t, snipesound_time::Range::new(a, b)).iter().flatten().fold(0.0f32, |m, x| m.max(x.abs()))
         };
         // Clear of the middle, where the stretched tone may start a little early.
         [peak(range.start, mid - range.len() / 10), peak(mid + range.len() / 10, range.end)]
@@ -824,7 +824,7 @@ mod tests {
         for ratio in [1.0, 1.5, 1.5, 0.8, 1.0] {
             e.execute("clip.elastic_properties", &json!({"clips": [cid], "ratio": ratio})).unwrap();
             let length = e.session().find_clip(cid).unwrap().1.length;
-            assert_eq!(length, soundcraft_time::to_samples(before.length as f64 * ratio), "ratio {ratio}");
+            assert_eq!(length, snipesound_time::to_samples(before.length as f64 * ratio), "ratio {ratio}");
             assert_eq!(super::elastic_ratio(e.session(), cid), Some(ratio));
             whole(&e, &format!("ratio {ratio}"));
         }

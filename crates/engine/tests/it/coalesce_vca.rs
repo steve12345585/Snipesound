@@ -2,9 +2,9 @@
 
 use craft_audio::AudioBuffer;
 use serde_json::json;
-use soundcraft_engine::{Engine, io};
-use soundcraft_model::{AutoParam, AutomationMode, ChannelFormat, Clip, FileFormat, Session, Track, TrackId, TrackKind};
-use soundcraft_time::Range;
+use snipesound_engine::{Engine, io};
+use snipesound_model::{AutoParam, AutomationMode, ChannelFormat, Clip, FileFormat, Session, Track, TrackId, TrackKind};
+use snipesound_time::Range;
 
 /// A track on a VCA at -6 dB, both with volume automation.
 fn session(member: AutomationMode, master: AutomationMode) -> (Engine, TrackId, TrackId) {
@@ -28,7 +28,7 @@ fn session(member: AutomationMode, master: AutomationMode) -> (Engine, TrackId, 
 }
 
 fn mix(e: &Engine) -> Vec<f32> {
-    soundcraft_mix::render_range(e.session(), Range::new(0, 4_096), 512).concat()
+    snipesound_mix::render_range(e.session(), Range::new(0, 4_096), 512).concat()
 }
 
 fn coalesce(e: &mut Engine, vca: TrackId) -> f32 {

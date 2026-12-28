@@ -164,7 +164,7 @@ fn finish(destination: &Session, mapping: &str, offset: i64, media: &str, built:
         if name.chars().nth(MAX_NAME_CHARS).is_some() {
             // Its number makes it too long, and cut back it would be the taken name again.
             let mut base = track.name.clone();
-            soundcraft_model::truncate_chars(&mut base, MAX_NAME_CHARS - 8);
+            snipesound_model::truncate_chars(&mut base, MAX_NAME_CHARS - 8);
             name = unique(&base);
         }
         taken.insert(name.clone());

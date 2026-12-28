@@ -191,7 +191,7 @@ impl SoundApp {
             return failed;
         }
         let fix = crate::localization::text(
-            "Its place in the session couldn't be autosaved: fix that before you quit SoundCraft, or the take can't be recovered.",
+            "Its place in the session couldn't be autosaved: fix that before you quit SnipeSound, or the take can't be recovered.",
         );
         format!("{fix} {failed}")
     }
@@ -263,7 +263,7 @@ impl SoundApp {
         }
     }
 
-    /// SoundCraft's Quit, from the command or the control channel: the window closes without
+    /// SnipeSound's Quit, from the command or the control channel: the window closes without
     /// asking. A take still recording or in its punch tail then is noted, so it stays (see
     /// `close_autosave`) even when its tail ends before the window closes.
     pub(crate) fn request_quit(&mut self) {
@@ -330,9 +330,9 @@ impl SoundApp {
                 // One with a take on a drive that isn't connected, or with a plan that can't be read,
                 // is kept to be recovered again.
                 let autosaved = self.autosave_dir.clone().map(|root| self.autosave_to(&root, None));
-                let incomplete = (by_command && !missing.is_empty()) || soundcraft_engine::autosave::holds_unread_audio(&self.engine, left);
+                let incomplete = (by_command && !missing.is_empty()) || snipesound_engine::autosave::holds_unread_audio(&self.engine, left);
                 let removed = autosaved == Some(Ok(())) && keep_plan.is_none() && !incomplete && claim.discard();
-                let mut answer = soundcraft_engine::recovery::opened(&self.engine, left, &missing, keep_plan, removed);
+                let mut answer = snipesound_engine::recovery::opened(&self.engine, left, &missing, keep_plan, removed);
                 let mut status = match missing.len() {
                     0 => crate::localized_format!("Recovered “{name}”. Save it to keep the changes.", name = left.name),
                     n => crate::localized_format!(
@@ -342,10 +342,10 @@ impl SoundApp {
                     ),
                 };
                 if let Some(why) = keep_plan {
-                    use soundcraft_engine::autosave::PlanKept;
+                    use snipesound_engine::autosave::PlanKept;
                     let kept = match why {
                         PlanKept::CatalogOff => crate::localized_format!(
-                            "A take recorded into a Media Folder stays on disk while the Media Catalog is off: save your work, turn the Media Catalog back on and restart SoundCraft, then recover “{name}” again to place it.",
+                            "A take recorded into a Media Folder stays on disk while the Media Catalog is off: save your work, turn the Media Catalog back on and restart SnipeSound, then recover “{name}” again to place it.",
                             name = left.name
                         ),
                         PlanKept::NotListed => crate::localized_format!(
@@ -353,12 +353,12 @@ impl SoundApp {
                             name = left.name
                         ),
                         PlanKept::Away => crate::localized_format!(
-                            "A take recorded into a Media Folder that isn't connected stays on disk: save your work, reconnect that folder and restart SoundCraft, then recover “{name}” again to place it.",
+                            "A take recorded into a Media Folder that isn't connected stays on disk: save your work, reconnect that folder and restart SnipeSound, then recover “{name}” again to place it.",
                             name = left.name
                         ),
                         PlanKept::Unreadable => crate::localized_format!(
-                            "The note about a take that was being recorded can't be read, so that take isn't placed. Its audio may be in {folder}. SoundCraft offers “{name}” again at every start until you discard it.",
-                            folder = soundcraft_engine::autosave::takes_folder(left).display(),
+                            "The note about a take that was being recorded can't be read, so that take isn't placed. Its audio may be in {folder}. SnipeSound offers “{name}” again at every start until you discard it.",
+                            folder = snipesound_engine::autosave::takes_folder(left).display(),
                             name = left.name
                         ),
                     };
@@ -395,7 +395,7 @@ impl SoundApp {
     }
 
     /// Puts `left` back on the list it was taken off to be recovered, when nothing was recovered.
-    fn offer_again(&mut self, left: &soundcraft_engine::autosave::Leftover) {
+    fn offer_again(&mut self, left: &snipesound_engine::autosave::Leftover) {
         if !self.leftovers.contains(left) {
             self.leftovers.insert(0, left.clone());
         }
@@ -428,9 +428,9 @@ mod tests {
     /// autosave, so one is written with the next frame.
     #[test]
     fn a_session_whose_file_was_replaced_is_autosaved_at_once() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-replaced-autosave-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-replaced-autosave-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         app.autosave_dir = Some(dir.join("Autosave"));
         let path = dir.join("Song").join("Song.scraft");
         app.run("session.save_as", serde_json::json!({"path": path})).unwrap();
@@ -445,11 +445,11 @@ mod tests {
 
     #[test]
     fn work_to_recover_is_offered_again_when_an_unplaced_recording_can_not_be_kept() {
-        use soundcraft_engine::{autosave, io};
+        use snipesound_engine::{autosave, io};
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().join("Autosave");
         let edited = |folder: &std::path::Path| {
-            let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+            let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
             app.autosave_dir = Some(folder.to_path_buf());
             app.run("track.new", serde_json::json!({"count": 1, "format": "mono", "name": "Vox"})).unwrap();
             app
@@ -475,11 +475,11 @@ mod tests {
     /// An autosave that can't be read just now stays on offer, and Recover works once it can be read again.
     #[test]
     fn work_that_could_not_be_recovered_is_offered_again() {
-        use soundcraft_engine::autosave;
+        use snipesound_engine::autosave;
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().join("Autosave");
         let app = || {
-            let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+            let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
             app.autosave_dir = Some(root.clone());
             app
         };

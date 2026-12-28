@@ -141,7 +141,7 @@ fn main() {
 fn a_plugin_dropped_on_another_thread_goes_on_this_one() {
     let drop_elsewhere = |open: bool| {
         LOG.lock().unwrap().clear();
-        let mut p = soundcraft_clap_host::create(GAIN).expect("fixture");
+        let mut p = snipesound_clap_host::create(GAIN).expect("fixture");
         p.prepare(48_000.0, 64, 2);
         block(&mut p);
         let mut ed = p.editor().expect("editor handle");
@@ -166,14 +166,14 @@ fn a_plugin_dropped_on_another_thread_goes_on_this_one() {
     };
     for open in [true, false] {
         drop_elsewhere(open);
-        std::thread::spawn(soundcraft_clap_host::release_dropped).join().expect("no panic");
+        std::thread::spawn(snipesound_clap_host::release_dropped).join().expect("no panic");
         assert!(!logged("destroyed on"), "only the main thread lets go of it");
-        soundcraft_clap_host::release_dropped();
+        snipesound_clap_host::release_dropped();
         gone_here();
     }
     // The app's exit leaves none behind.
     drop_elsewhere(true);
-    soundcraft_clap_host::shutdown();
+    snipesound_clap_host::shutdown();
     gone_here();
     #[cfg(windows)]
     hand_out_messages();
@@ -185,7 +185,7 @@ fn a_plugin_dropped_on_another_thread_goes_on_this_one() {
 fn a_playing_plugin_gets_the_restart_it_asks_for() {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-    let mut p = soundcraft_clap_host::create(GAIN).expect("fixture");
+    let mut p = snipesound_clap_host::create(GAIN).expect("fixture");
     p.prepare(48_000.0, 64, 2);
     p.set_param("7", 0.5);
     let mut ed = p.editor().expect("handle");
@@ -230,7 +230,7 @@ fn a_playing_plugin_gets_the_restart_it_asks_for() {
 
 /// The plugin answers choice and value text on the main thread, and refuses text it can't parse.
 fn plugin_text_on_the_main_thread(p: &mut dyn Plugin) {
-    let info = soundcraft_clap_host::plugin_info(GAIN).expect("info");
+    let info = snipesound_clap_host::plugin_info(GAIN).expect("info");
     assert_eq!(info.param("3").expect("mode").choices, &["A", "B", "C"], "the main thread reads the plugin's choice text");
     assert_eq!(p.value_text("3", 1.0).as_deref(), Some("B"));
     assert_eq!(p.value_from_text("3", "b"), Some(1.0));
@@ -240,7 +240,7 @@ fn plugin_text_on_the_main_thread(p: &mut dyn Plugin) {
 
 /// Text and the live value go through the same main-thread handle as the window, before any GUI
 /// edit.
-fn editor_text_before_any_edit(ed: &mut dyn soundcraft_dsp::PluginEditor) {
+fn editor_text_before_any_edit(ed: &mut dyn snipesound_dsp::PluginEditor) {
     assert_eq!(ed.value_text("3", 1.0).as_deref(), Some("B"));
     assert_eq!(ed.value_from_text("3", "b"), Some(1.0));
     assert_eq!(ed.value_from_text("3", "nope"), None);
@@ -252,8 +252,8 @@ fn editor_text_before_any_edit(ed: &mut dyn soundcraft_dsp::PluginEditor) {
 /// before anyone hands out messages.
 #[cfg(windows)]
 fn a_dropped_plugin_leaves_no_message_behind() {
-    let _first = soundcraft_clap_host::create(GAIN).expect("fixture");
-    let mut copy = soundcraft_clap_host::create(GAIN).expect("fixture");
+    let _first = snipesound_clap_host::create(GAIN).expect("fixture");
+    let mut copy = snipesound_clap_host::create(GAIN).expect("fixture");
     copy.prepare(48_000.0, 64, 2);
     drop(copy);
     hand_out_messages();

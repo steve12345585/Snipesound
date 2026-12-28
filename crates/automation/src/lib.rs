@@ -79,7 +79,7 @@ impl Headless {
         match method {
             "engine.execute" | "command" => {
                 let id = params.get("command").or_else(|| params.get("id")).and_then(Value::as_str).ok_or("`command` required")?;
-                if soundcraft_engine::cmd::needs_window(id) {
+                if snipesound_engine::cmd::needs_window(id) {
                     return Err(format!("`{id}` {}", if self.no_window { NO_WINDOW } else { NEEDS_APP }));
                 }
                 let p = params.get("params").cloned().unwrap_or(json!({}));
@@ -107,7 +107,7 @@ impl Backend for Headless {
         file_access::confine(roots.as_ref(), || {
             self.engine.recovery.check();
             let answer = self.answer(method, params);
-            soundcraft_engine::recovery::keep_changes(&mut self.engine);
+            snipesound_engine::recovery::keep_changes(&mut self.engine);
             answer
         })
     }
@@ -425,7 +425,7 @@ fn sign_in_with_any(mut conn: Connection, addr: &str, read_timeout: Duration, to
         }
     }
     let hint = if hint.is_empty() { String::new() } else { format!(". {hint}") };
-    Err(RemoteError::SignIn(format!("{addr} could not prove it holds SoundCraft's token; nothing was sent to it{hint}")))
+    Err(RemoteError::SignIn(format!("{addr} could not prove it holds SnipeSound's token; nothing was sent to it{hint}")))
 }
 
 /// The challenge handshake on a fresh agents-channel connection: `auth.challenge` with our nonce,
@@ -568,10 +568,10 @@ mod tests {
     fn headless_window_commands_say_they_need_the_window() {
         let mut h = Headless::new(Engine::default());
         let e = h.call("engine.execute", json!({"command": "window.plugin", "params": {"track": 1, "slot": 0}})).unwrap_err();
-        assert!(e.contains("needs the open SoundCraft window"), "{e}");
+        assert!(e.contains("needs the open SnipeSound window"), "{e}");
         // Nothing plays or records here either, so Record doesn't answer as if it had.
         let e = h.call("engine.execute", json!({"command": "transport.record"})).unwrap_err();
-        assert!(e.contains("needs the open SoundCraft window"), "{e}");
+        assert!(e.contains("needs the open SnipeSound window"), "{e}");
         // A typo is not a window command: it stays an unknown command.
         let e = h.call("engine.execute", json!({"command": "window.plguin"})).unwrap_err();
         assert!(e.contains("unknown command"), "{e}");

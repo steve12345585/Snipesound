@@ -2,10 +2,10 @@
 //! and copies of a piece of it.
 
 use serde_json::{Value, json};
-use soundcraft_engine::Engine;
-use soundcraft_midi::{CtrlEvent, CtrlKind, Note, Sequence};
-use soundcraft_model::{ChannelFormat, Clip, ClipContent, ClipId, EditMode, Session, TrackId, TrackKind};
-use soundcraft_time::SampleRate;
+use snipesound_engine::Engine;
+use snipesound_midi::{CtrlEvent, CtrlKind, Note, Sequence};
+use snipesound_model::{ChannelFormat, Clip, ClipContent, ClipId, EditMode, Session, TrackId, TrackKind};
+use snipesound_time::SampleRate;
 
 /// Samples in a tick at 48 kHz and 120 BPM.
 const TICK: i64 = 25;

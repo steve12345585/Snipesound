@@ -167,13 +167,13 @@ fn commit_of_a_vca_member_keeps_following_its_active_vca() {
         let vca = e.session_mut().add_track(TrackKind::Vca, ChannelFormat::Mono, Some("VCA"));
         e.session_mut().track_mut(track).unwrap().mixer.vca = Some(vca.0);
         let range = Range::new(0, SIGNAL_FRAMES as i64);
-        let free = soundcraft_mix::render_range(e.session(), range, 64);
+        let free = snipesound_mix::render_range(e.session(), range, 64);
         let master = e.session_mut().track_mut(vca).unwrap();
         (master.mixer.volume_db, master.mixer.mute) = (db, mute);
-        let before = soundcraft_mix::render_range(e.session(), range, 64);
+        let before = snipesound_mix::render_range(e.session(), range, 64);
         assert_ne!(before, free, "the VCA at {db} dB, muted: {mute}, changes the mix");
         let committed = commit(&mut e, track);
         assert_eq!(e.session().track(committed).unwrap().mixer.vca, Some(vca.0));
-        assert_audio_eq(&soundcraft_mix::render_range(e.session(), range, 64), &before);
+        assert_audio_eq(&snipesound_mix::render_range(e.session(), range, 64), &before);
     }
 }

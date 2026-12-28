@@ -279,7 +279,7 @@ impl SampleSource for PoolSample {
 /// insert's source when it changed: a new response, a cleared one, or a new instance. The plugin
 /// works the response out here, so this belongs to [`MixEngine::sync`](crate::MixEngine::sync),
 /// which may allocate, and never to a render. Missing media plays no reverb.
-pub(crate) fn sync_impulse(slot: &mut PluginSlot, want: &soundcraft_model::Insert, s: &Session, external: bool) {
+pub(crate) fn sync_impulse(slot: &mut PluginSlot, want: &snipesound_model::Insert, s: &Session, external: bool) {
     let audio = want.sample.and_then(|id| s.pool.get(id));
     let same = match (slot.impulse.as_ref(), audio) {
         (Some(a), Some(b)) => Arc::ptr_eq(a, b),

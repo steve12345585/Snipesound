@@ -7,13 +7,13 @@ use egui::{Modifiers, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
-use soundcraft_model::TrackId;
-use soundcraft_ui_egui::{MainWindow, Services, SoundApp};
+use snipesound_model::TrackId;
+use snipesound_ui_egui::{MainWindow, Services, SoundApp};
 
 /// Vox and Gtr, each with a built-in effect in inserts A and B.
-fn engine() -> soundcraft_engine::Engine {
-    let fx = soundcraft_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap().id;
-    let mut engine = soundcraft_engine::Engine::default();
+fn engine() -> snipesound_engine::Engine {
+    let fx = snipesound_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap().id;
+    let mut engine = snipesound_engine::Engine::default();
     for name in ["Vox", "Gtr"] {
         engine.execute("track.new", &json!({"name": name})).unwrap();
         for slot in 0..2 {
@@ -26,12 +26,12 @@ fn engine() -> soundcraft_engine::Engine {
 fn harness() -> Harness<'static, SoundApp> {
     // A lookup of a hosted plugin id scans the plugin folders: only the test ones, never the
     // machine's installed plugins (some crash or never let a test process exit once loaded).
-    soundcraft_clap_host::set_system_folders(false);
-    soundcraft_vst3_host::set_system_folders(false);
+    snipesound_clap_host::set_system_folders(false);
+    snipesound_vst3_host::set_system_folders(false);
     let mut app = SoundApp::new(engine(), None, Services::default());
     app.ui.window = MainWindow::Mix;
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1400.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1400.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -97,7 +97,7 @@ fn a_click_shows_the_plugin_in_the_one_reusable_window() {
     let (vox, gtr) = (track(&h, "Vox"), track(&h, "Gtr"));
     // Gtr's A gets the built-in effect with the most parameters in its list, so its window is the
     // tallest. An equalizer shows its own wide view instead of a list.
-    let big = soundcraft_dsp::plugins().iter().filter(|p| !p.is_instrument && p.view().is_none()).max_by_key(|p| p.params.len()).unwrap().id;
+    let big = snipesound_dsp::plugins().iter().filter(|p| !p.is_instrument && p.view().is_none()).max_by_key(|p| p.params.len()).unwrap().id;
     h.state_mut().engine.execute("mix.insert", &json!({"track": "Gtr", "slot": 0, "plugin": big})).unwrap();
     click(&mut h, "Insert A for Vox", Modifiers::NONE);
     assert_eq!(open(&h), vec![(vox, 0)]);
@@ -216,7 +216,7 @@ struct Editor(std::sync::Arc<std::sync::atomic::AtomicBool>);
 /// A hosted editor can remain created after its window is hidden.
 struct HiddenEditor(std::sync::Arc<std::sync::atomic::AtomicBool>);
 
-impl soundcraft_dsp::PluginEditor for HiddenEditor {
+impl snipesound_dsp::PluginEditor for HiddenEditor {
     fn open(&mut self) -> Result<(), String> {
         Ok(())
     }
@@ -231,7 +231,7 @@ impl soundcraft_dsp::PluginEditor for HiddenEditor {
     }
 }
 
-impl soundcraft_dsp::PluginEditor for Editor {
+impl snipesound_dsp::PluginEditor for Editor {
     fn open(&mut self) -> Result<(), String> {
         self.0.store(true, std::sync::atomic::Ordering::Relaxed);
         Ok(())
@@ -253,7 +253,7 @@ impl soundcraft_dsp::PluginEditor for Editor {
 fn a_plugins_own_editor_closes_with_its_window() {
     let mut h = harness();
     let vox = track(&h, "Vox");
-    let player = soundcraft_playback::Player::new(std::sync::Arc::new(h.state().engine.session().clone()));
+    let player = snipesound_playback::Player::new(std::sync::Arc::new(h.state().engine.session().clone()));
     let flags: Vec<_> = (0..2).map(|_| std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false))).collect();
     for (slot, flag) in flags.iter().enumerate() {
         player.set_editor(vox, slot, Box::new(Editor(flag.clone())));
@@ -283,7 +283,7 @@ fn a_plugins_own_editor_closes_with_its_window() {
 fn showing_a_plugin_window_opens_its_own_editor() {
     let mut h = harness();
     let vox = track(&h, "Vox");
-    let player = soundcraft_playback::Player::new(std::sync::Arc::new(h.state().engine.session().clone()));
+    let player = snipesound_playback::Player::new(std::sync::Arc::new(h.state().engine.session().clone()));
     let flags: Vec<_> = (0..2).map(|_| std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false))).collect();
     for (slot, flag) in flags.iter().enumerate() {
         player.set_editor(vox, slot, Box::new(Editor(flag.clone())));
@@ -314,9 +314,9 @@ fn showing_a_plugin_that_refused_its_settings_keeps_them_in_the_next_save() {
     let vox = track(&h, "Vox");
     let unreadable = vec![0xff; 16];
     let e = &mut h.state_mut().engine;
-    e.execute("mix.insert", &json!({"track": "Vox", "slot": 0, "plugin": "clap:org.soundcraft.test.gain"})).unwrap();
-    e.execute("mix.insert_state", &json!({"track": "Vox", "slot": 0, "state": soundcraft_model::b64::encode(&unreadable)})).unwrap();
-    let player = soundcraft_playback::Player::with_generations(e.session_arc(), e.state_generations(), &Default::default());
+    e.execute("mix.insert", &json!({"track": "Vox", "slot": 0, "plugin": "clap:org.snipesound.test.gain"})).unwrap();
+    e.execute("mix.insert_state", &json!({"track": "Vox", "slot": 0, "state": snipesound_model::b64::encode(&unreadable)})).unwrap();
+    let player = snipesound_playback::Player::with_generations(e.session_arc(), e.state_generations(), &Default::default());
     let opened = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     player.set_editor(vox, 0, Box::new(Editor(opened.clone())));
     h.state_mut().set_player(Some(player));
@@ -324,7 +324,7 @@ fn showing_a_plugin_that_refused_its_settings_keeps_them_in_the_next_save() {
     assert!(!opened.load(std::sync::atomic::Ordering::Relaxed), "its editor waits for the user");
     click(&mut h, "Open Plugin Editor", Modifiers::NONE);
     assert!(opened.load(std::sync::atomic::Ordering::Relaxed));
-    let dir = std::env::temp_dir().join(format!("soundcraft-refused-settings-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipesound-refused-settings-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     h.state_mut().run("session.save_as", json!({"path": dir.join("Song.scraft")})).unwrap();
@@ -337,7 +337,7 @@ fn showing_a_plugin_that_refused_its_settings_keeps_them_in_the_next_save() {
 /// insert does; Shift-click keeps it.
 #[test]
 fn an_instrument_slot_reuses_and_closes_its_window() {
-    let synth = soundcraft_dsp::plugins().iter().find(|p| p.is_instrument).unwrap().id;
+    let synth = snipesound_dsp::plugins().iter().find(|p| p.is_instrument).unwrap().id;
     let mut engine = engine();
     engine.execute("track.new", &json!({"kind": "instrument", "name": "Keys"})).unwrap();
     engine.execute("mix.instrument", &json!({"track": "Keys", "plugin": synth})).unwrap();
@@ -345,7 +345,7 @@ fn an_instrument_slot_reuses_and_closes_its_window() {
     app.ui.window = MainWindow::Mix;
     app.ui.mix_views.push("instruments".into());
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1400.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1400.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -353,7 +353,7 @@ fn an_instrument_slot_reuses_and_closes_its_window() {
             app,
         );
     h.run_steps(4);
-    let keys = (track(&h, "Keys"), soundcraft_mix::INSTRUMENT_SLOT);
+    let keys = (track(&h, "Keys"), snipesound_mix::INSTRUMENT_SLOT);
     // The slot's name starts with the instrument it shows, then says whose slot it is.
     let click_slot = |h: &mut Harness<SoundApp>, mods: Modifiers| {
         h.get_by_label_contains("Instrument for Keys").click_modifiers(mods);
@@ -369,18 +369,18 @@ fn an_instrument_slot_reuses_and_closes_its_window() {
 
 #[test]
 fn native_edit_instrument_reuses_the_window_and_focuses_it() {
-    use soundcraft_ui_egui::menus::dynamic::{self, Action};
+    use snipesound_ui_egui::menus::dynamic::{self, Action};
 
-    let synth = soundcraft_dsp::plugins().iter().find(|p| p.is_instrument).unwrap().id;
-    let mut engine = soundcraft_engine::Engine::default();
+    let synth = snipesound_dsp::plugins().iter().find(|p| p.is_instrument).unwrap().id;
+    let mut engine = snipesound_engine::Engine::default();
     for name in ["First", "Second", "Kept"] {
         engine.execute("track.new", &json!({"kind":"instrument", "name":name})).unwrap();
         engine.execute("mix.instrument", &json!({"track":name, "plugin":synth})).unwrap();
     }
     let mut app = SoundApp::new(engine, None, Services::default());
-    let slot = |app: &SoundApp, name: &str| (app.engine.session().track_by_name(name).unwrap().id, soundcraft_mix::INSTRUMENT_SLOT);
+    let slot = |app: &SoundApp, name: &str| (app.engine.session().track_by_name(name).unwrap().id, snipesound_mix::INSTRUMENT_SLOT);
     let (first, second, kept) = (slot(&app, "First"), slot(&app, "Second"), slot(&app, "Kept"));
-    let player = soundcraft_playback::Player::new(std::sync::Arc::new(app.engine.session().clone()));
+    let player = snipesound_playback::Player::new(std::sync::Arc::new(app.engine.session().clone()));
     let editor_open = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     player.set_editor(first.0, first.1, Box::new(Editor(editor_open.clone())));
     app.set_player(Some(player));
@@ -401,22 +401,22 @@ fn native_edit_instrument_reuses_the_window_and_focuses_it() {
 
 #[test]
 fn replacing_a_window_destroys_its_hidden_editor() {
-    use soundcraft_ui_egui::menus::dynamic::{self, Action};
+    use snipesound_ui_egui::menus::dynamic::{self, Action};
     use std::sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
     };
 
-    let synth = soundcraft_dsp::plugins().iter().find(|p| p.is_instrument).unwrap().id;
-    let mut engine = soundcraft_engine::Engine::default();
+    let synth = snipesound_dsp::plugins().iter().find(|p| p.is_instrument).unwrap().id;
+    let mut engine = snipesound_engine::Engine::default();
     for name in ["First", "Second"] {
         engine.execute("track.new", &json!({"kind":"instrument", "name":name})).unwrap();
         engine.execute("mix.instrument", &json!({"track":name, "plugin":synth})).unwrap();
     }
     let mut app = SoundApp::new(engine, None, Services::default());
-    let slot = |name| (app.engine.session().track_by_name(name).unwrap().id, soundcraft_mix::INSTRUMENT_SLOT);
+    let slot = |name| (app.engine.session().track_by_name(name).unwrap().id, snipesound_mix::INSTRUMENT_SLOT);
     let (first, second) = (slot("First"), slot("Second"));
-    let player = soundcraft_playback::Player::new(Arc::new(app.engine.session().clone()));
+    let player = snipesound_playback::Player::new(Arc::new(app.engine.session().clone()));
     let created = Arc::new(AtomicBool::new(true));
     player.set_editor(first.0, first.1, Box::new(HiddenEditor(created.clone())));
     app.set_player(Some(player));
@@ -439,8 +439,8 @@ fn closing_a_window_returns_focus_to_its_insert() {
     assert!(h.get_by_label("Insert A for Vox").is_focused(), "the close button gave focus back to the insert");
 
     // A plugin picked from the insert's menu opens its window from there.
-    let first = soundcraft_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap();
-    let other = soundcraft_dsp::plugins().iter().find(|p| p.category == first.category && p.id != first.id).unwrap();
+    let first = snipesound_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap();
+    let other = snipesound_dsp::plugins().iter().find(|p| p.category == first.category && p.id != first.id).unwrap();
     h.get_by_label("Insert B for Vox").click_secondary();
     h.run_steps(3);
     h.get_by_label(&format!("{:?}", first.category)).hover();
@@ -554,7 +554,7 @@ fn a_missing_plugin_is_refused_and_the_window_stays() {
     let mut h = harness();
     let vox = track(&h, "Vox");
     click(&mut h, "Insert A for Vox", Modifiers::NONE);
-    h.state_mut().engine.session_mut().track_mut(vox).unwrap().mixer.inserts[1] = Some(soundcraft_model::Insert::new("clap:not.installed"));
+    h.state_mut().engine.session_mut().track_mut(vox).unwrap().mixer.inserts[1] = Some(snipesound_model::Insert::new("clap:not.installed"));
     let e = h.state_mut().run("window.plugin", json!({"track": "Vox", "slot": 1})).unwrap_err();
     assert!(e.contains("not installed"), "{e}");
     h.run_steps(3);
@@ -565,8 +565,8 @@ fn a_missing_plugin_is_refused_and_the_window_stays() {
 /// they need it.
 #[test]
 fn the_window_only_commands_are_ui_commands() {
-    for id in soundcraft_engine::cmd::WINDOW_ONLY {
-        assert!(soundcraft_ui_egui::menus::UI_COMMANDS.iter().any(|(c, ..)| c == id), "{id}");
+    for id in snipesound_engine::cmd::WINDOW_ONLY {
+        assert!(snipesound_ui_egui::menus::UI_COMMANDS.iter().any(|(c, ..)| c == id), "{id}");
     }
 }
 
@@ -622,7 +622,7 @@ fn hiding_all_windows_returns_focus_from_a_windows_popup() {
 /// What a plugin's own editor window was told, in order: `true` to step aside, `false` to come back.
 struct AsideEditor(Editor, std::sync::Arc<std::sync::Mutex<Vec<bool>>>);
 
-impl soundcraft_dsp::PluginEditor for AsideEditor {
+impl snipesound_dsp::PluginEditor for AsideEditor {
     fn open(&mut self) -> Result<(), String> {
         self.0.open()
     }
@@ -643,12 +643,12 @@ impl soundcraft_dsp::PluginEditor for AsideEditor {
     }
 }
 
-/// The system keeps a plugin's own window above SoundCraft's, where the questions are drawn: it
+/// The system keeps a plugin's own window above SnipeSound's, where the questions are drawn: it
 /// steps aside while one waits for an answer. The windows that leave the rest usable, and menus, don't move it.
 #[test]
 fn a_plugins_own_editor_steps_aside_for_a_question() {
     let mut h = harness();
-    let player = soundcraft_playback::Player::new(std::sync::Arc::new(h.state().engine.session().clone()));
+    let player = snipesound_playback::Player::new(std::sync::Arc::new(h.state().engine.session().clone()));
     let told: Vec<_> = ["Vox", "Gtr"]
         .map(|name| {
             let told = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -693,7 +693,7 @@ fn a_plugins_own_editor_steps_aside_for_a_question() {
 fn a_plugins_own_editor_stays_aside_from_the_bounce_question_to_its_progress() {
     let mut h = harness();
     let (vox, told) = (track(&h, "Vox"), std::sync::Arc::new(std::sync::Mutex::new(Vec::new())));
-    let player = soundcraft_playback::Player::new(std::sync::Arc::new(h.state().engine.session().clone()));
+    let player = snipesound_playback::Player::new(std::sync::Arc::new(h.state().engine.session().clone()));
     player.set_editor(vox, 0, Box::new(AsideEditor(Editor(Default::default()), told.clone())));
     h.state_mut().set_player(Some(player));
     h.state().player().unwrap().open_editor(vox, 0).unwrap();
@@ -702,7 +702,7 @@ fn a_plugins_own_editor_stays_aside_from_the_bounce_question_to_its_progress() {
     told.lock().unwrap().clear();
     let app = h.state_mut();
     assert!(app.dialogs.open_for_command(&app.engine, "file.bounce_mix"));
-    if let Some(soundcraft_ui_egui::dialogs::Dialog::Bounce { path, .. }) = &mut app.dialogs.open {
+    if let Some(snipesound_ui_egui::dialogs::Dialog::Bounce { path, .. }) = &mut app.dialogs.open {
         *path = std::env::temp_dir().join(format!("aside-{}.wav", std::process::id())).to_string_lossy().into_owned();
     }
     h.run_steps(4);

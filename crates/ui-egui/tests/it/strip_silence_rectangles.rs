@@ -120,7 +120,7 @@ fn closing_the_window_while_the_mix_window_shows_stops_the_scan() {
     // Every track of the Edit window asks for the rectangles. Only one does here: the next one would take in a scan that is
     // done by then.
     let ctx = h.ctx.clone();
-    soundcraft_ui_egui::dialogs::strip_silence_rectangles(h.state_mut(), &ctx);
+    snipesound_ui_egui::dialogs::strip_silence_rectangles(h.state_mut(), &ctx);
     assert!(h.state().dialogs.strip_scan_running(), "a scan for the new threshold started");
     h.state_mut().run("window.mix", json!({})).unwrap();
     h.run_steps(2);

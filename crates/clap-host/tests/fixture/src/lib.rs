@@ -15,8 +15,8 @@
 //!   `process` writes 1.0 into every output channel it was given when the host's buffers match the
 //!   advertised layout (2.0 once the host set the offline render mode through `clap.render`), -1.0
 //!   when they do not.
-//! - `org.soundcraft.test.mono_in`: the gain with a mono input port and a stereo output port.
-//! - `org.soundcraft.test.menu_isolation_a` and `.menu_isolation_b`: instruments with a shared
+//! - `org.snipesound.test.mono_in`: the gain with a mono input port and a stereo output port.
+//! - `org.snipesound.test.menu_isolation_a` and `.menu_isolation_b`: instruments with a shared
 //!   menu-search-only name token, so UI tests can match two controlled instruments and no effects.
 //!
 //! The gain plugin also implements `clap.state` (gain and mode as two little-endian f64s) and a
@@ -71,7 +71,7 @@ static WIDE16_DESC: clap_plugin_descriptor = wide_desc(c"org.snipesound.test.wid
 static WIDE17_DESC: clap_plugin_descriptor = wide_desc(c"org.snipesound.test.wide17ports", c"Fixture Wide 17 ports");
 static WIDE65_DESC: clap_plugin_descriptor = wide_desc(c"org.snipesound.test.wide65ch", c"Fixture Wide 65 channels");
 
-static MONO_IN_DESC: clap_plugin_descriptor = wide_desc(c"org.soundcraft.test.mono_in", c"Fixture Mono In");
+static MONO_IN_DESC: clap_plugin_descriptor = wide_desc(c"org.snipesound.test.mono_in", c"Fixture Mono In");
 
 static GAIN_DESC: clap_plugin_descriptor = clap_plugin_descriptor {
     clap_version: CLAP_VERSION,
@@ -102,15 +102,15 @@ static SYNTH_DESC: clap_plugin_descriptor = clap_plugin_descriptor {
 /// Gain and synth fixtures that tell the host their start values in the first block after loading,
 /// like plugins that announce their parameters. Changing "Mode" also moves their gain, reported too.
 static REPORTER_DESC: clap_plugin_descriptor =
-    clap_plugin_descriptor { id: c"org.soundcraft.test.reporter".as_ptr(), name: c"Fixture Reporter".as_ptr(), ..GAIN_DESC };
+    clap_plugin_descriptor { id: c"org.snipesound.test.reporter".as_ptr(), name: c"Fixture Reporter".as_ptr(), ..GAIN_DESC };
 static REPORTER_SYNTH_DESC: clap_plugin_descriptor =
-    clap_plugin_descriptor { id: c"org.soundcraft.test.reporter-synth".as_ptr(), name: c"Fixture Reporter Synth".as_ptr(), ..SYNTH_DESC };
+    clap_plugin_descriptor { id: c"org.snipesound.test.reporter-synth".as_ptr(), name: c"Fixture Reporter Synth".as_ptr(), ..SYNTH_DESC };
 const fn menu_isolation_desc(id: &'static CStr, name: &'static CStr) -> clap_plugin_descriptor {
     clap_plugin_descriptor {
         clap_version: CLAP_VERSION,
         id: id.as_ptr(),
         name: name.as_ptr(),
-        vendor: c"SoundCraft tests".as_ptr(),
+        vendor: c"SnipeSound tests".as_ptr(),
         url: std::ptr::null(),
         manual_url: std::ptr::null(),
         support_url: std::ptr::null(),
@@ -121,9 +121,9 @@ const fn menu_isolation_desc(id: &'static CStr, name: &'static CStr) -> clap_plu
 }
 
 static MENU_ISOLATION_A_DESC: clap_plugin_descriptor =
-    menu_isolation_desc(c"org.soundcraft.test.menu_isolation_a", c"Fixture Menu Search Isolation Synth A");
+    menu_isolation_desc(c"org.snipesound.test.menu_isolation_a", c"Fixture Menu Search Isolation Synth A");
 static MENU_ISOLATION_B_DESC: clap_plugin_descriptor =
-    menu_isolation_desc(c"org.soundcraft.test.menu_isolation_b", c"Fixture Menu Search Isolation Synth B");
+    menu_isolation_desc(c"org.snipesound.test.menu_isolation_b", c"Fixture Menu Search Isolation Synth B");
 
 struct Fx {
     plugin: clap_plugin,
@@ -762,7 +762,7 @@ unsafe extern "C" fn factory_create(_f: *const clap_plugin_factory, host: *const
         (&WIDE17_DESC as *const _, false, Some((17, 2)))
     } else if id == c"org.snipesound.test.wide65ch" {
         (&WIDE65_DESC as *const _, false, Some((1, 65)))
-    } else if id == c"org.soundcraft.test.mono_in" {
+    } else if id == c"org.snipesound.test.mono_in" {
         (&MONO_IN_DESC as *const _, false, None)
     } else {
         return std::ptr::null();
@@ -784,7 +784,7 @@ unsafe extern "C" fn factory_create(_f: *const clap_plugin_factory, host: *const
         },
         host,
         synth,
-        mono_in: id == c"org.soundcraft.test.mono_in",
+        mono_in: id == c"org.snipesound.test.mono_in",
         wide,
         gain: 1.0,
         mode: 0.0,

@@ -55,10 +55,10 @@ Requests behind it wait. If it is cancelled or fails, the stems already written 
 
 ### Signing in
 
-Each run of `soundcraft --control <port>` makes a new random token and keeps it in a file only
+Each run of `snipesound --control <port>` makes a new random token and keeps it in a file only
 your user account can read: `control-<port>.token` in the settings folder (see
-`SOUNDCRAFT_CONFIG_DIR` above), or `soundcraft-control-<port>.token` in the temp folder when the
-run has no settings folder. The app prints the file's path as `SOUNDCRAFT_CONTROL_TOKEN_FILE=…`;
+`SNIPESOUND_CONFIG_DIR` above), or `snipesound-control-<port>.token` in the temp folder when the
+run has no settings folder. The app prints the file's path as `SNIPESOUND_CONTROL_TOKEN_FILE=…`;
 the token itself is never printed or logged. If the token can't be made, no control server starts.
 The file is removed when the app quits; one a crash left behind is replaced by the next run on that
 port.
@@ -73,19 +73,19 @@ A connection must sign in before its first request. Either send the token in one
 or use the challenge handshake, which never sends the token and lets the client check that the
 app holds it before revealing anything: `auth.challenge {clientNonce}` is answered with
 `{serverNonce, serverProof}`, then `auth {proof}` signs in (the same handshake as the agents
-channel; `soundcraft-cli app` and `mcp --connect` use it, reading the token file themselves).
+channel; `snipesound-cli app` and `mcp --connect` use it, reading the token file themselves).
 Anything else before signing in is answered `authentication required` and the connection closes,
 except a line over 1 MiB, which is answered with a line-length error and the same close.
 A connection has 10 seconds to sign in, with lines of at most 1 MiB until it has; after that, a
 connection that sends nothing for 10 minutes is closed, without a reply line.
 
-`soundcraft-cli app` reads the file `--token-file` names, else `SOUNDCRAFT_CONTROL_TOKEN_FILE`'s.
+`snipesound-cli app` reads the file `--token-file` names, else `SNIPESOUND_CONTROL_TOKEN_FILE`'s.
 Without either it looks in its own settings folder and the temp folder, newest file first, and
 tries the other file if the app can't prove it holds the newest one's token (a file's time can be
 off after a clock change). Known limit: the CLI doesn't find the token of an app that keeps its
 settings elsewhere, such as a portable app (`portable.txt` beside it, settings in
-`SoundCraftData`) or one started with another `SOUNDCRAFT_CONFIG_DIR`. Pass the path the app
-printed, with `--token-file` or `SOUNDCRAFT_CONTROL_TOKEN_FILE`; the CLI's error says so.
+`SnipeSoundData`) or one started with another `SNIPESOUND_CONFIG_DIR`. Pass the path the app
+printed, with `--token-file` or `SNIPESOUND_CONTROL_TOKEN_FILE`; the CLI's error says so.
 
 #### What the token does, and what it doesn't
 
@@ -95,7 +95,7 @@ computer's own disks:
 
 - **No agent folders.** Unlike the agents channel, a signed-in `--control` client may open and save
   files anywhere your account can (`agent.folders` says `unrestricted: true`). For confined file
-  access, use the agents channel or `soundcraft-cli mcp` with automation roots ([mcp.md](mcp.md)).
+  access, use the agents channel or `snipesound-cli mcp` with automation roots ([mcp.md](mcp.md)).
 - **A check of how a path is written, not of where it lives.** On Windows, a path written as a path
   on another computer (`\\server\share\...`, `\\?\UNC\...`), a device path, or a path through a
   link whose own text leads to one, is refused before anything opens it (opening a network path
@@ -147,7 +147,7 @@ A save (`session.save`, `session.save_as`, `session.save_copy`, `session.save_te
 
 A track preset (`track.save_preset`) holds no audio. For the sampler's sample (`sample`) and the impulse response of the IR Reverb in each insert slot (`insert_samples`, one entry per slot, `null` where there is none) it keeps the name, the length, the channel count and a fingerprint of the samples; `file` has the same for the audio file at its own rate, where that is known, so that a session at another rate finds it too. `track.load_preset` looks for that audio among the sources of the open session, whatever their names or ids. What it doesn't find is left out: the plugin loads with its settings, `missing_samples` has the names, and `warning` says what to load again. An older preset without these entries has only the source ids of the session that saved it, which are never used: the plugin loads without that audio, with `unverified_sample: true`.
 
-In the window, `options.low_latency_monitoring` also answers with `direct_monitoring`: whether the audio interface, and not SoundCraft, plays the monitored inputs now. It is `false` when no input is open, and when the input and the output aren't known to be one interface.
+In the window, `options.low_latency_monitoring` also answers with `direct_monitoring`: whether the audio interface, and not SnipeSound, plays the monitored inputs now. It is `false` when no input is open, and when the input and the output aren't known to be one interface.
 
 The `setup.click_countoff` command accepts a `note_value` denominator of 1, 2, 4, 8, 16, 32 or 64, including whole-number JSON values such as `4.0`. The command rejects unsupported denominators and non-boolean `dotted` values before changing any setting. For example, `{"note_value":4,"dotted":true}` selects a dotted-quarter click, giving two clicks per 6/8 bar. Omit `note_value` to keep the stored denominator or pass `null` to restore the meter-denominator click. The separate `dotted` flag remains stored and is used when an explicit note value is selected again. When a session contains an unsupported stored denominator, readback reports `null` to match the meter-based playback fallback.
 
@@ -189,7 +189,7 @@ a portal answer it uses Dark. Manual Light and Dark stay fixed when the OS appea
 An offscreen render without `--system-theme` supplies no OS appearance and therefore resolves
 System to Dark, or on Linux to the desktop's portal setting when one is available.
 When `ui.theme` or `ui.theme.color` requests arrive over the control channel, the look in force
-after a frame's drain paints SoundCraft's own painting and egui's widgets in that frame, and
+after a frame's drain paints SnipeSound's own painting and egui's widgets in that frame, and
 craft-ui's widgets from the next frame.
 
 `view.scroll_into_view {"track":"Bass"}` (a track id or name; without it, the first selected
@@ -238,8 +238,8 @@ or `"instrument"`. `window.plugin_close {"track","slot"}` closes a window. `wind
 {"track","slot","kept"}` switches an open window between kept and reusable, as the Keep this
 window toggle does; making one reusable makes the old reusable window kept. Each reply gives the
 slot's `window` (`"reusable"`, `"kept"` or null) and every open window in `windows`. These are
-the window's own commands: `soundcraft-cli run` and a headless MCP session answer that they need
-the open SoundCraft window. A slot whose plugin isn't installed has no window: `window.plugin`
+the window's own commands: `snipesound-cli run` and a headless MCP session answer that they need
+the open SnipeSound window. A slot whose plugin isn't installed has no window: `window.plugin`
 refuses it. A plugin's own editor belongs to its slot's window: picking a hosted plugin for an
 insert opens both, and so does every click or `window.plugin` that puts its slot into a window; the
 editor closes when the slot leaves the window (Hide All Floating
@@ -251,7 +251,7 @@ a click on the waveform there does; past the file's end it starts from the begin
 the session's mix, at the Workspace window's Volume, and changes nothing in the session, its undo history or the
 transport. `file.preview_stop {}` ends it, and so do playback, Stop and another preview; it is
 refused while the transport runs. The reply is `{path, sent}`. Without an audio device, as in
-`soundcraft-cli run` and a headless MCP session, `sent` is false and `reason` is
+`snipesound-cli run` and a headless MCP session, `sent` is false and `reason` is
 `no_audio_output`; so it is once the device has stopped, until it is reconnected, and while it has
 stopped asking for audio. The file is read after the reply, so a long one holds nothing up (where
 reading is confined to folders, or without a device, it is opened before the reply, and one that can't be
@@ -269,7 +269,7 @@ locate while stopped only moves the insertion point and leaves a note you sounde
 MIDI Editor ends a note a pointer holds there); nothing is
 written to the session and nothing is undoable. The reply is `{track, note, on, sent}`: `sent:
 true` when the note went to the audio engine. When nothing can play it, `sent` is false and
-`reason` says why (`no_audio_output`: no audio device, as in `soundcraft-cli run` and a headless
+`reason` says why (`no_audio_output`: no audio device, as in `snipesound-cli run` and a headless
 MCP session; `no_instrument`: the track has none; `inactive`: the track is inactive;
 `queue_full`: too many notes were waiting to reach the audio engine, so this one was dropped and
 every auditioned note released; `pending`, with `pending: true`: a command asked for before it

@@ -324,14 +324,14 @@ impl LogicFolder {
         }
         Self { dir }
     }
-    fn preview(&self) -> soundcraft_engine::Result<Value> {
+    fn preview(&self) -> snipesound_engine::Result<Value> {
         Engine::default().execute("file.preview_aaf", &json!({"path": self.dir.join("Scene.aaf"), "media_dir": self.dir}))
     }
     /// Why the file is refused: what the preview says, which is the shared reader's reason, and the
     /// reason of the reader that gets a turn after it and reads Logic Pro's exports.
     fn refusals(&self) -> [String; 2] {
         let options = AafOptions { composition: None, base_dir: &self.dir, default_name: "Scene" };
-        let mut media = soundcraft_engine::io::LocalMedia { media_dir: Some(std::fs::canonicalize(&self.dir).unwrap()) };
+        let mut media = snipesound_engine::io::LocalMedia { media_dir: Some(std::fs::canonicalize(&self.dir).unwrap()) };
         let file = std::fs::File::open(self.dir.join("Scene.aaf")).unwrap();
         [self.preview().unwrap_err().to_string(), read_aaf(file, &options, &mut media).unwrap_err().to_string()]
     }
@@ -403,7 +403,7 @@ fn an_effect_other_than_gain_on_an_edit_is_still_refused() {
 }
 
 /// The recordings an import of `f` brings in, by the first sample of each.
-fn imported(f: &AafFolder, preview: &Value) -> soundcraft_engine::Result<Vec<f32>> {
+fn imported(f: &AafFolder, preview: &Value) -> snipesound_engine::Result<Vec<f32>> {
     let mut e = Engine::default();
     e.execute("file.import_aaf", &json!({"plan": preview["plan"], "media_dir": f.dir, "selected": [0, 1]}))?;
     Ok(e.session().sources.iter().map(|s| e.session().pool.get(s.id).unwrap().buffer.channels[0][0]).collect())
@@ -931,7 +931,7 @@ fn linked_wav_gain_and_dissolves_preview_with_notices() {
 fn a_missing_wav_whose_edit_overruns_its_descriptor_imports_through_the_older_reader() {
     use craft_aaf::model::{CItem, Document};
     use craft_aaf::time::{FrameRate, Tick};
-    use soundcraft_interchange::aaf::{AafOptions, read_turnover_from};
+    use snipesound_interchange::aaf::{AafOptions, read_turnover_from};
     let f = DocAaf::new();
     let good = f.source("Good.wav", 96000, false);
     // Two sources of one missing file: the first gives the file descriptor 0.2 s, the second a
@@ -947,7 +947,7 @@ fn a_missing_wav_whose_edit_overruns_its_descriptor_imports_through_the_older_re
     });
 
     let options = AafOptions { composition: None, base_dir: &f.dir, default_name: "Doc" };
-    let mut media = soundcraft_engine::io::LocalMedia { media_dir: Some(std::fs::canonicalize(&f.dir).unwrap()) };
+    let mut media = snipesound_engine::io::LocalMedia { media_dir: Some(std::fs::canonicalize(&f.dir).unwrap()) };
     let shared = read_turnover_from(std::fs::File::open(f.path()).unwrap(), &options, &mut media).unwrap_err().to_string();
     assert!(shared.contains("SourceClip exceeds file length"), "the shared reader alone refuses the file: {shared}");
 
@@ -959,7 +959,7 @@ fn a_missing_wav_whose_edit_overruns_its_descriptor_imports_through_the_older_re
     e.execute("file.import_aaf", &json!({"plan": plan, "media_dir": f.dir, "selected": [0]})).unwrap();
     let clips: Vec<_> = e.session().tracks.iter().flat_map(|t| t.clips()).collect();
     assert_eq!(clips.len(), 1, "the Good.wav edit");
-    let gone = |s: &soundcraft_model::Source| s.name == "Gone.wav" || std::path::Path::new(&s.path).file_name().is_some_and(|n| n == "Gone.wav");
+    let gone = |s: &snipesound_model::Source| s.name == "Gone.wav" || std::path::Path::new(&s.path).file_name().is_some_and(|n| n == "Gone.wav");
     assert!(!e.session().sources.iter().any(gone));
 }
 
@@ -1027,7 +1027,7 @@ fn a_plan_previewed_on_a_mapped_drive_imports() {
             let mut e = Engine::default();
             let preview = e.execute("file.preview_aaf", &params)?;
             e.execute("file.import_aaf", &json!({"plan": preview["plan"], "media_dir": mapped, "selected": [0, 1]}))?;
-            Ok::<_, soundcraft_engine::EngineError>(e.session().tracks.len())
+            Ok::<_, snipesound_engine::EngineError>(e.session().tracks.len())
         });
         drop(link);
         assert_eq!(result.unwrap(), 2, "embedded: {embedded}");
@@ -1604,7 +1604,7 @@ fn a_clip_wholly_under_two_fades_is_left_out_and_the_rest_comes_in() {
 /// Imports one track of clips and transitions with `cut` points, all in frames: of 25 fps from an AAF, or of 2997/100
 /// from an OMF that counts in them. Returns each clip as start,
 /// end, source offset, fade in and fade out in frames, the notes, and the track's channels.
-fn import_fades(omf: bool, channels: u16, items: &[Faded]) -> (Vec<[i64; 5]>, String, soundcraft_model::ChannelFormat) {
+fn import_fades(omf: bool, channels: u16, items: &[Faded]) -> (Vec<[i64; 5]>, String, snipesound_model::ChannelFormat) {
     use craft_aaf::model::{CItem, CTransition, Document};
     use craft_aaf::time::{FrameRate, Tick};
     let rate = if omf { FrameRate { num: 2997, den: 100 } } else { FrameRate::FPS_25 };
@@ -1701,7 +1701,7 @@ fn fades_that_fit_exactly_in_a_2997_over_100_omf_stay_and_covered_clips_are_note
 fn a_stereo_track_whose_clips_are_all_left_out_stays_stereo() {
     use Faded::{Clip, Fade, Gap};
     let (clips, _, format) = import_fades(false, 2, &[Gap(10), Clip(10), Fade(20, 0), Clip(10)]);
-    assert_eq!((clips.len(), format), (0, soundcraft_model::ChannelFormat::Stereo));
+    assert_eq!((clips.len(), format), (0, snipesound_model::ChannelFormat::Stereo));
 }
 
 /// A fade from or into silence that doesn't fit takes nothing from its clip: nothing else would sound there.
@@ -1790,7 +1790,7 @@ fn the_preview_labels_a_track_by_the_clips_that_come_in() {
     let mut e = Engine::default();
     let p = e.execute("file.preview_aaf", &json!({"path": f.path(), "media_dir": f.dir})).unwrap();
     e.execute("file.import_aaf", &json!({"plan": p["plan"], "media_dir": f.dir, "selected": [0]})).unwrap();
-    assert_eq!(e.session().tracks[0].format, soundcraft_model::ChannelFormat::Mono);
+    assert_eq!(e.session().tracks[0].format, snipesound_model::ChannelFormat::Mono);
     assert_eq!(p["tracks"][0]["channels"], json!(1), "{p}");
 }
 
@@ -1816,7 +1816,7 @@ fn the_preview_labels_a_track_that_nothing_comes_in_on_as_mono() {
     let p = e.execute("file.preview_aaf", &json!({"path": f.path(), "media_dir": f.dir})).unwrap();
     e.execute("file.import_aaf", &json!({"plan": p["plan"], "media_dir": f.dir, "selected": [0, 1]})).unwrap();
     for (track, preview) in e.session().tracks.iter().zip(p["tracks"].as_array().unwrap()) {
-        assert_eq!(track.format, soundcraft_model::ChannelFormat::Mono);
+        assert_eq!(track.format, snipesound_model::ChannelFormat::Mono);
         assert_eq!(preview["channels"], json!(track.channels()), "{p}");
     }
 }
@@ -2450,8 +2450,8 @@ fn long_opatom_conflict_requires_resolution_before_streaming() {
     e.execute("media.refresh", &json!({})).unwrap();
     let check = |e: &Engine| {
         let audio = e.session().pool.get(e.session().sources[0].id).unwrap();
-        assert!(soundcraft_mix::streamed(audio).is_some());
-        assert!(soundcraft_mix::source_span(audio, 0, 1).unwrap()[0][0] > 0.0);
+        assert!(snipesound_mix::streamed(audio).is_some());
+        assert!(snipesound_mix::source_span(audio, 0, 1).unwrap()[0][0] > 0.0);
     };
     check(&e);
     let saved = json!({"path":dir.join("resolved.scraft")});
@@ -2481,12 +2481,12 @@ fn long_opatom_turnover_streams_across_save_and_reopen() {
         let s = e.session();
         let source = |i: usize| s.tracks[i].clips()[0].source().unwrap();
         let audio = s.pool.get(source(0)).unwrap();
-        assert!(soundcraft_mix::streamed(audio).is_some());
-        assert_eq!(soundcraft_mix::source_frames(audio), frames as usize);
+        assert!(snipesound_mix::streamed(audio).is_some());
+        assert_eq!(snipesound_mix::source_frames(audio), frames as usize);
         assert!(!s.pool.contains(source(1)));
         assert_eq!(s.tracks[1].clips()[1].source_offset(), 16_000);
-        for start in [soundcraft_mix::STREAM_BLOCK - 1, frames as usize - 3] {
-            let samples = soundcraft_mix::source_span(audio, start, 3).unwrap();
+        for start in [snipesound_mix::STREAM_BLOCK - 1, frames as usize - 3] {
+            let samples = snipesound_mix::source_span(audio, start, 3).unwrap();
             assert_eq!(samples[0].len(), 3);
             for (i, v) in samples[0].iter().enumerate() {
                 let expected = (1_000_000 + ((start + i) % 251) * 20_000) as f32 / 8_388_608.0;
@@ -2708,7 +2708,7 @@ fn an_unusable_mxf_in_the_chosen_folder_is_still_checked_against_the_media_folde
 /// Writes `doc` as an OMF with the shared writer (the one OMF export uses) and returns its path.
 fn write_omf(f: &DocAaf, doc: &craft_aaf::model::Document) -> PathBuf {
     let identity =
-        craft_aaf::Identity { company: "Craft", product: "soundcraft tests", version: "1", platform: "test", product_id: *b"soundcraft-test." };
+        craft_aaf::Identity { company: "Craft", product: "snipesound tests", version: "1", platform: "test", product_id: *b"snipesound-test." };
     let path = f.dir.join("Doc.omf");
     std::fs::write(&path, craft_aaf::omf::write(doc, &identity, &mut craft_aaf::Report::default()).unwrap()).unwrap();
     path
@@ -2794,7 +2794,7 @@ fn an_omf_at_47_952_fps_is_a_47_952_session() {
     let mut e = Engine::default();
     let p = e.execute("file.preview_aaf", &json!({"path": path, "media_dir": f.dir})).unwrap();
     e.execute("file.import_aaf", &json!({"plan": p["plan"], "media_dir": f.dir, "selected": [0]})).unwrap();
-    assert_eq!(e.session().frame_rate, soundcraft_time::FrameRate::Fps47_952);
+    assert_eq!(e.session().frame_rate, snipesound_time::FrameRate::Fps47_952);
 }
 
 /// OMF has no clip name of its own: only the shared writer adds one. Without it a clip takes its source's name.
@@ -2945,9 +2945,9 @@ fn an_omf_transition_named_linear_keeps_its_curve() {
         assert!(a.fade_out.len > 0 && a.fade_out.shape == b.fade_in.shape);
         (a.fade_out.shape, p["warnings"].to_string().contains("equal-power"))
     };
-    assert_eq!(import("linear"), (soundcraft_model::FadeShape::Linear, false));
-    assert_eq!(import("constant_power"), (soundcraft_model::FadeShape::EqualPower, true));
-    assert_eq!(import("other"), (soundcraft_model::FadeShape::EqualPower, true));
+    assert_eq!(import("linear"), (snipesound_model::FadeShape::Linear, false));
+    assert_eq!(import("constant_power"), (snipesound_model::FadeShape::EqualPower, true));
+    assert_eq!(import("other"), (snipesound_model::FadeShape::EqualPower, true));
 }
 
 /// An AAF is recognised by how it starts: one whose last bytes happen to be an OMF's container
@@ -3046,7 +3046,7 @@ fn damaged_aaf_files_are_read_as_plans_or_errors_never_panics() {
 fn an_embedded_aaf_brings_its_fades_gain_lines_and_markers() {
     use craft_aaf::model::{CItem, CMarker, CTransition, Document, Gain};
     use craft_aaf::time::{FrameRate, Tick};
-    use soundcraft_model::{FadeShape, MarkerKind};
+    use snipesound_model::{FadeShape, MarkerKind};
     let f = DocAaf::new();
     let fade = |frames: i64, effect: &str| {
         CItem::Transition(CTransition { len: Tick::from_units(frames, 25), cut: Tick::from_units(frames / 2, 25), effect: effect.into() })
@@ -3125,7 +3125,7 @@ fn an_embedded_aaf_brings_its_fades_gain_lines_and_markers() {
 fn a_two_frame_marker_at_50_fps_is_a_selection_and_long_text_is_noted() {
     use craft_aaf::model::{CMarker, Document};
     use craft_aaf::time::{FrameRate, Tick};
-    use soundcraft_model::{MAX_COMMENT_CHARS, MarkerKind};
+    use snipesound_model::{MAX_COMMENT_CHARS, MarkerKind};
     let f = DocAaf::new();
     let mut c = sound_composition("Fast", FrameRate::new(50, 1), vec![cut(0, 0, 50)]);
     let marker = |at: i64, frames: i64, comment: String| CMarker {

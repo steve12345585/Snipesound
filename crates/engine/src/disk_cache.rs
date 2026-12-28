@@ -3,7 +3,7 @@
 use crate::cmd::bad;
 use crate::{Engine, EngineError, Result};
 use serde_json::{Value, json};
-use soundcraft_mix::{STREAM_CACHE_MAX, STREAM_CACHE_MIN, set_stream_cache_limit, stream_cache_default, stream_cache_limit, stream_cache_used};
+use snipesound_mix::{STREAM_CACHE_MAX, STREAM_CACHE_MIN, set_stream_cache_limit, stream_cache_default, stream_cache_limit, stream_cache_used};
 use std::path::Path;
 
 const FILE: &str = "disk-cache.json";

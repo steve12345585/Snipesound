@@ -14,7 +14,7 @@ use craft_media::mxf::{self, SoundFormat, TrackKind};
 use craft_media_catalog::{Availability, Candidate, Catalog, Identity, MediaInfo, MediaKind, ScanMode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use soundcraft_model::{ChannelFormat, FileFormat, MediaIdentity, Session, Source, SourceAudio, SourceId};
+use snipesound_model::{ChannelFormat, FileFormat, MediaIdentity, Session, Source, SourceAudio, SourceId};
 
 use super::import::{MAX_IMPORT_SAMPLES, at_rate};
 use crate::{Engine, EngineError, Result, file_access};
@@ -33,7 +33,7 @@ pub struct Settings {
     /// Where the drive of each folder was mounted when it was last seen, for the folders on a
     /// drive mounted in a folder ([`super::mount_of`]). An unplugged drive can leave that mount point
     /// behind as an ordinary folder on the system disk, which this tells from the Media Folder.
-    /// SoundCraft fills it in: `media.configure` ignores what it is given here.
+    /// SnipeSound fills it in: `media.configure` ignores what it is given here.
     pub mounts: BTreeMap<PathBuf, PathBuf>,
 }
 
@@ -496,7 +496,7 @@ pub(crate) struct Loaded {
 /// a waveform overview (min, max, power). Allow for vector growth. Keep the
 /// original per-file ceiling even when the file can stream.
 pub(crate) fn linked_cost(frames: u64) -> Option<u64> {
-    use soundcraft_mix::{OVERVIEW_FRAMES, STREAM_BLOCK, STREAM_CACHE_BLOCKS};
+    use snipesound_mix::{OVERVIEW_FRAMES, STREAM_BLOCK, STREAM_CACHE_BLOCKS};
     if frames > MAX_IMPORT_SAMPLES as u64 {
         return None;
     }
@@ -567,7 +567,7 @@ fn load_open(
 ) -> Result<Loaded> {
     let fail = |why: &dyn std::fmt::Display| error(format!("{}: {why}", path.display()));
     let store = overviews.and_then(|o| Some((file.try_clone().ok()?, o.file_of(path))));
-    let keep = store.as_ref().map(|(audio, store)| soundcraft_mix::Keep { audio, store });
+    let keep = store.as_ref().map(|(audio, store)| snipesound_mix::Keep { audio, store });
     let (verified, digest) = verified::Verified::new(file, stop).map_err(|e| fail(&e))?;
     if expected.is_some_and(|d| d != digest) {
         return Err(fail(&"its audio changed since the session was saved"));
@@ -596,7 +596,7 @@ fn load_open(
             }
             if !whole && rate == sample_rate && frames as u64 >= threshold && frames > 0 {
                 // op_atom_track_by_package requires exactly one mono sound track.
-                let audio = soundcraft_mix::open_streamed_mono(
+                let audio = snipesound_mix::open_streamed_mono(
                     path,
                     rate,
                     frames as u64,
@@ -627,14 +627,14 @@ fn load_open(
             let metadata = super::import::metadata(info, rate);
             let samples = info.frames.saturating_mul(u64::from(info.channels));
             if !whole
-                && info.channels <= soundcraft_mix::MAX_STREAM_CHANNELS
+                && info.channels <= snipesound_mix::MAX_STREAM_CHANNELS
                 && info.sample_rate == rate
                 && samples >= threshold
                 && dec.length_known()
                 && matches!(info.container, craft_audio::Container::Wav | craft_audio::Container::Aiff)
                 && info.codec == craft_audio::CodecId::Pcm
             {
-                let audio = soundcraft_mix::open_streamed_audio(path, rate, threshold, bytes, ext, dec, soundcraft_mix::Scan { stop, keep })
+                let audio = snipesound_mix::open_streamed_audio(path, rate, threshold, bytes, ext, dec, snipesound_mix::Scan { stop, keep })
                     .map_err(|e| fail(&e))?
                     .ok_or_else(|| fail(&"cannot stream recording"))?;
                 return Ok(Loaded { audio, digest, metadata });
@@ -668,7 +668,7 @@ pub(crate) fn load_source(src: &Source, path: &Path, want: Want<'_>) -> Result<L
 }
 
 fn check_source(src: &Source, path: &Path, rate: u32, loaded: Loaded) -> Result<Loaded> {
-    let same_length = src.sample_rate != rate || soundcraft_mix::source_frames(&loaded.audio) as u64 == src.frames;
+    let same_length = src.sample_rate != rate || snipesound_mix::source_frames(&loaded.audio) as u64 == src.frames;
     if !same_length || loaded.audio.buffer.num_channels() != src.channels {
         return Err(error(format!("{}: its length or channels differ from the session's", path.display())));
     }
@@ -835,7 +835,7 @@ impl Refreshed {
                             if let Ok((_, digest, audio)) = loaded {
                                 src.reference.digest.get_or_insert(*digest);
                                 src.sample_rate = self.rate;
-                                src.frames = soundcraft_mix::source_frames(audio) as u64;
+                                src.frames = snipesound_mix::source_frames(audio) as u64;
                             }
                             src.reference.location = Some(loaded.as_ref().map(|(path, ..)| path.clone()).map_err(Clone::clone));
                         }
@@ -899,7 +899,7 @@ mod tests {
             let src = e.session().sources.last().unwrap();
             let finder = Finder::for_import(&e, dir.path());
             let loaded = finder.load_aaf(src, &path, None, 48_000).unwrap();
-            assert_eq!(soundcraft_mix::streamed(&loaded.audio).is_some(), frames >= threshold);
+            assert_eq!(snipesound_mix::streamed(&loaded.audio).is_some(), frames >= threshold);
             assert_eq!(linked_cost(frames).unwrap() < frames, frames >= threshold);
         }
     }

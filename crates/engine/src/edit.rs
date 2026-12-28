@@ -180,7 +180,7 @@ pub fn limited_move(s: &Session, ids: &[ClipId], delta: Samples, dest: &[(TrackI
 
 /// The time `at` in samples at `from` Hz, in samples at `to` Hz, rounded as the length of converted audio is.
 fn at_rate(at: Samples, from: u32, to: u32) -> Samples {
-    let there = soundcraft_dsp::offline::converted_len(at.unsigned_abs(), from, to);
+    let there = snipesound_dsp::offline::converted_len(at.unsigned_abs(), from, to);
     Samples::try_from(there).unwrap_or(MAX_POSITION).min(MAX_POSITION) * at.signum()
 }
 
@@ -561,7 +561,7 @@ fn pair_in_order(notes: &[(i64, usize)], places: &[(i64, usize)]) -> Vec<(usize,
 
 /// The length of a note that a cut leaves at `start`, which is negative when it was played before the cut. A short
 /// one stays long enough to hear.
-fn length_after_cut(n: &soundcraft_midi::Note, start: i64) -> i64 {
+fn length_after_cut(n: &snipesound_midi::Note, start: i64) -> i64 {
     n.length.saturating_add(start.min(0)).max(n.length.min(TICKS_PER_QUARTER / 16))
 }
 
@@ -578,7 +578,7 @@ pub(crate) fn performance_piece(played: &Sequence, shown: &[i64], keep: impl Fn(
             return *n;
         }
         let start = n.start.saturating_sub(base);
-        soundcraft_midi::Note { start: start.min(latest(n.start)).max(0), length: length_after_cut(n, start), ..*n }
+        snipesound_midi::Note { start: start.min(latest(n.start)).max(0), length: length_after_cut(n, start), ..*n }
     }));
     out.ctrls.extend(played.ctrls.iter().filter(|c| keep(c.tick)).cloned());
     out.ctrls.iter_mut().for_each(|c| c.tick = place(c.tick));
@@ -1997,7 +1997,7 @@ pub fn move_clips_counted(s: &mut Session, ids: &[ClipId], delta: Samples, dest:
 /// Whether a move outside Shuffle carries automation: Shuffle leaves it where it is when Nudge or
 /// Shift moves clips without rippling.
 fn follows_moves(s: &Session) -> bool {
-    s.edit.automation_follows_edit && s.edit.edit_mode != soundcraft_model::EditMode::Shuffle
+    s.edit.automation_follows_edit && s.edit.edit_mode != snipesound_model::EditMode::Shuffle
 }
 
 /// The curves of `track`'s lanes with points over a clip's place, as [`move_clips`] reads them.

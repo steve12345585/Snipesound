@@ -338,10 +338,10 @@ impl HostWindow {
         self.live().is_some() && !self.state.closed.load(Ordering::Relaxed)
     }
 
-    /// Hides the window while SoundCraft asks something, or shows it again without activating it.
+    /// Hides the window while SnipeSound asks something, or shows it again without activating it.
     /// Windows keeps an owned window above its owner, so it would cover the question. The app
     /// window becomes the active one, which gives the question the keyboard. Hiding the window does
-    /// that by itself only while SoundCraft is in front.
+    /// that by itself only while SnipeSound is in front.
     /// It comes back above its owner, and not while that is minimized.
     pub fn set_aside(&self, aside: bool) {
         let Some(h) = self.live() else { return };
@@ -398,7 +398,7 @@ pub fn resize(window: *mut c_void, w: f64, h: f64) {
 }
 
 /// Marks a plugin's inner window that has [`in_front`] before its own procedure, which the property holds.
-const OWN_PROCEDURE: PCWSTR = w!("SoundCraftClapOwnProcedure");
+const OWN_PROCEDURE: PCWSTR = w!("SnipeSoundClapOwnProcedure");
 
 /// A text input message on its way through [`in_front`]: the window, the message and its two arguments.
 type Input = (HWND, u32, WPARAM, LPARAM);

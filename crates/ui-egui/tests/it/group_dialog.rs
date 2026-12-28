@@ -90,7 +90,7 @@ fn modify_group_dialog_edits_the_existing_group() {
 }
 
 fn harness(app: SoundApp) -> Harness<'static, SoundApp> {
-    Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+    Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut SoundApp| {
             let ctx = ui.ctx().clone();
             app.logic(&ctx);
@@ -104,17 +104,17 @@ fn harness(app: SoundApp) -> Harness<'static, SoundApp> {
 /// and OK passes them to `track.group`.
 #[test]
 fn group_dialog_attributes_choose_what_the_group_links() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let first = app.engine.session().tracks[0].id.0;
     app.run("edit.select", json!({"tracks": [first], "exact": true})).unwrap();
     menus::invoke_menu(&mut app, "track.group", "Track > Group...");
     let mut h = harness(app);
     h.run_steps(3);
     // Every control the engine can link has a named checkbox, and the defaults start ticked.
-    for a in soundcraft_engine::cmd::GROUP_ATTRIBUTES {
+    for a in snipesound_engine::cmd::GROUP_ATTRIBUTES {
         let name = a.slot.map_or(a.label.to_string(), |s| a.label.replace("{}", &char::from(b'A' + s as u8).to_string()));
         let on = h.get_by_role_and_label(Role::CheckBox, &name).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True);
-        assert_eq!(on, soundcraft_engine::cmd::DEFAULT_GROUP_ATTRIBUTES.contains(&a.id), "`{name}` starts wrong");
+        assert_eq!(on, snipesound_engine::cmd::DEFAULT_GROUP_ATTRIBUTES.contains(&a.id), "`{name}` starts wrong");
     }
     h.get_by_role_and_label(Role::CheckBox, "Send C pan").click();
     h.run_steps(2);
@@ -133,11 +133,11 @@ fn group_dialog_attributes_choose_what_the_group_links() {
 /// unless the user changes them.
 #[test]
 fn modify_group_dialog_keeps_untouched_attributes() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let first = app.engine.session().tracks[0].id.0;
     let g = app.run("track.group", json!({"tracks": [first], "attributes": ["pan"]})).unwrap()["group"].as_u64().unwrap();
     app.engine.session_mut().groups[0].attributes.push("future_control".into());
-    assert!(app.dialogs.open_modify_group(&app.engine, soundcraft_model::GroupId(g)));
+    assert!(app.dialogs.open_modify_group(&app.engine, snipesound_model::GroupId(g)));
     let mut h = harness(app);
     h.run_steps(3);
     h.get_by_role_and_label(Role::Button, "OK").click();
@@ -146,7 +146,7 @@ fn modify_group_dialog_keeps_untouched_attributes() {
 
     // Changed, the dialog sends the boxes it shows.
     let st = h.state_mut();
-    assert!(st.dialogs.open_modify_group(&st.engine, soundcraft_model::GroupId(g)));
+    assert!(st.dialogs.open_modify_group(&st.engine, snipesound_model::GroupId(g)));
     h.run_steps(3);
     h.get_by_role_and_label(Role::CheckBox, "Main volume").click();
     h.run_steps(2);
@@ -159,7 +159,7 @@ fn modify_group_dialog_keeps_untouched_attributes() {
 /// toggles the one with focus.
 #[test]
 fn group_dialog_attributes_are_reached_by_tab() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let first = app.engine.session().tracks[0].id.0;
     app.run("edit.select", json!({"tracks": [first], "exact": true})).unwrap();
     menus::invoke_menu(&mut app, "track.group", "Track > Group...");
@@ -195,9 +195,9 @@ fn preset_announcements(h: &Harness<'_, SoundApp>, text: &str) -> usize {
 fn group_dialog_saves_and_loads_attribute_presets() {
     const SAVE_REFUSAL: &str = "Another preset already uses this file name";
     const LOAD_FAILURE: &str = "Could not load the preset";
-    let dir = std::env::temp_dir().join(format!("soundcraft-group-attribute-presets-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipesound-group-attribute-presets-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.preset_dir = Some(dir.clone());
     let first = app.engine.session().tracks[0].id.0;
     app.run("edit.select", json!({"tracks": [first], "exact": true})).unwrap();
@@ -242,7 +242,7 @@ fn group_dialog_saves_and_loads_attribute_presets() {
     // A preset this build can't read: the dialog says so in its live region, and the boxes stay.
     std::fs::write(
         dir.join("Group Attributes").join("newer.json"),
-        r#"{"format":"soundcraft-group-attributes","version":2,"name":"newer","attributes":["pan"]}"#,
+        r#"{"format":"snipesound-group-attributes","version":2,"name":"newer","attributes":["pan"]}"#,
     )
     .unwrap();
     h.get_by_role_and_label(Role::ComboBox, "Attribute preset").click();
@@ -255,7 +255,7 @@ fn group_dialog_saves_and_loads_attribute_presets() {
     };
     let failure = announcing(LOAD_FAILURE);
     assert_eq!(failure.len(), 1, "the failure is announced once");
-    assert_eq!(announcing("preset version 2 is newer than this SoundCraft reads"), failure, "and its reason, in the same message");
+    assert_eq!(announcing("preset version 2 is newer than this SnipeSound reads"), failure, "and its reason, in the same message");
 
     // Change the boxes, then pick the preset: it puts them back.
     h.get_by_role_and_label(Role::CheckBox, "Main pan").click();
@@ -311,9 +311,9 @@ fn group_dialog_saves_and_loads_attribute_presets() {
 /// Enter in the Preset name field saves the preset; it doesn't press the group dialog's OK.
 #[test]
 fn enter_in_the_preset_name_saves_the_preset_not_the_group() {
-    let dir = std::env::temp_dir().join(format!("soundcraft-group-preset-enter-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipesound-group-preset-enter-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.preset_dir = Some(dir.clone());
     let first = app.engine.session().tracks[0].id.0;
     app.run("edit.select", json!({"tracks": [first], "exact": true})).unwrap();
@@ -338,13 +338,13 @@ fn enter_in_the_preset_name_saves_the_preset_not_the_group() {
 #[test]
 fn group_dialog_fits_a_short_window() {
     const SIZE: egui::Vec2 = vec2(1200.0, 420.0);
-    let dir = std::env::temp_dir().join(format!("soundcraft-group-dialog-short-{}", std::process::id()));
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let dir = std::env::temp_dir().join(format!("snipesound-group-dialog-short-{}", std::process::id()));
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.preset_dir = Some(dir.clone());
     let first = app.engine.session().tracks[0].id.0;
     app.run("edit.select", json!({"tracks": [first], "exact": true})).unwrap();
     menus::invoke_menu(&mut app, "track.group", "Track > Group...");
-    let mut h = Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(SIZE).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(SIZE).build_ui_state(
         |ui, app: &mut SoundApp| {
             let ctx = ui.ctx().clone();
             app.logic(&ctx);
@@ -392,13 +392,13 @@ fn group_dialog_fits_a_short_window() {
 #[test]
 fn tab_to_a_clipped_attribute_scrolls_it_into_view() {
     const SIZE: egui::Vec2 = vec2(1200.0, 420.0);
-    let dir = std::env::temp_dir().join(format!("soundcraft-group-dialog-tab-{}", std::process::id()));
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let dir = std::env::temp_dir().join(format!("snipesound-group-dialog-tab-{}", std::process::id()));
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.preset_dir = Some(dir.clone());
     let first = app.engine.session().tracks[0].id.0;
     app.run("edit.select", json!({"tracks": [first], "exact": true})).unwrap();
     menus::invoke_menu(&mut app, "track.group", "Track > Group...");
-    let mut h = Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(SIZE).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(SIZE).build_ui_state(
         |ui, app: &mut SoundApp| {
             let ctx = ui.ctx().clone();
             app.logic(&ctx);

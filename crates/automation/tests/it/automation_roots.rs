@@ -613,9 +613,9 @@ fn inspecting_reports_an_autosave_that_failed_since_the_last_call() {
     std::fs::write(&blocked, "").unwrap();
     let mut e = Engine::default();
     e.recovery.folder = Some(blocked);
-    e.recovery.keeper = soundcraft_engine::recovery::Keeper::Commands;
+    e.recovery.keeper = snipesound_engine::recovery::Keeper::Commands;
     let mut h = Headless::new(e);
-    let call = |h: &mut Headless, m: &str, p: Value| soundcraft_automation::Backend::call(h, m, p).unwrap();
+    let call = |h: &mut Headless, m: &str, p: Value| snipesound_automation::Backend::call(h, m, p).unwrap();
     call(&mut h, "engine.execute", json!({"command": "track.new", "params": {}}));
     // (written in the background)
     let reported = (0..1000).any(|_| {

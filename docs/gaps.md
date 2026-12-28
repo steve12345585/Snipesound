@@ -62,7 +62,7 @@ When you close a gap, delete its entry (or shrink it) in the same PR, and bump t
   The assignment survives save and reopen. With a 2-channel output device, I/O Setup marks the
   path Unavailable and playback goes on. Other hosts open only the main mix's width, so a path
   there must fit within it.
-  A bounce of the main mix (File › Bounce Mix, `soundcraft-cli run --bounce`) renders what reaches
+  A bounce of the main mix (File › Bounce Mix, `snipesound-cli run --bounce`) renders what reaches
   the main path and nothing else: tracks and sends assigned to other paths are left out, even a
   path that shares the main path's channels, so such a bounce can differ from what playback
   plays. **Missing:** choosing a named output path or a hardware output as the bounce source.
@@ -81,8 +81,8 @@ When you close a gap, delete its entry (or shrink it) in the same PR, and bump t
   automatically, as Pro Tools suspends it on record-enabled and TrackInput tracks (Reference Guide
   p.1504), so a latent plugin on another track no longer delays what the performer hears (#1754).
   On macOS with an RME UFX at 256 frames and a 71-sample plugin elsewhere: 950 → 879 samples.
-  Options › Low Latency Monitoring (p.785, hardware-mixer monitoring) mutes SoundCraft's own copy of a
-  monitored input when one interface both records and plays, its effect sends included. SoundCraft can't
+  Options › Low Latency Monitoring (p.785, hardware-mixer monitoring) mutes SnipeSound's own copy of a
+  monitored input when one interface both records and plays, its effect sends included. SnipeSound can't
   switch on an interface's own monitor mix, and with two devices the option does nothing.
 - **Done (2026-10-25):** Window › System Usage shows the audio callback's load (render time over
   buffer duration, average and peak) and counts late callbacks (dropouts) and the

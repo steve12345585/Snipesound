@@ -184,7 +184,7 @@ impl SoundApp {
     pub fn before_input(&mut self, ctx: &egui::Context, raw: &egui::RawInput) {
         let mac = ctx.os().is_mac();
         // The palette `logic` applies after this hook, decided as it decides it: `is_light()` still names the last
-        // frame's, so a switch would reach craft-ui's chrome one frame after SoundCraft's own painting. Follow System
+        // frame's, so a switch would reach craft-ui's chrome one frame after SnipeSound's own painting. Follow System
         // reads the OS theme from this frame's input, which `logic` sees once egui begins the pass; the context still
         // holds the last frame's.
         // Read once for the whole frame: the desktop's setting (when the input reports no theme) may change between two
@@ -292,7 +292,7 @@ pub(crate) fn modal_open(ctx: &egui::Context) -> bool {
     ctx.memory(|memory| memory.top_modal_layer()).is_some() || overlay::any_open(ctx, OpenFilter::Modal)
 }
 
-/// Whether SoundCraft waits for an answer in a dialog that holds back everything behind it. Menus, popups and the
+/// Whether SnipeSound waits for an answer in a dialog that holds back everything behind it. Menus, popups and the
 /// tool windows that leave the rest usable are none. A bounce counts from its start, a pass before its progress shows.
 pub(crate) fn question_open(app: &SoundApp, ctx: &egui::Context) -> bool {
     app.dialogs.open.as_ref().is_some_and(|d| !d.floats())

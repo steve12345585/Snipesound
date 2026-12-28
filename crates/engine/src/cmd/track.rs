@@ -556,7 +556,7 @@ fn toggle_group(e: &mut Engine, p: &Value) -> Result<Value> {
 pub(crate) const GROUPS_SUSPENDED: &str = "groups_suspended";
 
 /// The edit flag marking `group` as turned off by the suspension (see [`GROUPS_SUSPENDED`]).
-pub(super) fn suspended_flag(group: soundcraft_model::GroupId) -> String {
+pub(super) fn suspended_flag(group: snipesound_model::GroupId) -> String {
     format!("{GROUPS_SUSPENDED}.{}", group.0)
 }
 
@@ -664,7 +664,7 @@ fn modify_group(e: &mut Engine, p: &Value) -> Result<Value> {
 }
 
 /// The `format` of a group attribute preset file.
-const ATTRIBUTE_PRESET_FORMAT: &str = "soundcraft-group-attributes";
+const ATTRIBUTE_PRESET_FORMAT: &str = "snipesound-group-attributes";
 /// The preset file version this build writes and reads.
 const ATTRIBUTE_PRESET_VERSION: u64 = 1;
 
@@ -704,8 +704,8 @@ fn save_attribute_preset(e: &mut Engine, p: &Value) -> Result<Value> {
         if held_name != Some(name.as_str()) || held_version != Some(ATTRIBUTE_PRESET_VERSION) {
             let what = match (held_name, held_version) {
                 (Some(n), Some(ATTRIBUTE_PRESET_VERSION)) => format!("the preset `{n}`"),
-                (Some(n), _) => format!("the preset `{n}` in a version this SoundCraft doesn't write"),
-                _ => "a file that is not a preset this SoundCraft reads".to_string(),
+                (Some(n), _) => format!("the preset `{n}` in a version this SnipeSound doesn't write"),
+                _ => "a file that is not a preset this SnipeSound reads".to_string(),
             };
             return Err(bad(CMD, format!("`{path}` already holds {what}: pass `replace: true` to write over it")));
         }
@@ -732,9 +732,9 @@ fn load_attribute_preset(_: &mut Engine, p: &Value) -> Result<Value> {
     match v.get("version").and_then(Value::as_u64) {
         Some(ATTRIBUTE_PRESET_VERSION) => {}
         Some(n) if n > ATTRIBUTE_PRESET_VERSION => {
-            return Err(crate::EngineError::Io(format!("{path}: preset version {n} is newer than this SoundCraft reads")));
+            return Err(crate::EngineError::Io(format!("{path}: preset version {n} is newer than this SnipeSound reads")));
         }
-        _ => return Err(crate::EngineError::Io(format!("{path}: the preset has no version this SoundCraft reads"))),
+        _ => return Err(crate::EngineError::Io(format!("{path}: the preset has no version this SnipeSound reads"))),
     }
     let attributes = super::mix::attributes_param(&json!({"attributes": v.get("attributes").cloned().unwrap_or(Value::Null)}), CMD)?
         .ok_or_else(|| crate::EngineError::Io(format!("{path}: the preset lists no attributes")))?;
@@ -760,7 +760,7 @@ pub(super) fn free_group_letter(s: &Session) -> Option<char> {
 /// so on, the first no group has. The source part is shortened so the suffix always fits within
 /// `MAX_NAME_CHARS`, so the name is never cut back into one that is taken.
 pub fn duplicate_group_name(s: &Session, source: &str) -> String {
-    let max = soundcraft_model::MAX_NAME_CHARS;
+    let max = snipesound_model::MAX_NAME_CHARS;
     // The command trims a name it is given, so the suggestion is trimmed too, and checked as it will be stored.
     let source = match source.trim() {
         "" => "Group",
@@ -771,7 +771,7 @@ pub fn duplicate_group_name(s: &Session, source: &str) -> String {
     for i in 1..=s.groups.len() + 1 {
         let suffix = if i == 1 { " copy".to_string() } else { format!(" copy {i}") };
         let mut base = source.to_string();
-        soundcraft_model::truncate_chars(&mut base, max.saturating_sub(suffix.chars().count()));
+        snipesound_model::truncate_chars(&mut base, max.saturating_sub(suffix.chars().count()));
         base.truncate(base.trim_end().len());
         let name = format!("{base}{suffix}");
         if !taken(&name) {
@@ -796,7 +796,7 @@ fn duplicate_group(e: &mut Engine, p: &Value) -> Result<Value> {
     let name = match str_param(p, "name") {
         Some(n) => {
             let mut n = n.trim().to_string();
-            soundcraft_model::truncate_chars(&mut n, soundcraft_model::MAX_NAME_CHARS);
+            snipesound_model::truncate_chars(&mut n, snipesound_model::MAX_NAME_CHARS);
             if n.is_empty() {
                 return Err(bad(CMD, "`name` must not be empty"));
             }
@@ -910,7 +910,7 @@ fn remember_shown(s: &mut Session) {
     if let Some(known) = known {
         s.edit.set_flag(&format!("{SHOWN_BEFORE}.last.{known}"), false);
     }
-    let new = |t: &soundcraft_model::Track| known.is_none_or(|known| t.id.0 > known);
+    let new = |t: &snipesound_model::Track| known.is_none_or(|known| t.id.0 > known);
     let last = s.tracks.iter().map(|t| t.id.0).chain(known).max().unwrap_or(0);
     s.edit.set_flag(&format!("{SHOWN_BEFORE}.last.{last}"), true);
     for t in s.tracks.iter().filter(|t| new(t) && t.hidden) {
@@ -1124,12 +1124,12 @@ fn duplicate(e: &mut Engine, p: &Value) -> Result<Value> {
 /// only tracks outside it feed, such as a converted effect return, sums nothing on its bus: unless another of `tracks`
 /// does, it isn't among them, and its copy hears these tracks too, like the copy of an Aux Input. Of the folders that
 /// hear one bus, the one that it has its name from comes first.
-pub(super) fn summing_folders(s: &Session, tracks: &[TrackId]) -> Vec<(TrackId, soundcraft_model::BusId)> {
+pub(super) fn summing_folders(s: &Session, tracks: &[TrackId]) -> Vec<(TrackId, snipesound_model::BusId)> {
     let feeds = |t: &Track, bus: &Route| t.mixer.output == *bus || t.mixer.sends.iter().flatten().any(|send| send.target == *bus);
-    let sums = |folder: TrackId, bus: soundcraft_model::BusId| {
+    let sums = |folder: TrackId, bus: snipesound_model::BusId| {
         s.tracks.iter().any(|t| feeds(t, &Route::Bus(bus)) && in_folder(s, t.id, folder)) || !bus_used_beyond_folder(s, bus, &[folder], folder)
     };
-    let names = |folder: TrackId, bus: soundcraft_model::BusId| {
+    let names = |folder: TrackId, bus: snipesound_model::BusId| {
         s.track(folder).zip(s.bus(bus)).is_some_and(|(folder, bus)| bus_named_after(&bus.name, &folder.name))
     };
     let owned: Vec<_> = tracks.iter().filter_map(|t| Some((*t, owned_folder_bus(s, *t)?))).collect();
@@ -1142,7 +1142,7 @@ pub(super) fn summing_folders(s: &Session, tracks: &[TrackId]) -> Vec<(TrackId, 
 /// Gives the copy of each of `folders` a bus of its own, and puts the copies of its members into it: on the original's
 /// bus it would play the members a second time. The copies of folders that hear one bus still do. `copies` holds each
 /// duplicated track with its copy.
-fn separate_copied_folders(s: &mut Session, folders: &[(TrackId, soundcraft_model::BusId)], copies: &[(TrackId, TrackId)]) {
+fn separate_copied_folders(s: &mut Session, folders: &[(TrackId, snipesound_model::BusId)], copies: &[(TrackId, TrackId)]) {
     let copy_of = |track: TrackId| copies.iter().find(|(original, _)| *original == track).map(|(_, copy)| *copy);
     for (_, copy) in copies {
         if let Some(track) = s.track_mut(*copy)
@@ -1151,7 +1151,7 @@ fn separate_copied_folders(s: &mut Session, folders: &[(TrackId, soundcraft_mode
             track.folder = Some(folder);
         }
     }
-    let mut busses: std::collections::BTreeMap<u64, soundcraft_model::BusId> = Default::default();
+    let mut busses: std::collections::BTreeMap<u64, snipesound_model::BusId> = Default::default();
     for (folder, bus) in folders {
         let Some(copy) = copy_of(*folder) else { continue };
         let Some(name) = s.track(copy).map(|track| track.name.clone()) else { continue };
@@ -1314,8 +1314,8 @@ fn keep_strip_of_channel(new: &mut Track, src: &Track, ch: usize) {
     let pan = if stereo { src.mixer.pan.get(ch).copied().unwrap_or(side) } else { side };
     // The mixer puts the two sides of a stereo track one step left and right of its surround position and gives each half
     // of the LFE send, so a mono track for each side can stand in the same place.
-    let place = |position: Option<soundcraft_model::SurroundPan>| {
-        position.filter(|_| stereo).map(|p| soundcraft_model::SurroundPan {
+    let place = |position: Option<snipesound_model::SurroundPan>| {
+        position.filter(|_| stereo).map(|p| snipesound_model::SurroundPan {
             x: (p.x + side).clamp(-1.0, 1.0),
             lfe_db: p.lfe_db.min(12.0) - 6.0206,
             ..p
@@ -1693,14 +1693,14 @@ fn change_width(e: &mut Engine, p: &Value) -> Result<Value> {
 
 /// Gives the track width `f`. Between mono and stereo the pan and its automation keep their place; the other widths take
 /// their default pan.
-pub(super) fn set_width(tr: &mut soundcraft_model::Track, f: ChannelFormat) {
+pub(super) fn set_width(tr: &mut snipesound_model::Track, f: ChannelFormat) {
     if tr.format == f {
         return;
     }
     let pan = match (tr.format, f) {
         (ChannelFormat::Mono, ChannelFormat::Stereo) => super::width_pan::to_stereo(tr),
         (ChannelFormat::Stereo, ChannelFormat::Mono) => super::width_pan::to_mono(tr),
-        _ => soundcraft_model::Mixer::new(f).pan,
+        _ => snipesound_model::Mixer::new(f).pan,
     };
     tr.format = f;
     tr.mixer.pan = pan;
@@ -1785,7 +1785,7 @@ fn delete(e: &mut Engine, p: &Value) -> Result<Value> {
 
 /// Whether `bus`, which `folder` hears, is renamed with it. If another folder hears it too, as with the copy of an effect
 /// return, that takes a name that it has from this one.
-fn bus_name_follows(s: &Session, bus: soundcraft_model::BusId, folder: TrackId) -> bool {
+fn bus_name_follows(s: &Session, bus: snipesound_model::BusId, folder: TrackId) -> bool {
     let (Some(bus), Some(track)) = (s.bus(bus), s.track(folder)) else { return false };
     let shared = s.tracks.iter().any(|t| t.id != folder && t.kind == TrackKind::Folder && t.mixer.input == Route::Bus(bus.id));
     !shared || bus_named_after(&bus.name, &track.name)
@@ -1847,7 +1847,7 @@ fn color(e: &mut Engine, p: &Value) -> Result<Value> {
         (None, Some(v)) => v
             .as_u64()
             .and_then(|i| usize::try_from(i).ok())
-            .and_then(soundcraft_model::palette_index_color)
+            .and_then(snipesound_model::palette_index_color)
             .ok_or_else(|| bad("track.color", "`swatch` must be a Color Palette index 0..68"))?,
         (Some(Value::Array(a)), None) if a.len() == 3 => {
             let v: Vec<u8> = a.iter().map(|x| x.as_u64().unwrap_or(0).min(255) as u8).collect();
@@ -1872,7 +1872,7 @@ fn default_track_color(s: &Session, track: TrackId) -> [u8; 3] {
         return [140, 140, 140];
     }
     let before = s.tracks.iter().take_while(|t| t.id != track).filter(|t| t.kind != TrackKind::Master).count();
-    soundcraft_model::TRACK_COLORS.get(before % soundcraft_model::TRACK_COLORS.len()).copied().unwrap_or([128, 128, 128])
+    snipesound_model::TRACK_COLORS.get(before % snipesound_model::TRACK_COLORS.len()).copied().unwrap_or([128, 128, 128])
 }
 
 fn height(e: &mut Engine, p: &Value) -> Result<Value> {
@@ -1937,7 +1937,7 @@ fn view(e: &mut Engine, p: &Value) -> Result<Value> {
         .map(|t| {
             let tr = e.session().track(*t).ok_or_else(|| bad("track.view", "no track"))?;
             let stored = super::mix::stored_view(tr, &v, "track.view")?;
-            if let Some(param) = soundcraft_model::parse_auto_param(&stored) {
+            if let Some(param) = snipesound_model::parse_auto_param(&stored) {
                 validate_automation_target(e, "track.view", &[*t], &param)?;
             }
             Ok((*t, stored))
@@ -2454,7 +2454,7 @@ mod tests {
     /// as it was. A range with no clip changes nothing and makes no undo step.
     #[test]
     fn promote_clears_the_gaps_between_copied_clips_but_not_the_empty_edges() {
-        use soundcraft_model::{ChannelFormat, Clip, Session, SourceId, TrackKind};
+        use snipesound_model::{ChannelFormat, Clip, Session, SourceId, TrackKind};
         let at = |secs: f64| (secs * 48_000.0) as i64;
         let mut s = Session::default();
         let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, Some("A1"));
@@ -2479,7 +2479,7 @@ mod tests {
                         c.start,
                         c.end(),
                         match c.content {
-                            soundcraft_model::ClipContent::Audio { source, .. } => Some(source.0),
+                            snipesound_model::ClipContent::Audio { source, .. } => Some(source.0),
                             _ => None,
                         },
                     )
@@ -2559,7 +2559,7 @@ mod tests {
 
     #[test]
     fn duplicated_group_names_stay_unique_after_cutting_to_length() {
-        let max = soundcraft_model::MAX_NAME_CHARS;
+        let max = snipesound_model::MAX_NAME_CHARS;
         for ch in ['A', 'é', '鼓'] {
             let mut e = crate::demo::demo_engine();
             let long: String = std::iter::repeat_n(ch, max).collect();
@@ -3172,7 +3172,7 @@ mod route_tests {
     }
 
     fn input(e: &Engine, id: u64) -> Route {
-        e.session().track(soundcraft_model::TrackId(id)).unwrap().mixer.input.clone()
+        e.session().track(snipesound_model::TrackId(id)).unwrap().mixer.input.clone()
     }
 
     #[test]

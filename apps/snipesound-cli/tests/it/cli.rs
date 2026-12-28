@@ -427,7 +427,7 @@ fn mcp_roots_that_hold_the_settings_folder_keep_plugin_marks() {
     ];
     let (success, stderr, replies) = mcp_session_with(
         None,
-        &[("SOUNDCRAFT_CONFIG_DIR", s), ("SOUNDCRAFT_NO_PREFS", "0")],
+        &[("SNIPESOUND_CONFIG_DIR", s), ("SNIPESOUND_NO_PREFS", "0")],
         &["--automation-read-root", s, "--automation-write-root", s],
         &calls,
     );
@@ -476,6 +476,6 @@ fn the_work_of_a_killed_mcp_server_is_recovered_by_the_next_one() {
     let (success, _, replies) = mcp_session(&args, &calls);
     assert!(success && replies.iter().all(|r| r["result"]["isError"] == false), "{replies:?}");
     assert!(std::fs::read_to_string(work.join("saved.scraft")).unwrap().contains("Vocal"));
-    assert!(!work.join("SoundCraft Autosave").exists(), "saved work leaves no folder behind");
+    assert!(!work.join("SnipeSound Autosave").exists(), "saved work leaves no folder behind");
     let _ = std::fs::remove_dir_all(&base);
 }

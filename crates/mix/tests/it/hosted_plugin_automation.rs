@@ -4,9 +4,9 @@
 mod common;
 
 use craft_audio::AudioBuffer;
-use soundcraft_mix::render_range;
-use soundcraft_model::{ChannelFormat, Clip, Insert, Route, Session, SourceAudio, SourceId, TrackId, TrackKind, parse_auto_param};
-use soundcraft_time::Range;
+use snipesound_mix::render_range;
+use snipesound_model::{ChannelFormat, Clip, Insert, Route, Session, SourceAudio, SourceId, TrackId, TrackKind, parse_auto_param};
+use snipesound_time::Range;
 use std::sync::Arc;
 
 const LEN: usize = 4096;
@@ -14,7 +14,7 @@ const HALF: usize = LEN / 2;
 const DC: f32 = 0.25;
 
 fn gain_id() -> String {
-    let found = soundcraft_vst3_host::scan_paths(&[common::fixture_dir().to_path_buf()]);
+    let found = snipesound_vst3_host::scan_paths(&[common::fixture_dir().to_path_buf()]);
     found.into_iter().find(|d| d.name == "Fixture Gain").expect("fixture").id
 }
 

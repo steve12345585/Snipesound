@@ -48,7 +48,7 @@ fn command_m_inverts_selected_clips_once_per_press() {
 
     let pc_ctrl = Modifiers { ctrl: true, command: true, ..Modifiers::NONE };
     for (os, cmd) in [(OperatingSystem::Mac, MAC_CMD), (OperatingSystem::Windows, pc_ctrl), (OperatingSystem::Nix, pc_ctrl)] {
-        let mut engine = soundcraft_engine::demo::demo_engine();
+        let mut engine = snipesound_engine::demo::demo_engine();
         let ids: Vec<_> = engine.session().tracks.iter().flat_map(|t| t.clips()).take(3).map(|c| c.id).collect();
         assert_eq!(ids.len(), 3);
         for (id, muted) in ids.iter().zip([false, true, false]) {

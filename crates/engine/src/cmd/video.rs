@@ -205,7 +205,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("sc-matroska-video-import-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("picture.mkv");
-        std::fs::write(&path, soundcraft_video::synth::h264_mkv(20_000_000, Some(20_000_000)).unwrap()).unwrap();
+        std::fs::write(&path, snipesound_video::synth::h264_mkv(20_000_000, Some(20_000_000)).unwrap()).unwrap();
 
         let mut engine = Engine::default();
         let at = 4800;
@@ -224,10 +224,10 @@ mod tests {
         let videos = &reopened.session().videos;
         assert_eq!(videos, &engine.session().videos);
         let source = std::sync::Arc::new(std::fs::File::open(&videos[0].path).unwrap());
-        let mut movie = soundcraft_video::Movie::open_source(source).unwrap();
+        let mut movie = snipesound_video::Movie::open_source(source).unwrap();
         assert_eq!(movie.frame_at(0.081).unwrap().index, 2);
 
-        let staggered = soundcraft_video::synth::h264_mkv(0, Some(20_000_000)).unwrap();
+        let staggered = snipesound_video::synth::h264_mkv(0, Some(20_000_000)).unwrap();
         let mut audio_only = Engine::default();
         std::fs::write(&path, staggered).unwrap();
         let result = audio_only.execute("file.import_video", &json!({"path": path.to_string_lossy(), "at": at})).unwrap();
@@ -296,7 +296,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let movie = dir.join("offered.mp4");
-        std::fs::write(&movie, soundcraft_video::synth::h264_mp4(30, 10).unwrap()).unwrap();
+        std::fs::write(&movie, snipesound_video::synth::h264_mp4(30, 10).unwrap()).unwrap();
         let path = movie.to_string_lossy().into_owned();
         let mut e = Engine::default();
         let rate = e.session().sample_rate.hz();
@@ -324,7 +324,7 @@ mod tests {
         // file beside the old one's sound.
         // The command does not read the new file in its place either: that is the import queue's to do, off the
         // UI thread. What is on disk now is a movie that would import.
-        std::fs::write(&movie, soundcraft_video::synth::h264_mp4(60, 10).unwrap()).unwrap();
+        std::fs::write(&movie, snipesound_video::synth::h264_mp4(60, 10).unwrap()).unwrap();
         let videos = e.session().videos.len();
         e.offer_movie(prepared);
         assert!(!e.offered_movie_was_refused());
@@ -347,7 +347,7 @@ mod tests {
     /// that only the sound is left.
     fn movie_and_talk(dir: &std::path::Path) -> (String, String) {
         let sound: Vec<[i16; 2]> = (0..48_000).map(|i| [(i % 1_000) as i16; 2]).collect();
-        let movie = soundcraft_video::synth::h264_mp4_with_sound(3, 3, &sound).unwrap();
+        let movie = snipesound_video::synth::h264_mp4_with_sound(3, 3, &sound).unwrap();
         let mut talk = movie.clone();
         let picture = talk.windows(4).position(|w| w == b"vide").unwrap();
         talk[picture..picture + 4].copy_from_slice(b"meta");
@@ -403,7 +403,7 @@ mod tests {
             |path: &str| crate::io::prepare_movie(path, 48_000, None).unwrap().without_a_folder("the disk is full").audio.unwrap_err().to_string();
         assert!(why(&movie).contains("the disk is full"));
         let silent = dir.path().join("silent.mp4");
-        std::fs::write(&silent, soundcraft_video::synth::h264_mp4(3, 3).unwrap()).unwrap();
+        std::fs::write(&silent, snipesound_video::synth::h264_mp4(3, 3).unwrap()).unwrap();
         assert!(!why(&silent.to_string_lossy()).contains("the disk is full"), "it has no soundtrack to convert");
     }
 
@@ -417,7 +417,7 @@ mod tests {
             io.lines().find_map(|line| line.strip_prefix("rchar: ")).unwrap().parse().unwrap()
         };
         // The same silent movie, followed by data that belongs to neither picture nor sound.
-        let mut bytes = soundcraft_video::synth::h264_mp4(3, 3).unwrap();
+        let mut bytes = snipesound_video::synth::h264_mp4(3, 3).unwrap();
         bytes.extend((EXTRA + 8).to_be_bytes());
         bytes.extend(b"free");
         bytes.resize(bytes.len() + EXTRA as usize, 0);
@@ -466,7 +466,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let movie = |name: &str, frames: usize| {
             let path = dir.join(name);
-            std::fs::write(&path, soundcraft_video::synth::h264_mp4(frames, 10).unwrap()).unwrap();
+            std::fs::write(&path, snipesound_video::synth::h264_mp4(frames, 10).unwrap()).unwrap();
             path.to_string_lossy().into_owned()
         };
         let (read, named_now) = (movie("read.mp4", 30), movie("named-now.mp4", 60));
@@ -489,7 +489,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("sc-video-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join(movie), soundcraft_video::synth::h264_mp4(30, 10).unwrap()).unwrap();
+        std::fs::write(dir.join(movie), snipesound_video::synth::h264_mp4(30, 10).unwrap()).unwrap();
         let mut e = Engine::default();
         e.execute("file.import_video", &json!({"path": dir.join(movie).to_string_lossy()})).unwrap();
         e.execute("track.new", &json!({"name": "Vox"})).unwrap();
@@ -517,8 +517,8 @@ mod tests {
         let (donor, mut e) = song_with_a_movie("import-same", "there.mp4");
         let s = e.session_mut();
         let beep = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.5; 480]] };
-        let sound = crate::io::add_source(s, "beep.wav", beep, None, soundcraft_model::FileFormat::Wav);
-        let clip = soundcraft_model::Clip::audio(s.new_clip_id(), "beep", sound, 0, 0, 480);
+        let sound = crate::io::add_source(s, "beep.wav", beep, None, snipesound_model::FileFormat::Wav);
+        let clip = snipesound_model::Clip::audio(s.new_clip_id(), "beep", sound, 0, 0, 480);
         s.tracks[1].playlist_mut().unwrap().clips.push(clip);
         s.videos[0].id = sound;
         if let ClipContent::Video { source, .. } = &mut s.tracks[0].playlist_mut().unwrap().clips[0].content {

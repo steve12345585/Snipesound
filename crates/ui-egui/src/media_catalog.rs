@@ -5,8 +5,8 @@ use crate::SoundApp;
 use crate::localization::text;
 use crate::theme::Tokens;
 use serde_json::json;
-use soundcraft_engine::file_access;
-use soundcraft_engine::managed::{MediaFile, Refresh, Refreshed, Settings};
+use snipesound_engine::file_access;
+use snipesound_engine::managed::{MediaFile, Refresh, Refreshed, Settings};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -74,7 +74,7 @@ impl MediaCatalog {
 
     /// *Import Session Data* added the files behind the first `before` to `s`. One of them that was only cut off is no
     /// reason to search, and none to stop a search that runs.
-    pub(crate) fn search_after_import(&mut self, s: &soundcraft_model::Session, before: usize) {
+    pub(crate) fn search_after_import(&mut self, s: &snipesound_model::Session, before: usize) {
         if s.sources.iter().skip(before).any(offline_recording) {
             self.search_after_load();
         }
@@ -158,7 +158,7 @@ pub(crate) fn step(app: &mut SoundApp, ctx: &egui::Context) {
     app.media.announcement.clone_from(&app.ui.status);
 }
 
-fn offline_recording(src: &soundcraft_model::Source) -> bool {
+fn offline_recording(src: &snipesound_model::Source) -> bool {
     src.media_identity.is_some() && matches!(src.reference.location, Some(Err(_)))
 }
 
@@ -368,7 +368,7 @@ fn source_row(app: &SoundApp, ui: &mut egui::Ui, index: usize) {
             named(shown, &format!("{label}. {why}"));
         }
         Some(Ok(path))
-            if app.engine.session().pool.get(src.id).and_then(|audio| soundcraft_mix::streamed(audio)).is_some_and(|s| s.playback_error()) =>
+            if app.engine.session().pool.get(src.id).and_then(|audio| snipesound_mix::streamed(audio)).is_some_and(|s| s.playback_error()) =>
         {
             let label = crate::localized_format!("{name}: playback read failed", name = src.name);
             ui.add(egui::Label::new(label).truncate()).on_hover_text(path.display().to_string());

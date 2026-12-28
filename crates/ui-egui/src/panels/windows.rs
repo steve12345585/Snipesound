@@ -242,7 +242,7 @@ fn load_pct(load: f32) -> String {
 
 /// The plugins a session runs: every insert, plus each instrument track's hosted or built-in
 /// instrument, which runs as a plugin too.
-fn active_plugin_instances(session: &soundcraft_model::Session) -> usize {
+fn active_plugin_instances(session: &snipesound_model::Session) -> usize {
     session.tracks.iter().map(|t| t.mixer.inserts.iter().flatten().count() + usize::from(t.instrument.is_some())).sum()
 }
 
@@ -404,11 +404,11 @@ fn midi_keyboard(app: &mut SoundApp, ctx: &egui::Context) {
 
 /// Step input from the MIDI keyboard: add note `pitch` to clip `cid` at the insertion point and move
 /// the insertion past it, as an edit of the insertion (during a record pass recording goes on).
-pub(crate) fn step_input(app: &mut SoundApp, cid: soundcraft_model::ClipId, pitch: u8) {
+pub(crate) fn step_input(app: &mut SoundApp, cid: snipesound_model::ClipId, pitch: u8) {
     let s = app.engine.session();
     let (clip_start, at) = (s.find_clip(cid).map_or(0, |(_, c)| c.start), s.edit.selection.start);
     let rel = s.tempo.samples_to_ticks(at, s.sample_rate) - s.tempo.samples_to_ticks(clip_start, s.sample_rate);
-    let len = soundcraft_time::TICKS_PER_QUARTER / 2;
+    let len = snipesound_time::TICKS_PER_QUARTER / 2;
     let _ = app.run("midi.note_add", json!({"clip": cid.0, "pitch": pitch, "start_ticks": rel.max(0), "length_ticks": len}));
     let s = app.engine.session();
     let next = s.tempo.tick_to_samples(s.tempo.samples_to_ticks(at, s.sample_rate) + len, s.sample_rate);
@@ -717,7 +717,7 @@ fn chosen_system<'a>(systems: &'a [AudioSystem], cfg: &AudioConfig) -> Option<&'
 
 /// The device a config means (by name, else the system default).
 fn chosen_device<'a>(devices: &'a [DeviceInfo], name: Option<&str>) -> Option<&'a DeviceInfo> {
-    name.and_then(|n| soundcraft_playback::devices::saved_device(devices, n)).or_else(|| devices.iter().find(|d| d.is_default))
+    name.and_then(|n| snipesound_playback::devices::saved_device(devices, n)).or_else(|| devices.iter().find(|d| d.is_default))
 }
 
 /// Device picker with a Default entry and channel counts, labelled for accessibility.
@@ -755,7 +755,7 @@ fn disk_cache_row(app: &mut SoundApp, ui: &mut egui::Ui) {
     let size = |mb: u64| {
         if mb.is_multiple_of(1024) { crate::localized_format!("{n} GB", n = mb / 1024) } else { crate::localized_format!("{n} MB", n = mb) }
     };
-    let now = soundcraft_mix::stream_cache_limit() / MB;
+    let now = snipesound_mix::stream_cache_limit() / MB;
     let mut limit = now;
     let name = crate::localization::text("Memory for files played from disk");
     ui.horizontal(|ui| {
@@ -766,14 +766,14 @@ fn disk_cache_row(app: &mut SoundApp, ui: &mut egui::Ui) {
             }
         });
         combo.response.accessible_name(name);
-        let used = soundcraft_mix::stream_cache_used().div_ceil(MB);
+        let used = snipesound_mix::stream_cache_used().div_ceil(MB);
         ui.label(crate::localized_format!("{n} MB in use", n = used));
     });
     if limit != now {
         match app.run("setup.disk_cache", json!({"limit_mb": limit})) {
             Ok(r) => {
                 if r["saved"] != true {
-                    app.ui.status = crate::localization::text("The memory limit applies until SoundCraft closes. It could not be saved.").to_string();
+                    app.ui.status = crate::localization::text("The memory limit applies until SnipeSound closes. It could not be saved.").to_string();
                 }
             }
             Err(e) => app.ui.status = e,
@@ -912,7 +912,7 @@ pub fn playback_engine(app: &mut SoundApp, ctx: &egui::Context) {
     };
     let mut refresh = false;
     let mut apply = false;
-    let waiting = app.player().is_some_and(soundcraft_playback::Player::output_pending);
+    let waiting = app.player().is_some_and(snipesound_playback::Player::output_pending);
     let systems = audio_systems(ctx, false, waiting);
     win(ctx, &mut open, "Playback Engine", vec2(460.0, 360.0), |ui| {
         let t = Tokens::current();
@@ -1079,7 +1079,7 @@ pub fn playback_engine(app: &mut SoundApp, ctx: &egui::Context) {
     app.ui.show_playback_engine = open;
 }
 
-/// `ui.audio_load`: `{reset?: bool}` → the audio callback's load (`soundcraft_playback::AudioLoad`):
+/// `ui.audio_load`: `{reset?: bool}` → the audio callback's load (`snipesound_playback::AudioLoad`):
 /// render time over buffer duration, averaged (`average`) and at its heaviest (`peak`) over the
 /// last half second, the heaviest (`worst`) and the callbacks that ran past their buffer (`late`,
 /// dropouts) and the dropouts the output device reported (`xruns`) since the stream opened.
@@ -1089,7 +1089,7 @@ pub fn playback_engine(app: &mut SoundApp, ctx: &egui::Context) {
 /// Without an audio device `measured` is false.
 pub fn audio_load_command(app: &mut SoundApp, p: &serde_json::Value) -> Result<serde_json::Value, String> {
     let Some(player) = &app.player else {
-        return serde_json::to_value(soundcraft_playback::AudioLoad::default()).map_err(|e| e.to_string());
+        return serde_json::to_value(snipesound_playback::AudioLoad::default()).map_err(|e| e.to_string());
     };
     let reset = p.get("reset").and_then(serde_json::Value::as_bool) == Some(true);
     let load = if reset { player.take_audio_load() } else { player.audio_load() };
@@ -1164,13 +1164,13 @@ pub fn audio_device_command(app: &mut SoundApp, p: &serde_json::Value) -> Result
 
 /// The latency the backend reports for the open output and input, each as (frames at that
 /// device's rate, milliseconds): the typical full-period report of the last half to one second
-/// (see `soundcraft_playback::latency`), since WASAPI's input report varies from one callback to
+/// (see `snipesound_playback::latency`), since WASAPI's input report varies from one callback to
 /// the next. The one source for the latency row, `ui.audio_device` and `setup.playback_engine`.
 /// `None` where nothing is open, nothing was reported yet, the report was zero (the backend did
 /// not know) or the stream was lost (and for WASAPI's output, see `latency::report_of`).
 fn reported_latency(app: &SoundApp) -> (Option<(u64, f64)>, Option<(u64, f64)>) {
     let measure = |latency: Option<std::time::Duration>, rate: u32| {
-        soundcraft_playback::latency::shown(latency).map(|l| (soundcraft_playback::latency::frames(l, rate), l.as_secs_f64() * 1000.0))
+        snipesound_playback::latency::shown(latency).map(|l| (snipesound_playback::latency::frames(l, rate), l.as_secs_f64() * 1000.0))
     };
     let output = app.player.as_ref().filter(|p| !p.silent).and_then(|p| measure(p.recent_output_latency(), p.device_rate));
     let input = app.recorder.as_ref().and_then(|r| measure(r.recent_input_latency(), r.sample_rate));
@@ -1280,7 +1280,7 @@ pub fn setup_audio_command(app: &mut SoundApp, id: &str, p: &serde_json::Value) 
     };
     Ok(json!({
         "applied": applied,
-        "pending": app.player.as_ref().is_some_and(soundcraft_playback::Player::output_pending),
+        "pending": app.player.as_ref().is_some_and(snipesound_playback::Player::output_pending),
         "device": device,
         // Which one is open when two have that name, or when the default replaced the chosen one.
         "device_id": app.player.as_ref().map(|player| &player.device_id),
@@ -1422,9 +1422,9 @@ fn lfe_corner_label(hz: f32) -> String {
 
 /// The session's LFE low-pass (`mix.lfe_lowpass`): what surround panners send to the LFE passes
 /// it first. Shown when the main output has an LFE channel, or while the setting is on.
-fn lfe_lowpass_row(app: &mut SoundApp, ui: &mut egui::Ui, main: soundcraft_model::ChannelFormat) {
-    let now = soundcraft_mix::lfe_lowpass_hz(app.engine.session());
-    if now == 0.0 && !main.speakers().contains(&soundcraft_model::Speaker::Lfe) {
+fn lfe_lowpass_row(app: &mut SoundApp, ui: &mut egui::Ui, main: snipesound_model::ChannelFormat) {
+    let now = snipesound_mix::lfe_lowpass_hz(app.engine.session());
+    if now == 0.0 && !main.speakers().contains(&snipesound_model::Speaker::Lfe) {
         return;
     }
     let name = |hz: f32| if hz == 0.0 { crate::localization::text("Off").to_string() } else { lfe_corner_label(hz) };
@@ -1572,7 +1572,7 @@ mod active_plugin_tests {
 
     #[test]
     fn an_instrument_counts_as_an_active_plugin_instance() {
-        let mut e = soundcraft_engine::Engine::default();
+        let mut e = snipesound_engine::Engine::default();
         e.execute("track.new", &json!({})).unwrap();
         let audio = e.session().tracks[0].id;
         assert_eq!(super::active_plugin_instances(e.session()), 0);
@@ -1618,7 +1618,7 @@ mod io_setup_tests {
     #[test]
     fn widening_bus_rows_gives_the_name_editors_the_spare_space() {
         let names = ["A", "Long Destination - Parallel Guitar Room Return"];
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         for name in names {
             assert!(app.run("setup.io", json!({"action": "create_bus", "name": name})).is_ok());
         }
@@ -1802,7 +1802,7 @@ mod workspace_tests {
 
     /// The Workspace window on `dir`, once the folder has been read.
     fn window_showing(dir: &std::path::Path) -> Harness<'static, SoundApp> {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         app.ui.show_workspace = true;
         app.ui.workspace_dir = dir.to_str().unwrap().to_owned();
         // The bundled fonts, all a test has, lack the ⬆ of the button.
@@ -1825,7 +1825,7 @@ mod latency_tests {
     fn the_latency_row_says_the_input_is_not_open_before_one_is_opened() {
         // No recorder yet: the input opens on the first record or monitor, so there is no input
         // stream that could have reported anything.
-        let app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let app = SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         assert_eq!(latency_line(&app), "output not reported · input not open");
     }
 

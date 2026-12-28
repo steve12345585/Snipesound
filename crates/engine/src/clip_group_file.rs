@@ -43,7 +43,7 @@ struct Beside {
     effects_bypassed: bool,
     /// The performance that Restore Performance goes back to.
     #[serde(default)]
-    performance: Option<soundcraft_midi::Sequence>,
+    performance: Option<snipesound_midi::Sequence>,
     /// The beats that a MIDI clip covers. Its notes count ticks, so at another tempo it needs another length to hold them.
     #[serde(default)]
     ticks: Option<Beats>,
@@ -103,7 +103,7 @@ impl Beside {
         let known = effect_settings();
         let usable = self.effects.into_iter().filter(|(setting, value)| value.is_finite() && known.contains(setting));
         let capped = |setting: &str, value: f64| match setting {
-            "gain" => value.clamp(f64::from(soundcraft_dsp::MIN_DB), f64::from(soundcraft_mix::CLIP_FX_MAX_GAIN_DB)),
+            "gain" => value.clamp(f64::from(snipesound_dsp::MIN_DB), f64::from(snipesound_mix::CLIP_FX_MAX_GAIN_DB)),
             _ => value,
         };
         s.edit.values.extend(usable.map(|(setting, value)| (format!("clip_fx.{}.{setting}", clip.0), capped(&setting, value))));
@@ -124,7 +124,7 @@ impl Beside {
 /// The settings of Clip Effects that the mixer reads: the gain, and the parameters of the EQ and the compressor.
 fn effect_settings() -> BTreeSet<String> {
     let params = |module: &str, prefix: &'static str| {
-        soundcraft_dsp::plugin_info(module)
+        snipesound_dsp::plugin_info(module)
             .into_iter()
             .flat_map(|info| info.params.iter())
             .map(move |p| format!("{prefix}{}", p.id))
@@ -155,7 +155,7 @@ fn on_its_beats(c: &mut Clip, beats: Beats, at: Samples, fit: Fit, delay: i64, s
     let place = |tick: f64| {
         let whole = tick.floor();
         let [before, after] = [0, 1].map(|n| s.tempo.tick_to_samples((whole as i64).saturating_add(n), s.sample_rate));
-        soundcraft_time::to_samples(before as f64 + (tick - whole) * after.saturating_sub(before) as f64)
+        snipesound_time::to_samples(before as f64 + (tick - whole) * after.saturating_sub(before) as f64)
     };
     let (start, on_beat, limit) = match fit {
         Fit::Beats { touches } => {
@@ -175,12 +175,12 @@ fn on_its_beats(c: &mut Clip, beats: Beats, at: Samples, fit: Fit, delay: i64, s
     let [before, after] = [0, 1].map(|n| plays_at(whole as i64 + n));
     // Rounded up, so a tick just before the end is still inside the clip.
     let part = ((beats.heard - whole) * after.saturating_sub(before) as f64).ceil();
-    let exact = before.saturating_add(soundcraft_time::to_samples(part));
+    let exact = before.saturating_add(snipesound_time::to_samples(part));
     // On its beat, the end still touches the next clip, and the copies of a loop stay alike. That can be a part of a tick
     // off from `exact`, which only matters to an event in between.
     let ClipContent::Midi { sequence } = &c.content else { return false };
     let mut events = sequence.notes.iter().map(|n| n.start).chain(sequence.ctrls.iter().map(|e| e.tick)).chain(sequence.sysex.iter().map(|e| e.tick));
-    let uncut = if events.any(|tick| (exact.min(on_beat)..exact.max(on_beat)).contains(&plays_at(soundcraft_mix::delayed_tick(tick, delay)))) {
+    let uncut = if events.any(|tick| (exact.min(on_beat)..exact.max(on_beat)).contains(&plays_at(snipesound_mix::delayed_tick(tick, delay)))) {
         exact
     } else {
         on_beat
@@ -189,7 +189,7 @@ fn on_its_beats(c: &mut Clip, beats: Beats, at: Samples, fit: Fit, delay: i64, s
     let was = c.length.max(1);
     (c.start, c.length) = (start, end.saturating_sub(start).max(1));
     let scale = c.length as f64 / was as f64;
-    let scaled = |x: Samples| soundcraft_time::to_samples(x as f64 * scale);
+    let scaled = |x: Samples| snipesound_time::to_samples(x as f64 * scale);
     for x in [&mut c.fade_in.len, &mut c.fade_out.len, &mut c.sync_point] {
         *x = scaled(*x);
     }
@@ -200,7 +200,7 @@ fn on_its_beats(c: &mut Clip, beats: Beats, at: Samples, fit: Fit, delay: i64, s
     }
     let ClipContent::Midi { sequence } = &c.content else { return false };
     // Even on its beats, a clip can give up a part of a tick to the one it touches.
-    sequence.notes.iter().any(|n| (end..uncut).contains(&plays_at(soundcraft_mix::delayed_tick(n.start, delay))))
+    sequence.notes.iter().any(|n| (end..uncut).contains(&plays_at(snipesound_mix::delayed_tick(n.start, delay))))
 }
 
 /// Write the clips `ids` (grouped by track) to `path`. Returns the number of clips written.
@@ -394,7 +394,7 @@ pub fn import(e: &mut Engine, path: &str, tracks: &[TrackId], named: bool, at: S
             }
         };
         let target_kind = s.track(target).map(|t| t.kind);
-        let delay = soundcraft_mix::rtp_delay(s, target);
+        let delay = snipesound_mix::rtp_delay(s, target);
         let on_bars = !with_audio && s.track(target).is_some_and(|t| t.ticks_timebase);
         let mut arrived = Vec::new();
         let mut prepared = Vec::new();
@@ -526,7 +526,7 @@ mod tests {
 
     /// The names of the tracks that the clips of an import are on.
     fn tracks_of(e: &crate::Engine, imported: &serde_json::Value) -> Vec<String> {
-        let clips = imported["clips"].as_array().unwrap().iter().map(|c| soundcraft_model::ClipId(c.as_u64().unwrap()));
+        let clips = imported["clips"].as_array().unwrap().iter().map(|c| snipesound_model::ClipId(c.as_u64().unwrap()));
         clips.map(|c| e.session().track(e.session().find_clip(c).unwrap().0).unwrap().name.clone()).collect()
     }
 
@@ -590,9 +590,9 @@ mod tests {
     fn a_lane_of_video_clips_takes_no_track() {
         let mut e = crate::demo::demo_engine();
         let s = e.session_mut();
-        let movie = s.add_track(soundcraft_model::TrackKind::Video, soundcraft_model::ChannelFormat::Stereo, Some("Movie"));
+        let movie = s.add_track(snipesound_model::TrackKind::Video, snipesound_model::ChannelFormat::Stereo, Some("Movie"));
         let clip = s.new_clip_id();
-        crate::edit::place_clip(s, movie, soundcraft_model::Clip::video(clip, "movie", soundcraft_model::SourceId(1), 0, 0, 100));
+        crate::edit::place_clip(s, movie, snipesound_model::Clip::video(clip, "movie", snipesound_model::SourceId(1), 0, 0, 100));
         // Above the audio tracks, so that its lane is the first.
         let at = s.tracks.iter().position(|t| t.id == movie).unwrap();
         s.tracks[..=at].rotate_right(1);
@@ -614,9 +614,9 @@ mod tests {
     fn a_group_with_nothing_to_place_changes_nothing() {
         let mut e = crate::demo::demo_engine();
         let s = e.session_mut();
-        let movie = s.add_track(soundcraft_model::TrackKind::Video, soundcraft_model::ChannelFormat::Stereo, Some("Movie"));
+        let movie = s.add_track(snipesound_model::TrackKind::Video, snipesound_model::ChannelFormat::Stereo, Some("Movie"));
         let clip = s.new_clip_id();
-        crate::edit::place_clip(s, movie, soundcraft_model::Clip::video(clip, "movie", soundcraft_model::SourceId(1), 0, 0, 100));
+        crate::edit::place_clip(s, movie, snipesound_model::Clip::video(clip, "movie", snipesound_model::SourceId(1), 0, 0, 100));
         let (dir, path) = group_of(&mut e, "nothing", &["Movie"]);
         // The file lists audio that no clip plays, as a file edited by hand may.
         let audio = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; 480]] };
@@ -651,19 +651,19 @@ mod tests {
     fn a_new_track_is_as_wide_as_the_widest_clip_of_its_lane() {
         let mut e = crate::Engine::default();
         let s = e.session_mut();
-        let t = s.add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Surround51, Some("Wide"));
+        let t = s.add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Surround51, Some("Wide"));
         let clips = [(0, 1), (100, 6), (200, 2)].map(|(start, channels)| {
             let audio = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.5; 100]; channels] };
-            let source = crate::io::add_source(s, "a", audio, None, soundcraft_model::FileFormat::Wav);
+            let source = crate::io::add_source(s, "a", audio, None, snipesound_model::FileFormat::Wav);
             let clip = s.new_clip_id();
-            crate::edit::place_clip(s, t, soundcraft_model::Clip::audio(clip, "a", source, 0, start, 100));
+            crate::edit::place_clip(s, t, snipesound_model::Clip::audio(clip, "a", source, 0, start, 100));
             clip.0
         });
         let (dir, path) = group(&mut e, "wide", &clips);
         e.execute("edit.select", &json!({"tracks": []})).unwrap();
         let r = e.execute("file.import_clip_groups", &json!({"path": path, "at": 0})).unwrap();
         assert_eq!(tracks_of(&e, &r), ["Clip Group"; 3]);
-        assert_eq!(e.session().track_by_name("Clip Group").unwrap().format, soundcraft_model::ChannelFormat::Surround51);
+        assert_eq!(e.session().track_by_name("Clip Group").unwrap().format, snipesound_model::ChannelFormat::Surround51);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -842,7 +842,7 @@ mod tests {
         let content = json!({"Audio": {"source": 1, "offset": offset}});
         let clip = json!({"id": 1, "name": "k", "start": start, "length": 16 - offset, "content": content});
         let audio = json!({"1": "k.wav"});
-        let file = json!({"format": "soundcraft.clipgroup", "version": 1, "sample_rate": 44_100, "length": 17, "lanes": [[clip]], "audio": audio});
+        let file = json!({"format": "snipesound.clipgroup", "version": 1, "sample_rate": 44_100, "length": 17, "lanes": [[clip]], "audio": audio});
         let path = dir.join("k.scgrp");
         std::fs::write(&path, file.to_string()).unwrap();
         let mut params = params;
@@ -865,10 +865,10 @@ mod tests {
     fn nothing_of_the_old_audio_is_left_at_the_end_of_an_imported_clip_at_another_sample_rate() {
         let mut e = crate::Engine::default();
         let s = e.session_mut();
-        let track = s.add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, Some("old"));
+        let track = s.add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, Some("old"));
         let audio = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.5; 100]] };
-        let old = crate::io::add_source(s, "old", audio, None, soundcraft_model::FileFormat::Wav);
-        let clip = soundcraft_model::Clip::audio(s.new_clip_id(), "old", old, 0, 0, 100);
+        let old = crate::io::add_source(s, "old", audio, None, snipesound_model::FileFormat::Wav);
+        let clip = snipesound_model::Clip::audio(s.new_clip_id(), "old", old, 0, 0, 100);
         s.track_mut(track).unwrap().playlist_mut().unwrap().clips.push(clip);
         import_one(&mut e, 0, 6, json!({"track": "old"}));
         let clips = e.session().track(track).unwrap().clips();

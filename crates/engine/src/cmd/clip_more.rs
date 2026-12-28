@@ -657,8 +657,8 @@ mod tests {
         let mut s = Session::default();
         let t = s.add_track(TrackKind::Midi, ChannelFormat::Mono, None);
         let id = s.new_clip_id();
-        let mut seq = soundcraft_midi::Sequence::default();
-        seq.notes.push(soundcraft_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 0, length: 240 });
+        let mut seq = snipesound_midi::Sequence::default();
+        seq.notes.push(snipesound_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 0, length: 240 });
         crate::edit::place_clip(&mut s, t, Clip::midi(id, "m", 0, 101, seq));
         let mut e = Engine::new(s);
         e.execute("clip.loop", &json!({"clip": id.0, "count": 3})).unwrap();
@@ -674,9 +674,9 @@ mod tests {
         let mut s = Session::default();
         let t = s.add_track(TrackKind::Midi, ChannelFormat::Mono, None);
         let id = s.new_clip_id();
-        let mut seq = soundcraft_midi::Sequence::default();
+        let mut seq = snipesound_midi::Sequence::default();
         for start in [0, 960] {
-            seq.notes.push(soundcraft_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start, length: 240 });
+            seq.notes.push(snipesound_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start, length: 240 });
         }
         crate::edit::place_clip(&mut s, t, Clip::midi(id, "m", 0, 48_001, seq));
         let mut e = Engine::new(s);
@@ -694,9 +694,9 @@ mod tests {
             let mut s = Session::default();
             let t = s.add_track(TrackKind::Midi, ChannelFormat::Mono, None);
             let id = s.new_clip_id();
-            let mut seq = soundcraft_midi::Sequence::default();
+            let mut seq = snipesound_midi::Sequence::default();
             for start in [0, 960] {
-                seq.notes.push(soundcraft_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start, length: 240 });
+                seq.notes.push(snipesound_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start, length: 240 });
             }
             crate::edit::place_clip(&mut s, t, Clip::midi(id, "m", 0, 48_000, seq));
             let mut e = Engine::new(s);
@@ -849,7 +849,7 @@ mod tests {
         let mut s = Session::default();
         let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
         let buf = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; length]] };
-        let src = crate::io::add_source(&mut s, "steady", buf, None, soundcraft_model::FileFormat::Wav);
+        let src = crate::io::add_source(&mut s, "steady", buf, None, snipesound_model::FileFormat::Wav);
         let id = s.new_clip_id();
         crate::edit::place_clip(&mut s, t, Clip::audio(id, "steady", src, 0, 0, length as Samples));
         (Engine::new(s), t, id)
@@ -860,7 +860,7 @@ mod tests {
     }
 
     fn loudest(e: &Engine, t: TrackId) -> f32 {
-        soundcraft_mix::render_clips(e.session(), t, Range::new(0, 400_000)).iter().flatten().fold(0.0, |m, x| m.max(x.abs()))
+        snipesound_mix::render_clips(e.session(), t, Range::new(0, 400_000)).iter().flatten().fold(0.0, |m, x| m.max(x.abs()))
     }
 
     #[test]
@@ -1011,7 +1011,7 @@ mod tests {
             let clips = ids(&e, t);
             let before = spans(&e, t);
             let quietest = |e: &Engine| {
-                let out = soundcraft_mix::render_clips(e.session(), t, soundcraft_time::Range::new(90_000, 102_000));
+                let out = snipesound_mix::render_clips(e.session(), t, snipesound_time::Range::new(90_000, 102_000));
                 out[0].iter().fold(f32::MAX, |m, x| m.min(x.abs()))
             };
             let level = quietest(&e);
@@ -1129,7 +1129,7 @@ mod tests {
         let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
         let loud = |i: usize| if (i / 24_000).is_multiple_of(2) { 0.5 } else { 0.0 };
         let buf = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![(0..192_000).map(loud).collect()] };
-        let src = crate::io::add_source(&mut s, "gaps", buf, None, soundcraft_model::FileFormat::Wav);
+        let src = crate::io::add_source(&mut s, "gaps", buf, None, snipesound_model::FileFormat::Wav);
         let id = s.new_clip_id();
         crate::edit::place_clip(&mut s, t, Clip::audio(id, "gaps", src, 0, 0, 192_000));
         let mut e = Engine::new(s);
@@ -1367,17 +1367,17 @@ mod tests {
             let mut s = Session::default();
             let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
             let buf = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; 4_800]] };
-            let src = crate::io::add_source(&mut s, "steady", buf, None, soundcraft_model::FileFormat::Wav);
+            let src = crate::io::add_source(&mut s, "steady", buf, None, snipesound_model::FileFormat::Wav);
             let id = s.new_clip_id();
             crate::edit::place_clip(&mut s, t, Clip::audio(id, "steady", src, 0, 0, 4_800));
             let mut e = Engine::new(s);
             e.execute("clip.effects_set", &json!({"clip": id.0, "params": {"gain": -6.0}})).unwrap();
-            let range = soundcraft_time::Range::new(0, 4_800);
-            let before = soundcraft_mix::render_clips(e.session(), t, range);
+            let range = snipesound_time::Range::new(0, 4_800);
+            let before = snipesound_mix::render_clips(e.session(), t, range);
             params["clips"] = json!([id.0]);
             e.execute(command, &params).unwrap();
             assert_ne!(e.session().track(t).unwrap().clips()[0].source(), Some(src), "{command} {params} makes new audio");
-            let after = soundcraft_mix::render_clips(e.session(), t, range);
+            let after = snipesound_mix::render_clips(e.session(), t, range);
             let diff = max_abs_diff(&before, &after);
             assert!(diff < 1e-5, "{command} {params} changed the audio by {diff}");
             assert!(e.session().edit.values.contains_key(&format!("clip_fx.{}.gain", id.0)), "{command} {params}: the clip has its effects");

@@ -762,7 +762,7 @@ impl Plugin for Vst3Plugin {
         let i = self.info.params.iter().position(|p| p.id == id)?;
         let pi = self.info.params.get(i)?;
         // Identity-mapped parameters are the ones whose real units exist only in the plugin's
-        // text. Other mappings already have accurate SoundCraft ranges and formatting.
+        // text. Other mappings already have accurate SnipeSound ranges and formatting.
         if !matches!(self.maps.get(i)?, Mapping::Plain) || pi.min != 0.0 || pi.max != 1.0 {
             return None;
         }

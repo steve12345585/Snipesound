@@ -1,9 +1,9 @@
 //! The status line says when Split into Mono leaves plug-ins behind.
 
 use serde_json::json;
-use soundcraft_engine::Engine;
-use soundcraft_model::{ChannelFormat, TrackKind};
-use soundcraft_ui_egui::{Services, SoundApp};
+use snipesound_engine::Engine;
+use snipesound_model::{ChannelFormat, TrackKind};
+use snipesound_ui_egui::{Services, SoundApp};
 
 #[test]
 fn a_split_that_leaves_a_plugin_out_says_so() {

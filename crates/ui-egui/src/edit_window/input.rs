@@ -160,7 +160,7 @@ fn lane_menu_and_drops(app: &mut SoundApp, ui: &mut Ui, track: &Track, lane: Rec
     }
     // Outlined only where the file can land.
     if let Some(src) = resp.dnd_hover_payload::<crate::DragSource>()
-        && ops::source_refusal(app.engine.session(), soundcraft_model::SourceId(src.0), track.id).is_none()
+        && ops::source_refusal(app.engine.session(), snipesound_model::SourceId(src.0), track.id).is_none()
     {
         ui.painter().rect_stroke(lane, 0.0, Stroke::new(2.0, Tokens::current().accent), StrokeKind::Inside);
     }
@@ -342,7 +342,7 @@ fn start_gesture(app: &mut SoundApp, ui: &mut Ui, c: &LaneCtx<'_>, resp: &egui::
             Tool::Pencil => shown_automation(track).map(|param| Gesture::Pencil {
                 track: track.id,
                 points: vec![(
-                    at_origin.clamp(0, soundcraft_time::MAX_POSITION - 1),
+                    at_origin.clamp(0, snipesound_time::MAX_POSITION - 1),
                     super::automation::auto_value(lane, super::automation::lane_range(track, &param), origin.y),
                 )],
             }),
@@ -532,7 +532,7 @@ pub(super) fn lane_interaction(app: &mut SoundApp, ui: &mut Ui, track: &Track, l
         return;
     }
     let tool = s.edit.tool;
-    let auto_view = soundcraft_model::parse_auto_param(&track.view);
+    let auto_view = snipesound_model::parse_auto_param(&track.view);
     let gain_icons_visible = auto_view.is_none();
     let gain_icon_at = |q: Pos2| {
         let c = clip_at(track, sample_at(&then, tl, q.x).max(0)).filter(|_| gain_icons_visible)?;
@@ -717,7 +717,7 @@ fn clip_context_menu(app: &mut SoundApp, ui: &mut Ui, clip: Option<ClipId>) {
     let target = if in_selection { json!({}) } else { json!({"clips": [c.0]}) };
     // Each item shows its command's shortcut only when pressing it would do the same as clicking the item. With no
     // clip given, a shortcut acts on the selected clips or else the clips the edit selection touches.
-    let shortcut_clips = soundcraft_engine::cmd::clip_ids_param(&app.engine, &json!({}));
+    let shortcut_clips = snipesound_engine::cmd::clip_ids_param(&app.engine, &json!({}));
     let same_clips = in_selection || shortcut_clips == [c];
     for (label, cmd) in [
         ("Mute/Unmute", "edit.mute_clips"),
@@ -812,7 +812,7 @@ pub(super) fn clip_edit_items(s: &Session, clicked: ClipId) -> Vec<(&'static str
         items.push(("Heal Separation", "edit.heal"));
     }
     // Consolidate skips video tracks, and refuses a range that holds a locked clip on any other selected track.
-    let mut joined = tracks.iter().filter(|t| t.kind != soundcraft_model::TrackKind::Video);
+    let mut joined = tracks.iter().filter(|t| t.kind != snipesound_model::TrackKind::Video);
     if !r.is_empty() && joined.clone().any(|t| in_range(t) >= 2) && !joined.any(|t| ops::holds_locked(s, t.id, r)) {
         items.push(("Consolidate", "edit.consolidate"));
     }

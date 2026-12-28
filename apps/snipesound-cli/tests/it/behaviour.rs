@@ -55,14 +55,14 @@ fn run_and_script_reuse_unchanged_plugin_scans_across_processes() {
     use std::os::windows::ffi::OsStrExt;
 
     let dir = sandbox("scan-cache");
-    let exe = dir.join("soundcraft-cli.exe");
-    fs::copy(crate::common::soundcraft_cli_binary(), &exe).unwrap();
+    let exe = dir.join("snipesound-cli.exe");
+    fs::copy(crate::common::snipesound_cli_binary(), &exe).unwrap();
     fs::write(dir.join("scan.txt"), "engine.vst3_plugins\nengine.clap_plugins\n").unwrap();
     let scan = |args: &[&str], no_prefs: bool| {
         let result = Command::new(&exe)
             .current_dir(&dir)
-            .env("SOUNDCRAFT_CONFIG_DIR", &dir)
-            .env("SOUNDCRAFT_NO_PREFS", if no_prefs { "1" } else { "0" })
+            .env("SNIPESOUND_CONFIG_DIR", &dir)
+            .env("SNIPESOUND_NO_PREFS", if no_prefs { "1" } else { "0" })
             .env("COMMONPROGRAMW6432", &dir)
             .env("COMMONPROGRAMFILES(X86)", &dir)
             .env("COMMONPROGRAMFILES", &dir)
@@ -96,7 +96,7 @@ fn run_and_script_reuse_unchanged_plugin_scans_across_processes() {
         let id = if format == "vst3" { "0123456789ABCDEF0123456789ABCDEF" } else { "test.plugin" };
         let mut plugin = json!({
             "id": format!("{format}:{id}"), "name": format!("remembered-{format}"), "vendor": "Test", "version": "1",
-            "category": soundcraft_dsp::Category::Dynamics, "is_instrument": false, "path": path,
+            "category": snipesound_dsp::Category::Dynamics, "is_instrument": false, "path": path,
         });
         if format == "vst3" {
             plugin["class_id"] = json!(id);
@@ -887,10 +887,10 @@ fn non_unicode_session_outputs_are_rejected() {
 fn run_prints_the_engine_s_warnings_to_stderr() {
     let dir = sandbox("engine-warnings");
     std::fs::write(dir.join("plugins.json"), "{broken").unwrap();
-    let out = Command::new(crate::common::soundcraft_cli_binary())
-        .env("SOUNDCRAFT_NO_PREFS", "0")
-        .env("SOUNDCRAFT_CONFIG_DIR", &dir)
-        .env_remove("SOUNDCRAFT_CONTROL_PORT")
+    let out = Command::new(crate::common::snipesound_cli_binary())
+        .env("SNIPESOUND_NO_PREFS", "0")
+        .env("SNIPESOUND_CONFIG_DIR", &dir)
+        .env_remove("SNIPESOUND_CONTROL_PORT")
         .current_dir(&dir)
         .args(["run", "--cmd", "plugins.list"])
         .stdin(Stdio::null())

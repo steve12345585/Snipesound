@@ -150,7 +150,7 @@ fn spot_drags_ask_where_before_moving() {
 #[test]
 fn a_spot_dialog_that_replaces_an_open_dialog_ignores_the_enter_of_its_first_frame() {
     let (mut app, ctx, t, ids) = app("spot", "grabber", &[(SEC, SEC)]);
-    // A dialog in SoundCraft's own window, which leaves the timeline behind it live.
+    // A dialog in SnipeSound's own window, which leaves the timeline behind it live.
     assert!(app.dialogs.open_clear(&app.engine, ids.clone(), vec![]));
     frame(&ctx, &mut app, vec![]);
     frame(&ctx, &mut app, vec![]);
@@ -170,7 +170,7 @@ fn a_spot_dialog_that_replaces_an_open_dialog_ignores_the_enter_of_its_first_fra
 fn a_spot_dialog_that_a_click_opens_over_an_open_dialog_ignores_the_enter_of_its_first_frame() {
     for (tool, at) in [("grabber", SEC * 3 / 2), ("trim", SEC + SEC / 8)] {
         let (mut app, ctx, t, ids) = app("spot", tool, &[(SEC, SEC)]);
-        // A dialog in SoundCraft's own window, which leaves the timeline behind it live.
+        // A dialog in SnipeSound's own window, which leaves the timeline behind it live.
         assert!(app.dialogs.open_clear(&app.engine, ids.clone(), vec![]));
         frame(&ctx, &mut app, vec![]);
         frame(&ctx, &mut app, vec![]);

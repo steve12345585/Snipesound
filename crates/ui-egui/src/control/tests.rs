@@ -558,7 +558,7 @@ fn a_request_its_sender_gave_up_on_is_skipped() {
         let (mut a, ctx) = (app(), egui::Context::default());
         crate::framework::install_headless(&ctx);
         warm(&mut a, &ctx);
-        let session = soundcraft_engine::inspect::session(&a.engine, true);
+        let session = snipesound_engine::inspect::session(&a.engine, true);
         let undo = a.engine.undo_history();
         let (tx, rx) = channel();
         a.control_rx = Some(rx);
@@ -591,11 +591,11 @@ fn a_request_its_sender_gave_up_on_is_skipped() {
 /// command runs once the take has ended, instead of being refused.
 #[test]
 fn a_command_sent_right_after_stop_runs_once_the_take_has_ended() {
-    use soundcraft_playback::midi::{MidiInputs, RecordedMidi};
+    use snipesound_playback::midi::{MidiInputs, RecordedMidi};
     for (ends, params) in
         [("transport.stop", json!({})), ("transport.toggle", json!({})), ("transport.record", json!({})), ("transport.locate", json!({"at": 0}))]
     {
-        let mut a = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut a = SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         a.run("track.new", json!({"name": "Keys", "kind": "instrument", "format": "mono"})).unwrap();
@@ -1557,16 +1557,16 @@ fn a_scripted_clipboard_chord_puts_nothing_on_the_system_clipboard() {
 /// Two tracks with a short clip each, and the request to bounce their stems into `dir`.
 fn stems_request(dir: &Path) -> (SoundApp, ControlRequest, Receiver<Value>) {
     let mut a = app();
-    a.engine = soundcraft_engine::Engine::default();
+    a.engine = snipesound_engine::Engine::default();
     let s = a.engine.session_mut();
     for (name, level) in [("Kick", 0.5_f32), ("Lead", 0.25)] {
-        let track = s.add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, Some(name));
+        let track = s.add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, Some(name));
         let audio = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![level; 4_800]] };
-        let source = soundcraft_engine::io::add_source(s, name, audio, None, soundcraft_model::FileFormat::Wav);
-        let clip = soundcraft_model::Clip::audio(s.new_clip_id(), name, source, 0, 0, 4_800);
-        soundcraft_engine::edit::place_clip(s, track, clip);
+        let source = snipesound_engine::io::add_source(s, name, audio, None, snipesound_model::FileFormat::Wav);
+        let clip = snipesound_model::Clip::audio(s.new_clip_id(), name, source, 0, 0, 4_800);
+        snipesound_engine::edit::place_clip(s, track, clip);
     }
-    let params = json!({"command": soundcraft_engine::io::BOUNCE_STEMS_ID, "params": {"dir": dir, "start": 0, "end": 4_800}});
+    let params = json!({"command": snipesound_engine::io::BOUNCE_STEMS_ID, "params": {"dir": dir, "start": 0, "end": 4_800}});
     let (req, reply) = ControlRequest::new("engine.execute", params);
     (a, req, reply)
 }
@@ -1605,7 +1605,7 @@ fn a_stems_bounce_runs_over_frames_and_answers_after_the_last_file() {
     let files = answer["result"]["files"].as_array().unwrap();
     assert!(files.len() == 2 && files.iter().all(|f| Path::new(f.as_str().unwrap()).exists()), "{answer}");
     let params = json!({"dir": dir.path(), "start": 0, "end": 4_800});
-    assert_eq!(a.run(soundcraft_engine::io::BOUNCE_STEMS_ID, params).unwrap(), answer["result"]);
+    assert_eq!(a.run(snipesound_engine::io::BOUNCE_STEMS_ID, params).unwrap(), answer["result"]);
     drain(&mut a, &ctx);
     assert_eq!(later_reply.try_recv().unwrap()["ok"], true);
 }
@@ -1621,7 +1621,7 @@ fn a_stems_bounce_over_frames_names_everything_it_is_missing() {
     s.pool.remove(kick);
     let source = s.track(lead).unwrap().clips()[0].source().unwrap();
     let huge = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![f32::MAX; 4_800]] };
-    s.pool.insert(source, Arc::new(soundcraft_model::SourceAudio::new(huge)));
+    s.pool.insert(source, Arc::new(snipesound_model::SourceAudio::new(huge)));
     a.engine.execute("mix.insert", &json!({"track": lead.0, "slot": 0, "plugin": "gain", "params": {"gain": 24.0}})).unwrap();
     run_request(&mut a, &ctx, &req);
     step_stems(&mut a, &ctx, &reply, |a| a.bounce.is_none());
@@ -1639,8 +1639,8 @@ fn a_stems_bounce_of_an_empty_session_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let stems = dir.path().join("Stems");
     let mut a = app();
-    a.engine = soundcraft_engine::Engine::default();
-    let params = json!({"command": soundcraft_engine::io::BOUNCE_STEMS_ID, "params": {"dir": stems}});
+    a.engine = snipesound_engine::Engine::default();
+    let params = json!({"command": snipesound_engine::io::BOUNCE_STEMS_ID, "params": {"dir": stems}});
     let (req, reply) = ControlRequest::new("engine.execute", params);
     run_request(&mut a, &egui::Context::default(), &req);
     assert_eq!(reply.try_recv().expect("one reply")["ok"], false);

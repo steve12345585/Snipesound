@@ -6,7 +6,7 @@ use super::{CommandSpec, always, bad, has_selection, str_param};
 
 use crate::{Engine, EngineError, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_model::{Session, Source, SourceId, TrackId};
+use snipesound_model::{Session, Source, SourceId, TrackId};
 use std::collections::HashMap;
 use std::collections::btree_map::{BTreeMap, Entry};
 use std::path::{Path, PathBuf};
@@ -366,7 +366,7 @@ mod tests {
     use crate::Engine;
     use craft_audio::{AudioBuffer, BitDepth, EncodeOptions};
     use serde_json::{Value, json};
-    use soundcraft_model::{Clip, SourceId};
+    use snipesound_model::{Clip, SourceId};
     use std::path::Path;
 
     /// Writes a generated response (a click, no recorded sound) of `channels` channels as a WAV.
@@ -621,7 +621,7 @@ mod tests {
         }
         let preset = d.path().join("b.json").to_string_lossy().into_owned();
         let (mut other, t) = reverb();
-        other.session_mut().sample_rate = soundcraft_time::SampleRate::new(44_100).unwrap();
+        other.session_mut().sample_rate = snipesound_time::SampleRate::new(44_100).unwrap();
         step(&mut other, t, d.path(), 2);
         other.execute("track.save_preset", &json!({"path": preset, "track": t})).unwrap();
 
@@ -644,7 +644,7 @@ mod tests {
             assert!(e.undo());
         }
         let file = d.path().join("c.wav").to_string_lossy().into_owned();
-        let c = crate::io::add_source(e.session_mut(), "c.wav", sound(300), Some(&file), soundcraft_model::FileFormat::Wav);
+        let c = crate::io::add_source(e.session_mut(), "c.wav", sound(300), Some(&file), snipesound_model::FileFormat::Wav);
         assert_eq!(c, b, "the test wants the same number");
         assert_eq!(load(&mut e), (None, json!(["b"])));
     }

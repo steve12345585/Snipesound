@@ -7,7 +7,7 @@ use super::{
 };
 use crate::spot::recorded_at;
 use crate::theme::selected_body_over;
-use soundcraft_time::{FrameRate, GridScale, SampleRate, Timecode};
+use snipesound_time::{FrameRate, GridScale, SampleRate, Timecode};
 use std::borrow::Borrow;
 use std::sync::Arc;
 
@@ -309,7 +309,7 @@ pub(super) fn trim_lane_preview(app: &SoundApp, s: &Session, track: &Track) -> O
 /// Where the pass's plan will place `len` recorded samples; the selection and Loop Record can change while it runs.
 pub(super) fn live_take_span(app: &SoundApp, len: Samples) -> Option<(Samples, Range)> {
     let (start, pass) = app.take_plan.as_ref().map_or((app.record_start, None), |plan| (plan.start, plan.pass));
-    soundcraft_engine::io::live_span(start, pass, app.punch, len)
+    snipesound_engine::io::live_span(start, pass, app.punch, len)
 }
 
 /// The take `track` is recording, drawn in red as it grows, as in Pro Tools.
@@ -362,7 +362,7 @@ pub(super) fn draw_live_midi_take(app: &SoundApp, painter: &egui::Painter, s: &S
     if track.view != "blocks" {
         let canvas = crate::waveform::Canvas { painter: &painter.with_clip_rect(r.intersect(lane)), s, tl };
         // The notes that ended, and the keys still down up to where the pass would stop now.
-        let notes: [&[soundcraft_midi::Note]; 2] = [&take.take.sequence().notes, &take.held];
+        let notes: [&[snipesound_midi::Note]; 2] = [&take.take.sequence().notes, &take.held];
         let pitches = midi_pitch_span(notes.iter().copied().flatten());
         draw_midi_notes(canvas, r, Range::new(live.start, live.shown.end), &notes, pitches, wave, false);
     }
@@ -478,7 +478,7 @@ pub(super) const GAIN_LINE_ALPHA: u8 = 170;
 
 /// The lowest and highest pitch the lane shows for `notes`, worked out once per clip and frame: theirs
 /// with a little room, or two octaves around middle C when there are none.
-fn midi_pitch_span<'a>(notes: impl Iterator<Item = &'a soundcraft_midi::Note>) -> (u8, u8) {
+fn midi_pitch_span<'a>(notes: impl Iterator<Item = &'a snipesound_midi::Note>) -> (u8, u8) {
     let (lo, hi) = notes.fold((127u8, 0u8), |(lo, hi), n| (lo.min(n.pitch), hi.max(n.pitch)));
     if lo > hi { (48, 72) } else { (lo.saturating_sub(2), hi.saturating_add(2)) }
 }
@@ -638,7 +638,7 @@ fn draw_midi_notes(
     canvas: crate::waveform::Canvas<'_>,
     body_r: Rect,
     span: Range,
-    notes: &[&[soundcraft_midi::Note]],
+    notes: &[&[snipesound_midi::Note]],
     (lo, hi): (u8, u8),
     wave: Color32,
     selected: bool,
@@ -762,7 +762,7 @@ fn draw_fades(cl: &ClipLane<'_>, clip: &Clip, g: &ClipGeom<'_>) {
         let midpoint = fade_control_position(fade, a, b, body_r);
         let active = matches!(app.gesture, Some(Gesture::FadeCurve { clip: id, fade_in, .. }) if id == clip.id && fade_in == side);
         let hovered = painter.ctx().input(|i| i.pointer.hover_pos()).is_some_and(|p| near_fade_midpoint(p, midpoint));
-        if !dim && s.edit.tool == Tool::Smart && soundcraft_model::parse_auto_param(&track.view).is_none() && b - a >= 32.0 && vis.contains(midpoint)
+        if !dim && s.edit.tool == Tool::Smart && snipesound_model::parse_auto_param(&track.view).is_none() && b - a >= 32.0 && vis.contains(midpoint)
         {
             // Filled and ringed like the part of the clip it sits in. Hovered or dragged, a white
             // ring brightens; the dark ring on a selected body grows and thickens instead.

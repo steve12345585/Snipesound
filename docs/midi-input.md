@@ -160,17 +160,17 @@ checkboxes do; the reply lists each device's `name`, `enabled` and `open`.
 
 - Linux: live play was checked with an Akai MPK mini 3; recording used a virtual input.
 - The original macOS timing reproducer in
-  [#1893](https://github.com/storytold/soundcraft/issues/1893#current-behaviour) lists a CoreMIDI
+  [#1893](https://github.com/steve12345585/Snipesound/issues/1893#current-behaviour) lists a CoreMIDI
   virtual source for MIDI input and a Fireface UFX hardware loopback for audio.
-  [#1994](https://github.com/storytold/soundcraft/pull/1994#platforms) reports the macOS
+  [#1994](https://github.com/steve12345585/Snipesound/pull/1994#platforms) reports the macOS
   loopback follow-up without naming its MIDI source, and explicitly names teVirtualMIDI
   for the Windows runs. Physical controller results in
-  [#1475](https://github.com/storytold/soundcraft/issues/1475) were reported on candidate builds.
+  [#1475](https://github.com/steve12345585/Snipesound/issues/1475) were reported on candidate builds.
 - **2026-12-14, macOS 27.2.1 (Apple silicon):** native desktop build of
-  [`54ea9b82`](https://github.com/storytold/soundcraft/commit/54ea9b8283bc3ddcc6136bcdfc749b9b648cdb4d).
+  [`54ea9b82`](https://github.com/steve12345585/Snipesound/commit/54ea9b8283bc3ddcc6136bcdfc749b9b648cdb4d).
   Audio output was Dolby Audio Bridge at 48 kHz and 512 frames. A virtual CoreMIDI source sent
   nine MIDI 1.0 messages to an instrument track set to channel 1: three note-on/off pairs,
-  CC1, and a channel-2 note-on/off pair as a control. SoundCraft reported nine messages
+  CC1, and a channel-2 note-on/off pair as a control. SnipeSound reported nine messages
   received and zero dropped. The take and its MIDI export kept only notes 60, 64 and 67,
   their velocities (96, 84 and 72), their note-offs, and CC1 value 50. A disarmed track
   recorded nothing. After disconnecting the source, disarming the track and reopening the

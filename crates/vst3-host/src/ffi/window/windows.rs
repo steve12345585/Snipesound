@@ -333,10 +333,10 @@ impl HostWindow {
         self.live().is_some() && !self.state.closed.load(Ordering::Relaxed)
     }
 
-    /// Hides the window while SoundCraft asks something, or shows it again without activating it.
+    /// Hides the window while SnipeSound asks something, or shows it again without activating it.
     /// Windows keeps an owned window above its owner, so it would cover the question. The app
     /// window becomes the active one, which gives the question the keyboard. Hiding the window does
-    /// that by itself only while SoundCraft is in front.
+    /// that by itself only while SnipeSound is in front.
     /// It comes back above its owner, and not while that is minimized.
     pub fn set_aside(&self, aside: bool) {
         let Some(h) = self.live() else { return };
@@ -414,7 +414,7 @@ impl Repainter {
             return None;
         }
         let own = (*OWN.get_or_init(|| {
-            let name = wide("SoundCraftRepaint");
+            let name = wide("SnipeSoundRepaint");
             // SAFETY: null asks for this process's module handle.
             let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
             // SAFETY: an all-zero class description is valid; the fields needed are set below.
@@ -474,7 +474,7 @@ unsafe extern "system" fn repaint_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
 }
 
 /// Marks a plugin's inner window that has [`in_front`] before its own procedure, which the property holds.
-const OWN_PROCEDURE: PCWSTR = w!("SoundCraftVst3OwnProcedure");
+const OWN_PROCEDURE: PCWSTR = w!("SnipeSoundVst3OwnProcedure");
 
 /// A text input message on its way through [`in_front`]: the window, the message and its two arguments.
 type Input = (HWND, u32, WPARAM, LPARAM);
@@ -1286,7 +1286,7 @@ mod tests {
                 Repainter::allow(true);
                 ask();
                 // A plugin that looks for messages sent by other threads, in the middle of its own work,
-                // must not find itself inside a frame of SoundCraft.
+                // must not find itself inside a frame of SnipeSound.
                 // SAFETY: as above; only looks, and takes nothing out.
                 unsafe { PeekMessageW(&mut std::mem::zeroed(), h, WM_CLOSE, WM_CLOSE, PM_NOREMOVE) };
                 assert!(!painted(), "painted inside another call");

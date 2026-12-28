@@ -177,7 +177,7 @@ fn status_bar(app: &mut SoundApp, ui: &mut Ui) {
 /// many skipped tracks) isn't copied and laid out whole every frame.
 pub(crate) fn capped_status(status: &str) -> String {
     let mut status = status.to_owned();
-    soundcraft_model::truncate_chars(&mut status, 4 * soundcraft_model::MAX_NAME_CHARS);
+    snipesound_model::truncate_chars(&mut status, 4 * snipesound_model::MAX_NAME_CHARS);
     status
 }
 
@@ -219,7 +219,7 @@ pub(crate) fn main_area(app: &mut SoundApp, ui: &mut Ui) {
 }
 
 /// The rulers shown, in order, with the tempo editor under the tempo ruler when it is open.
-fn edit_rulers(s: &soundcraft_model::Session) -> Vec<String> {
+fn edit_rulers(s: &snipesound_model::Session) -> Vec<String> {
     let mut rulers = s.edit.rulers.clone();
     if s.edit.flag("view.ruler.tempo_editor")
         && let Some(i) = rulers.iter().position(|r| r == "tempo")
@@ -232,7 +232,7 @@ fn edit_rulers(s: &soundcraft_model::Session) -> Vec<String> {
 /// The track area inside the Edit window's body `full`: below the rulers and column titles, right of the track
 /// headers and columns, above the horizontal scrollbar. Read from the session, so it follows rulers and columns a
 /// command has just changed.
-pub(crate) fn track_area(s: &soundcraft_model::Session, full: Rect) -> Rect {
+pub(crate) fn track_area(s: &snipesound_model::Session, full: Rect) -> Rect {
     let cols = edit_columns(s);
     let titles_h = if cols.is_empty() { 0.0 } else { COLUMN_TITLES_H };
     let rulers_h = edit_rulers(s).iter().map(|r| ruler_height(r)).sum::<f32>() + 6.0 + titles_h;

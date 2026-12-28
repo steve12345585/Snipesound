@@ -5,7 +5,7 @@ use super::{optional_slot, send};
 use crate::cmd::{bad, track_param, tracks_required};
 use crate::{Engine, Result};
 use serde_json::{Value, json};
-use soundcraft_model::{BusId, Route, SEND_SLOTS, Session, TrackId, TrackKind};
+use snipesound_model::{BusId, Route, SEND_SLOTS, Session, TrackId, TrackKind};
 use std::collections::HashSet;
 
 /// Why `destination` cannot take `source`'s output or send through a bus, or `None` when it can.
@@ -163,7 +163,7 @@ mod tests {
     use crate::Engine;
     use craft_audio::AudioBuffer;
     use serde_json::json;
-    use soundcraft_model::{ChannelFormat, Clip, Route, SourceAudio, SourceId, TrackId, TrackKind};
+    use snipesound_model::{ChannelFormat, Clip, Route, SourceAudio, SourceId, TrackId, TrackKind};
     use std::sync::Arc;
 
     fn id(e: &Engine, name: &str) -> TrackId {
@@ -527,7 +527,7 @@ mod tests {
         }
         e.execute("track.route_to_track", &json!({"track": gtr.0, "destination": verb.0})).unwrap();
         let peak = |e: &Engine| {
-            let mut mix = soundcraft_mix::MixEngine::new(48_000.0, 512);
+            let mut mix = snipesound_mix::MixEngine::new(48_000.0, 512);
             let mut out = vec![vec![0.0f32; 512]; 2];
             mix.render(e.session(), 0, 512, &mut out);
             out.iter().flatten().fold(0.0f32, |m, x| m.max(x.abs()))

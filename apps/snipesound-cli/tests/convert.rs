@@ -164,8 +164,8 @@ fn convert_refuses_what_it_would_cut_short_and_writes_nothing() {
     let bytes = std::fs::read(&src).unwrap();
     // 2 s at 200 MHz: 400,000,000 samples, past the 268,435,456 a conversion gives.
     let run = |args: &[&std::ffi::OsStr]| {
-        let mut cli = Command::new(common::soundcraft_cli_binary());
-        cli.env("SOUNDCRAFT_NO_PREFS", "1").arg("convert").args(args).args(["--rate", "200000000", "--bit-depth", "16"]).output().unwrap()
+        let mut cli = Command::new(common::snipesound_cli_binary());
+        cli.env("SNIPESOUND_NO_PREFS", "1").arg("convert").args(args).args(["--rate", "200000000", "--bit-depth", "16"]).output().unwrap()
     };
     for args in [&[src.as_os_str(), out.as_os_str()][..], &[src.as_os_str(), src.as_os_str(), "--in-place".as_ref()]] {
         let o = run(args);

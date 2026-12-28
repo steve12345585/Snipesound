@@ -4,14 +4,14 @@
 use egui::vec2;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use soundcraft_model::INSERT_SLOTS;
-use soundcraft_ui_egui::{Services, SoundApp, menus};
+use snipesound_model::INSERT_SLOTS;
+use snipesound_ui_egui::{Services, SoundApp, menus};
 
 type Harness = egui_kittest::Harness<'static, SoundApp>;
 
 /// A track "Vox" with a Gain in every insert slot.
 fn full_track() -> SoundApp {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     app.run("track.new", json!({"name": "Vox"})).unwrap();
     let vox = app.engine.session().tracks[0].id.0;
     for slot in 0..INSERT_SLOTS {
@@ -23,7 +23,7 @@ fn full_track() -> SoundApp {
 
 fn harness(app: SoundApp) -> Harness {
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1800.0, 1400.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1800.0, 1400.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(ui.ctx());
                 app.ui(ui);
@@ -110,7 +110,7 @@ fn bypass_inserts_reaches_every_slot_five_at_a_time() {
 #[test]
 fn a_plugin_in_a_hidden_section_shows_that_section() {
     for window in ["window.mix", "window.edit"] {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.run("track.new", json!({"name": "Vox"})).unwrap();
         let vox = app.engine.session().tracks[0].id.0;
         app.run("track.height", json!({"tracks": [vox], "height": "jumbo"})).unwrap();
@@ -141,7 +141,7 @@ fn the_message_names_the_windows_a_section_opened_in() {
         (true, true, "Inserts F-J now shown in the Edit window"),
         (false, true, "Inserts F-J now shown in the Mix and Edit windows"),
     ] {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.run("track.new", json!({"name": "Vox"})).unwrap();
         if mix_shows_fj {
             app.run("view.mix_section", json!({"section": "inserts_fj"})).unwrap();
@@ -157,7 +157,7 @@ fn the_message_names_the_windows_a_section_opened_in() {
 #[test]
 fn a_plugin_shows_no_section_where_all_inserts_are_hidden() {
     for (window, minimal) in [("window.mix", "View > Mix Window Views > Minimal"), ("window.edit", "View > Edit Window Views > Minimal")] {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.run("track.new", json!({"name": "Vox"})).unwrap();
         app.run(window, json!({})).unwrap();
         pick(&mut app, minimal);

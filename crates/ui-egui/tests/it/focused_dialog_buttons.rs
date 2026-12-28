@@ -105,7 +105,7 @@ fn midi_export_browses_for_a_new_file() {
         })),
         ..Services::default()
     };
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, services);
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, services);
     assert!(app.dialogs.open_for_command(&app.engine, "file.export_midi"));
     let mut h = harness(app);
     enter_on(&mut h, "Browse…");
@@ -132,7 +132,7 @@ fn browse_in_save_as_template_asks_where_to_save() {
     // The app sets both pickers: a second Browse that opens files must not show up next to it.
     let pick_open: Box<dyn Fn(&str, &[&str]) -> Option<PathBuf>> = Box::new(|_, _| panic!("Save As Template opened a file to read"));
     let services = Services { pick_save: Some(pick_save), pick_open: Some(pick_open), ..Services::default() };
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, services);
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, services);
     menus::invoke_menu(&mut app, "session.save_template", "File > Save As Template...");
     let mut h = harness(app);
     enter_on(&mut h, "Browse…");
@@ -155,7 +155,7 @@ fn browse_in_an_export_asks_where_to_save() {
             Box::new(move |purpose, _| (purpose == id).then(|| PathBuf::from(picked)));
         let pick_open: Box<dyn Fn(&str, &[&str]) -> Option<PathBuf>> = Box::new(move |_, _| panic!("{id} asked for a file to open"));
         let services = Services { pick_save: Some(pick_save), pick_open: Some(pick_open), ..Services::default() };
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, services);
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, services);
         assert!(app.dialogs.open_for_command(&app.engine, id), "{id}");
         let mut h = harness(app);
         enter_on(&mut h, "Browse…");
@@ -367,9 +367,9 @@ fn a_held_enter_does_not_press_the_default_button_until_it_is_pressed_again() {
 
 #[test]
 fn an_enter_held_through_opening_session_setup_presses_nothing() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
+    snipesound_ui_egui::framework::install_headless(&ctx);
     run_frame(&ctx, &mut app, vec![]);
     let before = app.engine.session().frame_rate;
     menus::invoke_menu(&mut app, "setup.session", "Setup > Session");
@@ -398,7 +398,7 @@ fn enter_on_a_focused_combo_box_opens_it_and_keeps_the_dialog_open() {
 /// text field; a new press answers it.
 fn a_held_enter_leaves_it_open(app: &mut SoundApp, name: &str) {
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
+    snipesound_ui_egui::framework::install_headless(&ctx);
     run_frame(&ctx, app, vec![enter_key(false)]);
     for _ in 0..3 {
         run_frame(&ctx, app, vec![enter_key(true)]);
@@ -412,7 +412,7 @@ fn a_held_enter_leaves_it_open(app: &mut SoundApp, name: &str) {
 #[test]
 fn a_held_enter_leaves_dialogs_that_start_on_cancel_open() {
     let dir = tempfile::tempdir().unwrap();
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.run("session.save_as", json!({"path": dir.path().join("Song.scraft")})).unwrap();
     app.run("track.new", json!({"kind": "audio"})).unwrap();
     let tracks = app.engine.session().tracks.len();
@@ -443,7 +443,7 @@ fn a_held_enter_leaves_dialogs_that_start_on_cancel_open() {
 /// Group's, still answers a repeated Enter when it has the focus, as before.
 #[test]
 fn a_held_enter_still_presses_another_dialogs_focused_ok() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let groups = app.engine.session().groups.len();
     app.run("edit.select", json!({"tracks": ["Kick"]})).unwrap();
     menus::invoke_menu(&mut app, "track.group", "Track > Group...");
@@ -469,13 +469,13 @@ fn file_new_starts_from_a_template_picked_by_keyboard() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("Band.scraft");
-    let mut demo = soundcraft_engine::demo::demo_engine();
+    let mut demo = snipesound_engine::demo::demo_engine();
     demo.execute("session.save_template", &json!({"path": file.to_string_lossy()})).unwrap();
     let tracks: Vec<String> = demo.session().tracks.iter().map(|t| t.name.clone()).collect();
 
     let picked = file.clone();
     let services = Services { pick_open: Some(Box::new(move |_, _| Some(picked.clone()))), ..Services::default() };
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, services);
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, services);
     menus::invoke_menu(&mut app, "session.new", "File > New...");
     let mut h = harness(app);
     // A live region says what the rate and demo choices do, and changes when a template is picked.
@@ -501,12 +501,12 @@ fn file_new_lists_the_templates_folder_and_starts_from_the_one_picked_with_the_a
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().to_path_buf();
     let file = dir.join("Hard Techno.scraft");
-    let mut maker = soundcraft_engine::Engine::default();
+    let mut maker = snipesound_engine::Engine::default();
     maker.execute("event.tempo", &json!({"bpm": 150.0, "at": 0})).unwrap();
     maker.execute("track.new", &json!({"name": "HT Drums", "kind": "instrument"})).unwrap();
     maker.execute("session.save_template", &json!({"path": file.to_string_lossy()})).unwrap();
 
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     app.dialogs.template_dir = Some(dir.clone());
     menus::invoke_menu(&mut app, "session.new", "File > New...");
     let mut h = harness(app);
@@ -536,7 +536,7 @@ fn file_new_says_why_the_templates_folder_cannot_be_read_instead_of_calling_it_e
     let tmp = tempfile::tempdir().unwrap();
     let not_a_folder = tmp.path().join("Templates");
     std::fs::write(&not_a_folder, b"not a folder").unwrap();
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     app.dialogs.template_dir = Some(not_a_folder.clone());
     menus::invoke_menu(&mut app, "session.new", "File > New...");
     let mut h = harness(app);
@@ -558,7 +558,7 @@ fn file_new_opens_at_once_and_a_late_template_list_reaches_only_its_own_form() {
         counted.fetch_add(1, Ordering::SeqCst);
         Ok(vec![json!({"path": "Late.scraft", "name": "Late", "bpm": 99.0, "meter": "4/4", "sample_rate": 48_000, "tracks": [], "busses": []})])
     });
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services { list_templates: Some(list.clone()), ..Services::default() });
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services { list_templates: Some(list.clone()), ..Services::default() });
     // Each reading thread holds a clone of `list` until it has published its result: back at this count, none runs.
     let idle = std::sync::Arc::strong_count(&list);
     // Lets the next listing go and runs the app once that listing is published, or fails after a deadline.
@@ -605,7 +605,7 @@ fn file_new_opens_at_once_and_a_late_template_list_reaches_only_its_own_form() {
 #[test]
 fn a_template_that_cannot_be_used_keeps_the_new_session_form_open() {
     let missing = std::env::temp_dir().join(format!("sc-ui-template-missing-{}", std::process::id())).join("Gone.scraft");
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let tracks = app.engine.session().tracks.len();
     let template = missing.to_string_lossy().into_owned();
     app.dialogs.open = Some(Dialog::NewSession { name: "Song B".into(), sample_rate: 48_000, demo: false, template: template.clone() });
@@ -632,7 +632,7 @@ fn template_error(h: &Harness<'_, SoundApp>) -> Option<String> {
 
 #[test]
 fn the_new_session_status_gives_the_demo_its_own_rate() {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     app.dialogs.open = Some(Dialog::NewSession { name: "Untitled".into(), sample_rate: 44_100, demo: false, template: String::new() });
     let mut h = harness(app);
     let status = |h: &Harness<'_, SoundApp>| {
@@ -643,7 +643,7 @@ fn the_new_session_status_gives_the_demo_its_own_rate() {
     enter_on_widget(&mut h, Role::CheckBox, "Start from the demo session");
     let demo = status(&h);
     assert_ne!(demo, blank, "checking the demo changes what the status says");
-    let rate = soundcraft_engine::demo::SAMPLE_RATE.hz().to_string();
+    let rate = snipesound_engine::demo::SAMPLE_RATE.hz().to_string();
     assert!(demo.contains(&rate) && !demo.contains("chosen"), "the demo's own rate, not the one chosen: {demo}");
 }
 
@@ -659,7 +659,7 @@ fn browse_refuses_a_template_name_that_is_not_unicode() {
     return;
     let picked = std::env::temp_dir().join(name);
     let services = Services { pick_open: Some(Box::new(move |_, _| Some(picked.clone()))), ..Services::default() };
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, services);
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, services);
     menus::invoke_menu(&mut app, "session.new", "File > New...");
     let mut h = harness(app);
     enter_on(&mut h, "Browse…");
@@ -687,7 +687,7 @@ fn held_enter_after_a_failed_template(tag: &str, focus: impl Fn(&mut Harness<'st
     let _ = std::fs::remove_dir_all(&dir);
     let path = dir.join("Later.scraft");
     let template = path.to_string_lossy().into_owned();
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.dialogs.open = Some(Dialog::NewSession { name: "Song C".into(), sample_rate: 48_000, demo: false, template: template.clone() });
     let mut h = harness(app);
     focus(&mut h);

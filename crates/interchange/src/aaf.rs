@@ -1116,7 +1116,7 @@ fn turnover_plan(cut: turnover::Turnover, options: &AafOptions, media: &mut dyn 
             if src.channels != Some(1) {
                 return Err(fail(format!("{}: only mono MXF recordings can be imported", src.name)));
             }
-            let identity = soundcraft_model::MediaIdentity::Mxf {
+            let identity = snipesound_model::MediaIdentity::Mxf {
                 file_package_umid: src.reference.file_package_umid,
                 aaf_source_slot: Some(src.reference.source_slot),
                 mxf_track_id: None,

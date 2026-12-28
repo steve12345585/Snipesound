@@ -48,7 +48,7 @@ fn right_click_on_a_track_name_opens_the_track_menu() {
 }
 
 fn activation_harness(window: MainWindow) -> Harness<'static, SoundApp> {
-    let mut engine = soundcraft_engine::Engine::default();
+    let mut engine = snipesound_engine::Engine::default();
     for name in ["Voice A", "Voice B"] {
         engine.execute("track.new", &json!({"name": name})).unwrap();
     }
@@ -56,7 +56,7 @@ fn activation_harness(window: MainWindow) -> Harness<'static, SoundApp> {
     let mut app = SoundApp::new(engine, None, Services::default());
     app.ui.window = window;
     Harness::builder()
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .with_size(vec2(1400.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(
@@ -172,15 +172,15 @@ fn edit_and_mix_activation_labels_follow_the_context_targets() {
 /// greyed out, and lists no plugin to pick: a pick would replace it with an effect.
 #[test]
 fn track_instrument_menu_names_an_instrument_held_in_an_insert() {
-    let mut engine = soundcraft_engine::Engine::default();
+    let mut engine = snipesound_engine::Engine::default();
     let midi = engine.execute("track.new", &json!({"name": "Seq", "kind": "midi"})).unwrap()["tracks"][0].as_u64().unwrap();
     engine.execute("edit.select", &json!({"tracks": [midi]})).unwrap();
-    let instrument = soundcraft_dsp::plugins().iter().find(|p| p.is_instrument).unwrap();
+    let instrument = snipesound_dsp::plugins().iter().find(|p| p.is_instrument).unwrap();
     // `mix.insert` refuses an instrument now; a session saved before it did can still hold one.
-    engine.session_mut().track_mut(TrackId(midi)).unwrap().mixer.inserts[0] = Some(soundcraft_model::Insert::new(instrument.id));
+    engine.session_mut().track_mut(TrackId(midi)).unwrap().mixer.inserts[0] = Some(snipesound_model::Insert::new(instrument.id));
     let app = SoundApp::new(engine, None, Services::default());
     let mut h = Harness::builder()
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .with_size(vec2(1400.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(

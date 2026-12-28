@@ -102,12 +102,12 @@ fn idle_reads_a_latency_the_plugin_has_not_announced_yet() {
 #[test]
 fn a_plugin_that_takes_mono_in_with_stereo_out_makes_stereo_from_mono() {
     let mono_in = id_of("Fixture Mono In");
-    assert!(soundcraft_vst3_host::mono_to_stereo(&mono_in));
-    assert!(!soundcraft_vst3_host::mono_to_stereo(&id_of("Fixture Gain")), "it takes the same width in and out");
-    assert!(!soundcraft_vst3_host::mono_to_stereo(&id_of("Fixture Synth")), "no input");
-    assert!(!soundcraft_vst3_host::mono_to_stereo(&id_of("Fixture Any Layout")), "accepting every layout says nothing");
+    assert!(snipesound_vst3_host::mono_to_stereo(&mono_in));
+    assert!(!snipesound_vst3_host::mono_to_stereo(&id_of("Fixture Gain")), "it takes the same width in and out");
+    assert!(!snipesound_vst3_host::mono_to_stereo(&id_of("Fixture Synth")), "no input");
+    assert!(!snipesound_vst3_host::mono_to_stereo(&id_of("Fixture Any Layout")), "accepting every layout says nothing");
     // On a stereo strip it runs in that layout, and hears both sides.
-    let mut p = soundcraft_vst3_host::create(&mono_in).unwrap();
+    let mut p = snipesound_vst3_host::create(&mono_in).unwrap();
     p.prepare(48_000.0, 64, 2);
     let mut io = vec![vec![0.0f32; 64], vec![0.5f32; 64]];
     p.process(&mut io, 64);
@@ -159,11 +159,11 @@ fn gain_processes_audio_and_follows_params() {
 
 /// #722 (audit #885): `set_param` runs on the audio thread and must never call the plugin's
 /// edit controller — real controllers are not internally synchronised, so a call racing the UI
-/// thread's crashes the plugin and SoundCraft with it. The fixture aborts the process if a
+/// thread's crashes the plugin and SnipeSound with it. The fixture aborts the process if a
 /// controller method runs off the thread that created the instance.
 #[test]
 fn params_set_on_the_audio_thread_never_reach_the_controller() {
-    let mut p = soundcraft_vst3_host::create(&id_of("Fixture Gain")).unwrap();
+    let mut p = snipesound_vst3_host::create(&id_of("Fixture Gain")).unwrap();
     p.prepare(48_000.0, 64, 2);
     let p = std::thread::spawn(move || {
         // "Gain" (plain 0..2 → normalized 0..1) and "Freq" (log) are both `Mapping::Plain`:
@@ -186,7 +186,7 @@ fn params_set_on_the_audio_thread_never_reach_the_controller() {
 /// frequency that was set, also between the points the host sampled the curve at.
 #[test]
 fn log_param_reaches_the_processor_at_the_frequency_set() {
-    let mut p = soundcraft_vst3_host::create(&id_of("Fixture Gain")).unwrap();
+    let mut p = snipesound_vst3_host::create(&id_of("Fixture Gain")).unwrap();
     p.prepare(48_000.0, 64, 2);
     let mut io = vec![vec![0.0f32; 64]; 2];
     let tenth_cent = 2f64.ln() / 12_000.0;
@@ -234,7 +234,7 @@ fn a_setting_restored_on_a_flat_of_the_curve_reaches_the_processor_as_saved() {
             .unwrap()
         })
     };
-    let mut p = soundcraft_vst3_host::create(&id_of("Fixture Gain")).unwrap();
+    let mut p = snipesound_vst3_host::create(&id_of("Fixture Gain")).unwrap();
     assert!(p.load_state(&state));
     p.prepare(48_000.0, 64, 2);
     let stored = p.param("15").unwrap();
@@ -305,16 +305,16 @@ fn cc_param(n: u32) -> String {
 #[test]
 fn prepare_does_not_play_untouched_midi_controller_params() {
     let id = id_of("Fixture CC Synth");
-    let info = soundcraft_vst3_host::plugin_info(&id).unwrap();
+    let info = snipesound_vst3_host::plugin_info(&id).unwrap();
     assert_eq!(info.params.len(), 16 * 130);
-    let block = |p: &mut Box<dyn soundcraft_dsp::Plugin>| {
+    let block = |p: &mut Box<dyn snipesound_dsp::Plugin>| {
         let mut io = vec![vec![9.0f32; 64], vec![9.0f32; 64]];
         p.process(&mut io, 64);
         io[0][63]
     };
 
     // Automation: one value right after prepare (the mixer sends a steady value only once).
-    let mut p = soundcraft_vst3_host::create(&id).unwrap();
+    let mut p = snipesound_vst3_host::create(&id).unwrap();
     p.prepare(48_000.0, 64, 2);
     assert!(p.set_param(&cc_param(5), 1.0));
     assert!((block(&mut p) - 1.0).abs() < 1e-6, "CC 5 from automation was reset");
@@ -331,7 +331,7 @@ fn prepare_does_not_play_untouched_midi_controller_params() {
     assert!(block(&mut p).abs() < 1e-6, "CC 5 set to its default was lost on re-prepare");
 
     // A clip's controller message in the first block after prepare.
-    let mut p = soundcraft_vst3_host::create(&id).unwrap();
+    let mut p = snipesound_vst3_host::create(&id).unwrap();
     p.prepare(48_000.0, 64, 2);
     p.midi(0, [0xB0, 5, 64]);
     assert!((block(&mut p) - 64.0 / 127.0).abs() < 1e-6, "CC 5 from a clip was reset");
@@ -342,13 +342,13 @@ fn prepare_does_not_play_untouched_midi_controller_params() {
 #[test]
 fn stored_defaults_do_not_play_untouched_midi_controller_params() {
     let id = id_of("Fixture CC Synth");
-    let info = soundcraft_vst3_host::plugin_info(&id).unwrap();
-    let block = |p: &mut Box<dyn soundcraft_dsp::Plugin>| {
+    let info = snipesound_vst3_host::plugin_info(&id).unwrap();
+    let block = |p: &mut Box<dyn snipesound_dsp::Plugin>| {
         let mut io = vec![vec![9.0f32; 64], vec![9.0f32; 64]];
         p.process(&mut io, 64);
         io[0][63]
     };
-    let mut p = soundcraft_vst3_host::create(&id).unwrap();
+    let mut p = snipesound_vst3_host::create(&id).unwrap();
     p.prepare(48_000.0, 64, 2);
     for param in info.params {
         assert!(p.set_param(param.id, param.default));
@@ -365,8 +365,8 @@ fn stored_defaults_do_not_play_untouched_midi_controller_params() {
 #[test]
 fn a_controller_reset_set_after_another_stand_in_is_played() {
     let id = id_of("Fixture CC Synth");
-    let info = soundcraft_vst3_host::plugin_info(&id).unwrap();
-    let mut p = soundcraft_vst3_host::create(&id).unwrap();
+    let info = snipesound_vst3_host::plugin_info(&id).unwrap();
+    let mut p = snipesound_vst3_host::create(&id).unwrap();
     p.prepare(48_000.0, 64, 2);
     let mut io = vec![vec![9.0f32; 64], vec![9.0f32; 64]];
     // An old session: one stand-in was moved, all others are stored at their defaults.
@@ -386,7 +386,7 @@ fn a_controller_reset_set_after_another_stand_in_is_played() {
 fn a_stand_in_restored_away_from_its_default_is_sent() {
     let value = 0.5f32;
     for stored in [false, true] {
-        let mut p = soundcraft_vst3_host::create(&id_of("Fixture CC Synth")).unwrap();
+        let mut p = snipesound_vst3_host::create(&id_of("Fixture CC Synth")).unwrap();
         p.prepare(48_000.0, 64, 2);
         assert!(p.load_state(&f64::from(value).to_le_bytes()));
         assert_eq!(p.param(&cc_param(5)), Some(value));
@@ -410,9 +410,9 @@ fn a_stand_in_restored_away_from_its_default_is_sent() {
 #[test]
 fn only_what_a_block_took_makes_a_stored_default_a_change() {
     let id = id_of("Fixture CC Synth");
-    let info = soundcraft_vst3_host::plugin_info(&id).unwrap();
+    let info = snipesound_vst3_host::plugin_info(&id).unwrap();
     let mut io = vec![vec![9.0f32; 64], vec![9.0f32; 64]];
-    let mut p = soundcraft_vst3_host::create(&id).unwrap();
+    let mut p = snipesound_vst3_host::create(&id).unwrap();
     p.prepare(48_000.0, 64, 2);
     assert!(p.set_param(&cc_param(11), 1.0));
     p.process(&mut io, 64);
@@ -421,7 +421,7 @@ fn only_what_a_block_took_makes_a_stored_default_a_change() {
     p.process(&mut io, 64);
     assert!(io[1][63].abs() < 1e-6, "CC 121 set after CC 11 was not sent");
     // Also when CC 11 was only sent again by preparing.
-    let mut p = soundcraft_vst3_host::create(&id).unwrap();
+    let mut p = snipesound_vst3_host::create(&id).unwrap();
     p.prepare(48_000.0, 64, 2);
     p.process(&mut io, 64);
     assert!((io[1][63] - 0.75).abs() < 1e-6);
@@ -429,7 +429,7 @@ fn only_what_a_block_took_makes_a_stored_default_a_change() {
     p.process(&mut io, 64);
     assert!(io[1][63].abs() < 1e-6, "CC 121 set after a re-sent CC 11 was not sent");
 
-    let mut p = soundcraft_vst3_host::create(&id).unwrap();
+    let mut p = snipesound_vst3_host::create(&id).unwrap();
     p.prepare(48_000.0, 64, 2);
     p.midi(0, [0xB0, 5, 64]);
     p.reset();
@@ -445,7 +445,7 @@ fn only_what_a_block_took_makes_a_stored_default_a_change() {
 /// have reset it, so it is sent again although the host never set it.
 #[test]
 fn an_automatable_parameter_with_a_controller_is_sent_again_after_activating() {
-    let mut p = soundcraft_vst3_host::create(&id_of("Fixture CC Synth")).unwrap();
+    let mut p = snipesound_vst3_host::create(&id_of("Fixture CC Synth")).unwrap();
     p.prepare(48_000.0, 64, 2);
     let mut io = vec![vec![9.0f32; 64], vec![9.0f32; 64]];
     p.process(&mut io, 64);
@@ -455,14 +455,14 @@ fn an_automatable_parameter_with_a_controller_is_sent_again_after_activating() {
 
 /// The gain fixture with a constant input, so the output is its gain (plain, 0 to 2) at each
 /// sample. MIDI CC 5 drives the same parameter "7".
-fn gain_block(p: &mut Box<dyn soundcraft_dsp::Plugin>) -> Vec<f32> {
+fn gain_block(p: &mut Box<dyn snipesound_dsp::Plugin>) -> Vec<f32> {
     let mut io = vec![vec![1.0f32; 64]; 2];
     p.process(&mut io, 64);
     io.remove(0)
 }
 
-fn prepared_gain() -> Box<dyn soundcraft_dsp::Plugin> {
-    let mut p = soundcraft_vst3_host::create(&id_of("Fixture Gain")).unwrap();
+fn prepared_gain() -> Box<dyn snipesound_dsp::Plugin> {
+    let mut p = snipesound_vst3_host::create(&id_of("Fixture Gain")).unwrap();
     p.prepare(48_000.0, 64, 2);
     p
 }
@@ -530,7 +530,7 @@ fn reset_after_all_notes_off_still_releases_held_voices() {
 /// next block starts from silence, not from the old tail.
 #[test]
 fn reset_drops_what_an_effect_still_holds() {
-    let mut p = soundcraft_vst3_host::create(&id_of("Fixture Echo")).unwrap();
+    let mut p = snipesound_vst3_host::create(&id_of("Fixture Echo")).unwrap();
     p.prepare(48_000.0, 64, 2);
     let mut io = vec![vec![0.5f32; 64]; 2];
     p.process(&mut io, 64);
@@ -819,7 +819,7 @@ fn reactivate_sends_every_parameter_again_when_the_plugin_forgot_them() {
 /// sets is sent as usual.
 #[test]
 fn a_value_the_plugin_cannot_report_is_not_replaced_by_its_default() {
-    use soundcraft_dsp::Plugin;
+    use snipesound_dsp::Plugin;
     let mut p = fixture_gain();
     p.set_param("7", 1.5);
     assert_eq!(block(&mut p), 1.5);
@@ -842,7 +842,7 @@ fn a_value_the_plugin_cannot_report_is_not_replaced_by_its_default() {
 /// reports the parameter, the old value is not sent over the loaded one.
 #[test]
 fn a_value_the_plugin_stops_reporting_after_a_state_load_is_not_sent_again() {
-    use soundcraft_dsp::Plugin;
+    use snipesound_dsp::Plugin;
     let mut p = fixture_gain();
     p.set_param("7", 1.5);
     block(&mut p);
@@ -862,7 +862,7 @@ fn a_value_the_plugin_stops_reporting_after_a_state_load_is_not_sent_again() {
 /// without the session: that doesn't hold every parameter of an instrument.
 #[test]
 fn an_edit_in_the_plugins_window_reaches_the_processor() {
-    use soundcraft_dsp::Plugin;
+    use snipesound_dsp::Plugin;
     let mut p = fixture_gain();
     let mut state = p.state_reader().unwrap();
     assert_eq!(block(&mut p), 0.5, "before the window's edits are read");
@@ -881,7 +881,7 @@ fn an_edit_in_the_plugins_window_reaches_the_processor() {
 /// What the host does after an edit in the plugin's window wins: a value it sets, or a state.
 #[test]
 fn an_edit_in_the_plugins_window_does_not_undo_what_the_host_does_after_it() {
-    use soundcraft_dsp::Plugin;
+    use snipesound_dsp::Plugin;
     let mut p = fixture_gain();
     p.set_param("7", 1.5);
     block(&mut p);
@@ -904,7 +904,7 @@ fn an_edit_in_the_plugins_window_does_not_undo_what_the_host_does_after_it() {
 /// in meanwhile, so at their shared sample the controller point still wins.
 #[test]
 fn a_resent_host_value_does_not_beat_a_later_controller_point() {
-    use soundcraft_dsp::Plugin;
+    use snipesound_dsp::Plugin;
     let mut p = fixture_gain();
     assert!(Plugin::set_param(&mut p, "7", 2.0));
     Plugin::midi(&mut p, 0, [0xB0, 5, 32]);

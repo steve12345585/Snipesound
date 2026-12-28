@@ -1,13 +1,13 @@
 //! Finer waveform detail for audio played from disk.
 //!
-//! A streamed source keeps one (min, max) per [`soundcraft_mix::OVERVIEW_FRAMES`] frames in memory,
+//! A streamed source keeps one (min, max) per [`snipesound_mix::OVERVIEW_FRAMES`] frames in memory,
 //! too coarse once a point covers fewer frames than a few of those. Zoomed in further, the part of
 //! the file on screen is read again on a background thread, as short runs or, closer still, as its
 //! samples, and the overview is drawn until it is there. What was read stays in memory up to
 //! [`LIMIT`], the parts shown longest ago going first.
 
 use craft_audio::peaks::Peaks;
-use soundcraft_mix::{OVERVIEW_FRAMES, StreamedAudio};
+use snipesound_mix::{OVERVIEW_FRAMES, StreamedAudio};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
@@ -313,7 +313,7 @@ impl Store {
         let work = move || {
             loop {
                 // Playback comes first: a slow disk is left to it.
-                while soundcraft_mix::playback_reading() {
+                while snipesound_mix::playback_reading() {
                     std::thread::sleep(PLAYBACK_WAIT);
                 }
                 let next = {
@@ -389,12 +389,12 @@ impl Detail {
 #[cfg(test)]
 mod tests {
     use super::{BLOCK, Detail, Level, Slot, State, Store, extent};
-    use soundcraft_mix::StreamedAudio;
+    use snipesound_mix::StreamedAudio;
     use std::sync::Arc;
 
-    fn stream(blocks: u64) -> (Arc<soundcraft_model::SourceAudio>, Arc<StreamedAudio>) {
-        let audio = soundcraft_mix::open_streamed_mono("t".as_ref(), 48_000, blocks * BLOCK, |_, n| Ok(vec![0.0; n]), None).unwrap();
-        let st = soundcraft_mix::streamed(&audio).unwrap();
+    fn stream(blocks: u64) -> (Arc<snipesound_model::SourceAudio>, Arc<StreamedAudio>) {
+        let audio = snipesound_mix::open_streamed_mono("t".as_ref(), 48_000, blocks * BLOCK, |_, n| Ok(vec![0.0; n]), None).unwrap();
+        let st = snipesound_mix::streamed(&audio).unwrap();
         (audio, st)
     }
 

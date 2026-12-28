@@ -1,7 +1,7 @@
 //! Record Safe: a track that nothing may record-enable. It is kept with the session's flags, by
-//! track, so an older SoundCraft opens the session as before.
+//! track, so an older SnipeSound opens the session as before.
 
-use soundcraft_model::{Session, TrackId};
+use snipesound_model::{Session, TrackId};
 
 /// Why `mix.record_arm` refuses when every track it is given is in Record Safe.
 pub const REFUSAL: &str = "the track is in Record Safe: turn that off first (mix.record_safe)";

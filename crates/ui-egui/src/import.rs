@@ -7,8 +7,8 @@
 
 use crate::SoundApp;
 use serde_json::Value;
-use soundcraft_engine::file_access;
-use soundcraft_engine::io::same_bounce_file;
+use snipesound_engine::file_access;
+use snipesound_engine::io::same_bounce_file;
 use std::collections::VecDeque;
 use std::path::Path;
 
@@ -42,7 +42,7 @@ pub(crate) enum Prepared {
     /// Nothing: the file is read in its turn.
     No,
     /// The audio, decoded for this session's rate.
-    Ready(Box<soundcraft_engine::io::DecodedImport>),
+    Ready(Box<snipesound_engine::io::DecodedImport>),
     /// A worker that is decoding it for `rate` and will send it here.
     #[cfg(not(target_arch = "wasm32"))]
     Decoding { rate: u32, rx: Decoding },
@@ -50,7 +50,7 @@ pub(crate) enum Prepared {
 
 /// Where a worker sends the file it decoded.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) type Decoding = std::sync::mpsc::Receiver<Result<soundcraft_engine::io::DecodedImport, String>>;
+pub(crate) type Decoding = std::sync::mpsc::Receiver<Result<snipesound_engine::io::DecodedImport, String>>;
 
 /// How long closing the app waits for import workers to stop. A conversion stops within a block;
 /// an in-memory decode can't stop early, and is left to finish on its own after this.
@@ -70,7 +70,7 @@ struct Queued {
     doc: Option<u64>,
     /// The file's audio, when it was decoded already (while it hovered) but an earlier import was still running or
     /// waiting: it is placed in its turn, without reading the file again.
-    ready: Option<Box<soundcraft_engine::io::DecodedImport>>,
+    ready: Option<Box<snipesound_engine::io::DecodedImport>>,
     /// How often a movie was read again because its file changed while it was read.
     tries: u8,
 }
@@ -116,8 +116,8 @@ impl Kind {
 /// What the worker made of a file.
 #[cfg(not(target_arch = "wasm32"))]
 enum Ready {
-    Audio(Box<soundcraft_engine::io::DecodedImport>),
-    Movie(Box<soundcraft_engine::io::PreparedMovie>),
+    Audio(Box<snipesound_engine::io::DecodedImport>),
+    Movie(Box<snipesound_engine::io::PreparedMovie>),
 }
 
 type Roots = std::sync::Arc<file_access::AutomationRoots>;
@@ -362,12 +362,12 @@ pub(crate) fn place(app: &mut SoundApp, params: Value, prepared: Prepared) {
 
 /// Whether `decoded`, read while its file hovered, plays the original although the open session would have
 /// its own copy of a file that was picked: the original may be on a card about to be ejected.
-fn lacks_copy(app: &SoundApp, decoded: &soundcraft_engine::io::DecodedImport) -> bool {
+fn lacks_copy(app: &SoundApp, decoded: &snipesound_engine::io::DecodedImport) -> bool {
     decoded.lacks_copy(app.engine.path.is_some())
 }
 
 /// Places `job`'s file from its audio, decoded already.
-fn place_ready(app: &mut SoundApp, job: Queued, decoded: soundcraft_engine::io::DecodedImport) {
+fn place_ready(app: &mut SoundApp, job: Queued, decoded: snipesound_engine::io::DecodedImport) {
     app.engine.offer_import(decoded);
     run_job(app, job);
     app.engine.drop_offered_imports();
@@ -447,7 +447,7 @@ fn spawn(app: &mut SoundApp, job: Queued, ctx: &egui::Context) {
             Err(why) => (None, Some(why)),
         }
     };
-    let large = file_access::confine(roots.as_ref(), || soundcraft_engine::io::LargeImport::for_session(&app.engine, unsaved.as_deref()));
+    let large = file_access::confine(roots.as_ref(), || snipesound_engine::io::LargeImport::for_session(&app.engine, unsaved.as_deref()));
     let cancel = large.as_ref().map_or_else(Default::default, |l| std::sync::Arc::clone(&l.cancel));
     let converts_into = large.as_ref().filter(|_| !linking(params) && !into_media_folder).map(|l| l.dir.clone());
     let (tx, rx) = std::sync::mpsc::channel();
@@ -701,7 +701,7 @@ mod tests {
     #[test]
     fn a_cancelled_link_keeps_its_slot_until_the_decoder_returns() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let (tx, rx) = std::sync::mpsc::channel();
         let job = Queued::new(&app, Kind::Audio, json!({"path":"old.wav","link":true}));
         app.imports.running = Some(Running {
@@ -735,7 +735,7 @@ mod tests {
     #[test]
     fn a_dropped_file_whose_hover_decode_fails_is_read_again_in_its_turn() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.run("track.new", json!({"kind": "audio", "format": "stereo", "name": "FX"})).unwrap();
         let track = app.engine.session().tracks[0].id;
         let wav = tone_wav("hover-refused.wav");
@@ -764,12 +764,12 @@ mod tests {
         std::fs::write(&wav, craft_audio::encode(&buf, &craft_audio::EncodeOptions::default()).unwrap()).unwrap();
         let wav = wav.to_str().unwrap();
         for ready in [true, false] {
-            let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+            let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
             let folder = dir.path().join(format!("session-{ready}"));
             std::fs::create_dir(&folder).unwrap();
-            app.run("session.save", json!({"path": folder.join("s.soundcraft")})).unwrap();
+            app.run("session.save", json!({"path": folder.join("s.snipesound")})).unwrap();
             let rate = app.engine.session().sample_rate.hz();
-            let decoded = soundcraft_engine::io::decode_import(wav, rate).unwrap();
+            let decoded = snipesound_engine::io::decode_import(wav, rate).unwrap();
             assert!(decoded.plays_original(), "long enough to play from disk");
             let prepared = if ready {
                 Prepared::Ready(Box::new(decoded))
@@ -782,7 +782,7 @@ mod tests {
             settle(&mut app, &ctx);
             assert!(app.ui.status.starts_with("Imported long.wav"), "{}", app.ui.status);
             let s = app.engine.session();
-            let played = soundcraft_mix::streamed(s.pool.get(s.sources[0].id).unwrap()).expect("plays from disk");
+            let played = snipesound_mix::streamed(s.pool.get(s.sources[0].id).unwrap()).expect("plays from disk");
             assert!(played.path().starts_with(&folder), "plays {}", played.path().display());
         }
     }
@@ -798,25 +798,25 @@ mod tests {
         let long = dir.path().join("long.wav");
         std::fs::write(&long, craft_audio::encode(&buf, &craft_audio::EncodeOptions::default()).unwrap()).unwrap();
         let long = long.to_str().unwrap();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let rate = app.engine.session().sample_rate.hz();
         let first = tone_wav("queue-first.wav");
         let (tx, rx) = std::sync::mpsc::channel();
         place(&mut app, json!({"path": first, "at": 480}), Prepared::Decoding { rate, rx });
-        let decoded = soundcraft_engine::io::decode_import(long, rate).unwrap();
+        let decoded = snipesound_engine::io::decode_import(long, rate).unwrap();
         assert!(decoded.plays_original(), "long enough to play from disk");
         place(&mut app, json!({"path": long, "at": 48_000}), Prepared::Ready(Box::new(decoded)));
         assert_eq!(app.imports.queue.len(), 1, "it waits behind the file being read");
         let folder = dir.path().join("session");
         std::fs::create_dir(&folder).unwrap();
-        app.run("session.save", json!({"path": folder.join("s.soundcraft")})).unwrap();
-        tx.send(soundcraft_engine::io::decode_import(&first, rate).map_err(|e| e.to_string())).unwrap();
+        app.run("session.save", json!({"path": folder.join("s.snipesound")})).unwrap();
+        tx.send(snipesound_engine::io::decode_import(&first, rate).map_err(|e| e.to_string())).unwrap();
         settle(&mut app, &ctx);
         assert_eq!(app.imports.spawned, 1, "read again in its turn");
         assert!(app.ui.status.starts_with("Imported long.wav"), "{}", app.ui.status);
         assert!(!app.ui.status.contains("during the last save"), "{}", app.ui.status);
         let s = app.engine.session();
-        let played: Vec<_> = s.sources.iter().filter_map(|src| soundcraft_mix::streamed(s.pool.get(src.id)?)).collect();
+        let played: Vec<_> = s.sources.iter().filter_map(|src| snipesound_mix::streamed(s.pool.get(src.id)?)).collect();
         assert_eq!(played.len(), 1, "only the long file plays from disk");
         assert!(played[0].path().starts_with(&folder), "plays {}", played[0].path().display());
     }
@@ -830,13 +830,13 @@ mod tests {
         let buf = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; 9_000_000]] };
         let wav = dir.path().join("long.wav");
         std::fs::write(&wav, craft_audio::encode(&buf, &craft_audio::EncodeOptions::default()).unwrap()).unwrap();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         start(&mut app, json!({"path": wav.to_str().unwrap()}));
         settle(&mut app, &ctx);
         assert!(app.ui.status.starts_with("Imported long.wav"), "{}", app.ui.status);
         std::fs::write(&wav, b"gone").unwrap();
         app.ui.status.clear();
-        let copy = dir.path().join("Copy").join("Copy.soundcraft");
+        let copy = dir.path().join("Copy").join("Copy.snipesound");
         let result = app.run("session.save_copy", json!({"path": copy})).unwrap();
         assert!(result["warning"].as_str().is_some_and(|w| w.contains("long.wav")), "{result}");
         assert!(app.ui.status.contains("long.wav") && app.ui.status.contains("saved without a copy"), "the status line tells it: {}", app.ui.status);
@@ -853,7 +853,7 @@ mod tests {
         let wav = dir.path().join("long.wav");
         std::fs::write(&wav, craft_audio::encode(&buf, &craft_audio::EncodeOptions::default()).unwrap()).unwrap();
         for save_while_undone in [false, true] {
-            let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+            let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
             app.autosave_dir = Some(dir.path().join(format!("Autosave-{save_while_undone}")));
             std::fs::write(&wav, craft_audio::encode(&buf, &craft_audio::EncodeOptions::default()).unwrap()).unwrap();
             start(&mut app, json!({"path": wav.to_str().unwrap()}));
@@ -864,7 +864,7 @@ mod tests {
             std::fs::write(&wav, b"gone").unwrap();
             app.run("edit.undo", json!({})).unwrap();
             if save_while_undone {
-                app.run("session.save_as", json!({"path": dir.path().join("Song").join("Song.soundcraft")})).unwrap();
+                app.run("session.save_as", json!({"path": dir.path().join("Song").join("Song.snipesound")})).unwrap();
             }
             app.autosave_changes();
             app.autosaver.as_ref().unwrap().flush().unwrap();
@@ -877,7 +877,7 @@ mod tests {
             let saved = app
                 .run(
                     "session.save_as",
-                    json!({"path": dir.path().join(format!("Redone-{save_while_undone}")).join("Redone.soundcraft"), "overwrite": true}),
+                    json!({"path": dir.path().join(format!("Redone-{save_while_undone}")).join("Redone.snipesound"), "overwrite": true}),
                 )
                 .unwrap();
             assert!(saved.get("warning").is_none_or(Value::is_null), "the audio is saved, not linked: {saved}");
@@ -889,7 +889,7 @@ mod tests {
     #[test]
     fn cancel_lets_go_of_a_dropped_file_waiting_for_its_hover_decode() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let wav = tone_wav("hover-cancelled.wav");
         let rate = app.engine.session().sample_rate.hz();
         let (tx, rx) = std::sync::mpsc::channel();
@@ -900,7 +900,7 @@ mod tests {
         start(&mut app, json!({"path": tone_wav("after-cancel.wav")}));
         step(&mut app, &ctx);
         assert_eq!(app.imports.spawned, 0, "the next file waits for the cancelled decode to end");
-        tx.send(soundcraft_engine::io::decode_import(&wav, rate).map_err(|e| e.to_string())).unwrap();
+        tx.send(snipesound_engine::io::decode_import(&wav, rate).map_err(|e| e.to_string())).unwrap();
         settle(&mut app, &ctx);
         let s = app.engine.session();
         assert_eq!(s.sources.len(), 1, "only the file imported after the cancel");
@@ -913,18 +913,18 @@ mod tests {
     #[test]
     fn a_dropped_file_with_ready_audio_waits_behind_an_earlier_drop() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.run("track.new", json!({"kind": "audio", "format": "stereo", "name": "FX"})).unwrap();
         let track = app.engine.session().tracks[0].id;
         let rate = app.engine.session().sample_rate.hz();
         let (first, second) = (tone_wav("order-first.wav"), tone_wav("order-second.wav"));
         let (tx, rx) = std::sync::mpsc::channel();
         place(&mut app, json!({"path": first, "at": 480, "track": track.0, "new_tracks": false}), Prepared::Decoding { rate, rx });
-        let ready = soundcraft_engine::io::decode_import(&second, rate).unwrap();
+        let ready = snipesound_engine::io::decode_import(&second, rate).unwrap();
         place(&mut app, json!({"path": second, "at": 48_000, "track": track.0, "new_tracks": false}), Prepared::Ready(Box::new(ready)));
         assert!(app.engine.session().track(track).unwrap().clips().is_empty(), "the later drop is not placed ahead of the earlier one");
         assert_eq!(app.imports.queue.len(), 1);
-        tx.send(soundcraft_engine::io::decode_import(&first, rate).map_err(|e| e.to_string())).unwrap();
+        tx.send(snipesound_engine::io::decode_import(&first, rate).map_err(|e| e.to_string())).unwrap();
         settle(&mut app, &ctx);
         assert_eq!(app.imports.spawned, 0, "neither file was read again");
         let starts = |app: &SoundApp| app.engine.session().track(track).unwrap().clips().iter().map(|c| c.start).collect::<Vec<_>>();
@@ -971,7 +971,7 @@ mod tests {
     #[test]
     fn a_warning_is_still_shown_after_the_rest_of_the_queue() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.imports.warnings.push((app.engine.session_serial(), "first.wav couldn't be copied.".into()));
         start(&mut app, json!({"paths": [tone_wav("after-a.wav"), tone_wav("after-b.wav")]}));
         settle(&mut app, &ctx);
@@ -991,7 +991,7 @@ mod tests {
     #[test]
     fn every_file_of_the_queue_that_warns_is_named() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let (a, b) = (tone_wav("Rain.wav"), tone_wav("Heavy Rain.wav"));
         for (path, name) in [(&a, "Rain.wav"), (&b, "Heavy Rain.wav")] {
             app.ui.say(format!("{name} couldn't be copied."));
@@ -1024,7 +1024,7 @@ mod tests {
     #[test]
     fn cancel_stops_the_running_import_and_the_waiting_ones() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         start(&mut app, json!({"paths": [tone_wav("cancel-a.wav"), tone_wav("cancel-b.wav")]}));
         step(&mut app, &ctx);
         assert!(app.imports.label().is_some(), "the first import is running");
@@ -1043,10 +1043,10 @@ mod tests {
     #[test]
     fn a_queued_import_stays_inside_the_folders_it_was_asked_in() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
-        let none = soundcraft_engine::file_access::AutomationRoots::none();
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
+        let none = snipesound_engine::file_access::AutomationRoots::none();
         let wav = tone_wav("confined.wav");
-        soundcraft_engine::file_access::confine(Some(&none), || start(&mut app, json!({"path": wav})));
+        snipesound_engine::file_access::confine(Some(&none), || start(&mut app, json!({"path": wav})));
         settle(&mut app, &ctx);
         assert!(app.engine.session().tracks.is_empty(), "the file outside the folders was imported");
         assert!(!app.ui.status.is_empty());
@@ -1057,7 +1057,7 @@ mod tests {
     #[test]
     fn the_next_import_waits_for_a_cancelled_one_to_stop() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let (still_running, rx) = std::sync::mpsc::channel();
         app.imports.stopping.push((Worker::Queue(rx), None));
         start(&mut app, json!({"path": tone_wav("after-cancel.wav")}));
@@ -1071,7 +1071,7 @@ mod tests {
 
     #[test]
     fn a_running_conversion_reserves_the_wavs_in_its_folder() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let folder = std::env::temp_dir().join("Audio Files");
         let (_tx, rx) = std::sync::mpsc::channel();
         app.imports.running = Some(Running {
@@ -1093,7 +1093,7 @@ mod tests {
     /// the folder stays reserved until it is gone.
     #[test]
     fn a_cancelled_conversion_still_reserves_the_wavs_in_its_folder() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let folder = std::env::temp_dir().join("Audio Files");
         let (_tx, rx) = std::sync::mpsc::channel();
         app.imports.stopping.push((Worker::Queue(rx), Some(folder.clone())));
@@ -1106,7 +1106,7 @@ mod tests {
     /// replaces it before the import starts.
     #[test]
     fn a_file_a_bounce_is_writing_is_not_queued_for_import() {
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
         let dir = tempfile::tempdir().unwrap();
         let (mix, other) = (dir.path().join("Mix.wav"), dir.path().join("Other.wav"));
         assert!(crate::bounce::start(&mut app, &json!({"path": mix, "start": 0, "end": 1024})));
@@ -1121,7 +1121,7 @@ mod tests {
     /// The same for a movie opened as a file: a bounce can write under a movie's name.
     #[test]
     fn a_movie_name_a_bounce_is_writing_is_not_queued_when_it_is_opened() {
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
         let dir = tempfile::tempdir().unwrap();
         let (mix, other) = (dir.path().join("Mix.mp4"), dir.path().join("Other.mp4"));
         assert!(crate::bounce::start(&mut app, &json!({"path": mix, "format": "wav", "start": 0, "end": 1024})), "{}", app.ui.status);
@@ -1154,7 +1154,7 @@ mod tests {
 
     #[test]
     fn a_failure_is_heard_together_with_an_earlier_warning() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.imports.warnings.push((app.engine.session_serial(), "first.wav couldn't be copied.".into()));
         let path = tone_wav("not-audio.wav");
         std::fs::write(&path, b"no audio here").unwrap();
@@ -1167,7 +1167,7 @@ mod tests {
     #[test]
     fn a_file_without_audio_is_reported_in_the_language_of_the_window() {
         let _language = crate::localization::enter(crate::localization::Language::Spanish);
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let path = tone_wav("sin-nada.wav");
         let nothing = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![Vec::new()] };
         std::fs::write(&path, craft_audio::encode(&nothing, &craft_audio::EncodeOptions::default()).unwrap()).unwrap();
@@ -1189,8 +1189,8 @@ mod tests {
     #[test]
     fn a_movie_imports_in_the_background_and_places_one_undoable_picture() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
-        let mp4 = movie("bg.mp4", soundcraft_video::synth::h264_mp4(30, 10).unwrap());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
+        let mp4 = movie("bg.mp4", snipesound_video::synth::h264_mp4(30, 10).unwrap());
         start(&mut app, json!({"path": tone_wav("before-movie.wav")}));
         start_video(&mut app, json!({"path": mp4, "at": 4_800}));
         assert!(app.imports.busy());
@@ -1199,7 +1199,7 @@ mod tests {
         assert_eq!(app.imports.label().map(|l| l.1), Some(1), "the movie waits for the audio file");
         settle(&mut app, &ctx);
         let s = app.engine.session();
-        let video = s.tracks.iter().find(|t| t.kind == soundcraft_model::TrackKind::Video).expect("a Video track");
+        let video = s.tracks.iter().find(|t| t.kind == snipesound_model::TrackKind::Video).expect("a Video track");
         assert_eq!(video.clips()[0].start, 4_800);
         assert_eq!(s.videos.len(), 1);
         assert!(app.ui.status.starts_with("Imported bg.mp4"), "{}", app.ui.status);
@@ -1214,14 +1214,14 @@ mod tests {
     #[test]
     fn a_dropped_file_with_ready_audio_waits_behind_a_movie_being_read() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.run("track.new", json!({"kind": "audio", "format": "stereo", "name": "FX"})).unwrap();
         let track = app.engine.session().tracks[0].id;
         let rate = app.engine.session().sample_rate.hz();
-        start_video(&mut app, json!({"path": movie("before-drop.mp4", soundcraft_video::synth::h264_mp4(30, 10).unwrap())}));
+        start_video(&mut app, json!({"path": movie("before-drop.mp4", snipesound_video::synth::h264_mp4(30, 10).unwrap())}));
         step(&mut app, &ctx);
         let wav = tone_wav("behind-movie.wav");
-        let ready = soundcraft_engine::io::decode_import(&wav, rate).unwrap();
+        let ready = snipesound_engine::io::decode_import(&wav, rate).unwrap();
         place(&mut app, json!({"path": wav, "at": 480, "track": track.0, "new_tracks": false}), Prepared::Ready(Box::new(ready)));
         let starts = |app: &SoundApp| app.engine.session().track(track).unwrap().clips().iter().map(|c| c.start).collect::<Vec<_>>();
         assert!(starts(&app).is_empty(), "the drop is not placed ahead of the movie");
@@ -1237,17 +1237,17 @@ mod tests {
     #[test]
     fn a_movie_with_a_soundtrack_imports_in_the_background_as_one_undo_step() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let sound: Vec<[i16; 2]> = (0..24_000).map(|i| [((i as f32 * 0.05).sin() * 8_000.0) as i16; 2]).collect();
-        let mp4 = movie("with-sound.mp4", soundcraft_video::synth::h264_mp4_with_sound(30, 10, &sound).unwrap());
+        let mp4 = movie("with-sound.mp4", snipesound_video::synth::h264_mp4_with_sound(30, 10, &sound).unwrap());
         start_video(&mut app, json!({"path": mp4, "at": 4_800}));
         assert!(app.engine.session().tracks.is_empty(), "nothing is placed before the movie is read");
         settle(&mut app, &ctx);
         assert!(app.ui.status.starts_with("Imported with-sound.mp4"), "{}", app.ui.status);
         let s = app.engine.session();
-        let video = s.tracks.iter().find(|t| t.kind == soundcraft_model::TrackKind::Video).expect("a Video track");
+        let video = s.tracks.iter().find(|t| t.kind == snipesound_model::TrackKind::Video).expect("a Video track");
         assert_eq!(video.clips()[0].start, 4_800);
-        let audio = s.tracks.iter().find(|t| t.kind != soundcraft_model::TrackKind::Video).expect("an audio track for the soundtrack");
+        let audio = s.tracks.iter().find(|t| t.kind != snipesound_model::TrackKind::Video).expect("an audio track for the soundtrack");
         assert_eq!(audio.clips()[0].start, 4_800);
         assert_eq!(s.sources[0].frames, 24_000, "the whole soundtrack");
         assert_eq!((s.videos.len(), s.sources.len(), s.tracks.len()), (1, 1, 2));
@@ -1261,8 +1261,8 @@ mod tests {
     #[test]
     fn a_movie_whose_picture_cannot_be_used_says_that_only_the_sound_was_imported() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
-        let mkv = movie("sound-only.mkv", soundcraft_video::synth::h264_mkv(0, Some(20_000_000)).unwrap());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
+        let mkv = movie("sound-only.mkv", snipesound_video::synth::h264_mkv(0, Some(20_000_000)).unwrap());
         start_video(&mut app, json!({"path": mkv}));
         settle(&mut app, &ctx);
         let s = app.engine.session();
@@ -1291,11 +1291,11 @@ mod tests {
     #[test]
     fn a_movie_changed_while_it_was_read_is_read_again_on_the_worker() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
-        let mp4 = movie("changed.mp4", soundcraft_video::synth::h264_mp4(30, 10).unwrap());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
+        let mp4 = movie("changed.mp4", snipesound_video::synth::h264_mp4(30, 10).unwrap());
         let rate = app.engine.session().sample_rate.hz();
-        let read = soundcraft_engine::io::prepare_movie(&mp4, rate, None).unwrap();
-        std::fs::write(&mp4, soundcraft_video::synth::h264_mp4(60, 10).unwrap()).unwrap();
+        let read = snipesound_engine::io::prepare_movie(&mp4, rate, None).unwrap();
+        std::fs::write(&mp4, snipesound_video::synth::h264_mp4(60, 10).unwrap()).unwrap();
         let hand_over = |app: &mut SoundApp, tries: u8| {
             let (tx, rx) = std::sync::mpsc::channel();
             let mut job = Queued::new(app, Kind::Movie, json!({"path": mp4}));
@@ -1322,7 +1322,7 @@ mod tests {
         settle(&mut app, &ctx);
         assert!(app.ui.status.starts_with("Imported changed.mp4"), "{}", app.ui.status);
         let s = app.engine.session();
-        let video = s.tracks.iter().find(|t| t.kind == soundcraft_model::TrackKind::Video).expect("a Video track");
+        let video = s.tracks.iter().find(|t| t.kind == snipesound_model::TrackKind::Video).expect("a Video track");
         assert_eq!(video.clips()[0].length, 120_000, "the 60 frames the file holds now");
         assert_eq!(s.videos.len(), 1);
 
@@ -1339,15 +1339,15 @@ mod tests {
     #[test]
     fn a_link_pointed_at_another_movie_while_it_was_read_is_read_again_on_the_worker() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
-        let first = movie("link-first.mp4", soundcraft_video::synth::h264_mp4(30, 10).unwrap());
-        let second = movie("link-second.mp4", soundcraft_video::synth::h264_mp4(60, 10).unwrap());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
+        let first = movie("link-first.mp4", snipesound_video::synth::h264_mp4(30, 10).unwrap());
+        let second = movie("link-second.mp4", snipesound_video::synth::h264_mp4(60, 10).unwrap());
         let link = std::path::Path::new(&first).with_file_name(format!("link-{}.mp4", std::process::id()));
         let _ = std::fs::remove_file(&link);
         std::os::unix::fs::symlink(&first, &link).unwrap();
         let path = link.to_string_lossy().into_owned();
         let rate = app.engine.session().sample_rate.hz();
-        let read = soundcraft_engine::io::prepare_movie(&path, rate, None).unwrap();
+        let read = snipesound_engine::io::prepare_movie(&path, rate, None).unwrap();
         std::fs::remove_file(&link).unwrap();
         std::os::unix::fs::symlink(&second, &link).unwrap();
         let (tx, rx) = std::sync::mpsc::channel();
@@ -1370,7 +1370,7 @@ mod tests {
         assert_eq!(app.imports.queue.front().map(|q| q.tries), Some(1), "it waits to be read again");
         settle(&mut app, &ctx);
         let s = app.engine.session();
-        let video = s.tracks.iter().find(|t| t.kind == soundcraft_model::TrackKind::Video).expect("a Video track");
+        let video = s.tracks.iter().find(|t| t.kind == snipesound_model::TrackKind::Video).expect("a Video track");
         assert_eq!(video.clips()[0].length, 120_000, "the 60 frames of the movie the link names now");
         let _ = std::fs::remove_file(&link);
     }
@@ -1380,8 +1380,8 @@ mod tests {
     #[test]
     fn a_movie_is_not_placed_in_a_session_opened_after_it_was_chosen() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
-        let mp4 = movie("other-session.mp4", soundcraft_video::synth::h264_mp4(30, 10).unwrap());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
+        let mp4 = movie("other-session.mp4", snipesound_video::synth::h264_mp4(30, 10).unwrap());
         start_video(&mut app, json!({"path": mp4.clone()}));
         step(&mut app, &ctx);
         assert!(app.imports.label().is_some(), "the first movie is being read");
@@ -1400,12 +1400,12 @@ mod tests {
     #[test]
     fn a_queued_import_is_held_to_the_folders_its_caller_was_held_to() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let allowed = std::env::temp_dir().join(format!("sc-ui-import-roots-{}", std::process::id()));
         std::fs::create_dir_all(&allowed).unwrap();
         let roots = file_access::AutomationRoots::new(&[allowed.as_path()], &[]).unwrap().unwrap();
         // Outside the agent's folder.
-        let secret_movie = movie("outside-roots.mp4", soundcraft_video::synth::h264_mp4(30, 10).unwrap());
+        let secret_movie = movie("outside-roots.mp4", snipesound_video::synth::h264_mp4(30, 10).unwrap());
         let secret_wav = tone_wav("outside-roots.wav");
         file_access::confine(Some(&roots), || {
             start_video(&mut app, json!({"path": secret_movie}));
@@ -1456,7 +1456,7 @@ mod tests {
         let ctx = egui::Context::default();
         let path = long_talk("long talk.mp4");
         for import in [start_video, open_movie] {
-            let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+            let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
             import(&mut app, json!({"path": path, "at": 4_800}));
             settle(&mut app, &ctx);
             let s = app.engine.session();
@@ -1471,7 +1471,7 @@ mod tests {
     #[test]
     fn a_file_that_is_no_movie_reports_and_the_next_import_still_runs() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         start_video(&mut app, json!({"path": movie("junk.mov", b"not a movie at all".to_vec())}));
         start(&mut app, json!({"path": tone_wav("after-junk-movie.wav")}));
         for _ in 0..2_000 {

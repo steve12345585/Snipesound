@@ -134,8 +134,8 @@ const ALT_SHIFT: Modifiers = Modifiers { alt: true, shift: true, ..Modifiers::NO
 fn alt_and_alt_shift_clicks_on_record_and_input_set_all_or_selected_tracks() {
     for mix in [false, true] {
         for (button, pick) in [
-            ("Record enable", (|t: &soundcraft_model::Track| t.mixer.record_arm) as fn(&soundcraft_model::Track) -> bool),
-            ("Input monitoring", |t: &soundcraft_model::Track| t.mixer.input_monitor),
+            ("Record enable", (|t: &snipesound_model::Track| t.mixer.record_arm) as fn(&snipesound_model::Track) -> bool),
+            ("Input monitoring", |t: &snipesound_model::Track| t.mixer.input_monitor),
         ] {
             let mut h = harness_in(false, mix);
             let at = |track: &str| format!("{button} for {track}");
@@ -166,7 +166,7 @@ fn alt_shift_click_keeps_to_the_selected_tracks_of_a_mix_group() {
             .unwrap();
         h.state_mut().run("edit.select", json!({"tracks": ["Kick", "Snare"]})).unwrap();
         click(&mut h, &format!("{button} for Kick"), ALT_SHIFT);
-        let pick: fn(&soundcraft_model::Track) -> bool = if button == "Record enable" { |t| t.mixer.record_arm } else { |t| t.mixer.input_monitor };
+        let pick: fn(&snipesound_model::Track) -> bool = if button == "Record enable" { |t| t.mixer.record_arm } else { |t| t.mixer.input_monitor };
         assert_eq!(on(&h, pick), ["Kick", "Snare"], "{button}: Bass, grouped but not selected, stays off");
     }
 }
@@ -174,10 +174,10 @@ fn alt_shift_click_keeps_to_the_selected_tracks_of_a_mix_group() {
 #[test]
 fn alt_and_alt_shift_clicks_leave_video_tracks_alone() {
     for (button, pick) in [
-        ("Record enable", (|t: &soundcraft_model::Track| t.mixer.record_arm) as fn(&soundcraft_model::Track) -> bool),
-        ("Input monitoring", |t: &soundcraft_model::Track| t.mixer.input_monitor),
+        ("Record enable", (|t: &snipesound_model::Track| t.mixer.record_arm) as fn(&snipesound_model::Track) -> bool),
+        ("Input monitoring", |t: &snipesound_model::Track| t.mixer.input_monitor),
     ] {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         for (kind, name) in [("video", "Movie"), ("midi", "Keys"), ("instrument", "Synth")] {
             app.run("track.new", json!({"kind": kind, "name": name})).unwrap();
         }
@@ -212,7 +212,7 @@ const CMD_ALT_SHIFT: Modifiers = Modifiers { shift: true, ..CMD_ALT };
 /// Names of the tracks in Record Safe.
 fn record_safe(h: &Harness<'_, SoundApp>) -> Vec<String> {
     let s = h.state().engine.session();
-    s.tracks.iter().filter(|t| soundcraft_engine::record_safe::is_on(s, t.id)).map(|t| t.name.clone()).collect()
+    s.tracks.iter().filter(|t| snipesound_engine::record_safe::is_on(s, t.id)).map(|t| t.name.clone()).collect()
 }
 
 #[test]

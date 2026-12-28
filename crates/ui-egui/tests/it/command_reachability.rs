@@ -70,7 +70,7 @@ fn menu_commands() -> HashSet<String> {
 fn every_command_has_a_ui_path() {
     let src = ui_source();
     let in_menus = menu_commands();
-    let app = soundcraft_ui_egui::SoundApp::new(soundcraft_engine::Engine::default(), None, soundcraft_ui_egui::Services::default());
+    let app = snipesound_ui_egui::SoundApp::new(snipesound_engine::Engine::default(), None, snipesound_ui_egui::Services::default());
     let mut unreached = Vec::new();
     let mut stale = Vec::new();
     for c in command_specs() {
@@ -116,7 +116,7 @@ fn every_ruler_can_be_shown_and_hidden_from_the_view_menu() {
     }
     let mut paths = Vec::new();
     leaves(&menus::tree(), &mut paths);
-    let mut app = soundcraft_ui_egui::SoundApp::new(soundcraft_engine::Engine::default(), None, soundcraft_ui_egui::Services::default());
+    let mut app = snipesound_ui_egui::SoundApp::new(snipesound_engine::Engine::default(), None, snipesound_ui_egui::Services::default());
     app.run("view.ruler_all", serde_json::json!({})).unwrap();
     let mut left = app.engine.session().edit.rulers.clone();
     for path in &paths {
@@ -141,7 +141,7 @@ fn every_ruler_can_be_shown_and_hidden_from_the_view_menu() {
 
 #[test]
 fn get_info_opens_the_session_info_window() {
-    let mut app = soundcraft_ui_egui::SoundApp::new(soundcraft_engine::Engine::default(), None, soundcraft_ui_egui::Services::default());
+    let mut app = snipesound_ui_egui::SoundApp::new(snipesound_engine::Engine::default(), None, snipesound_ui_egui::Services::default());
     let path = "File > Get Info...";
     let id = menus::command_for_path(path, &menus::ui_aliases()).unwrap();
     menus::invoke_menu(&mut app, &id, path);
@@ -207,7 +207,7 @@ fn monitor_input_on_record_enabled_tracks_follows_low_latency_monitoring_and_sho
     let path = &options.children[at + 1].path;
     assert_eq!(menus::command_for_path(path, &menus::ui_aliases()).as_deref(), Some(id));
 
-    let mut app = soundcraft_ui_egui::SoundApp::new(soundcraft_engine::demo::demo_engine(), None, soundcraft_ui_egui::Services::default());
+    let mut app = snipesound_ui_egui::SoundApp::new(snipesound_engine::demo::demo_engine(), None, snipesound_ui_egui::Services::default());
     let (enabled, checked) = menus::item_state(&app, path, Some(id));
     assert!(enabled);
     assert!(!checked, "off by default");

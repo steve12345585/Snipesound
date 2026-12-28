@@ -16,7 +16,7 @@ on:
       - Cargo.toml
       - rust-toolchain*
       - xtask/**
-      - apps/soundcraft/**
+      - apps/snipesound/**
       - crates/au-host/**
       - crates/clap-host/**
       - crates/playback/**
@@ -34,7 +34,7 @@ concurrency:
 jobs:
   gate:
     # Tracks @main so suite-wide CI fixes reach every app without a PR in each repository.
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/gate.yml@main
     with:
       os: '["windows-latest", "macos-15"]'
       # Long runs: keep them apart on main, whatever the shared default is.

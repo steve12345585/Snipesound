@@ -490,12 +490,12 @@ fn transpose(e: &mut Engine, p: &Value) -> Result<Value> {
             _ => None,
         })
         .collect();
-    let reply = midi_op(e, p, |notes| soundcraft_midi::ops::transpose(notes, st as i32))?;
+    let reply = midi_op(e, p, |notes| snipesound_midi::ops::transpose(notes, st as i32))?;
     // Polyphonic aftertouch goes with the key it belongs to.
     for (id, before) in before {
         let Some(ClipContent::Midi { sequence }) = e.session_mut().find_clip_mut(id).map(|c| &mut c.content) else { continue };
         let mut after = before.clone();
-        soundcraft_midi::ops::transpose(&mut after, st as i32);
+        snipesound_midi::ops::transpose(&mut after, st as i32);
         super::midi::pressure_transposes(&mut sequence.ctrls, &before, &after, st);
     }
     Ok(reply)
@@ -623,7 +623,7 @@ fn add_marker(e: &mut Engine, p: &Value) -> Result<Value> {
 
 /// The `track` a marker belongs to: absent → `None`; `null` → `Some(None)` (a ruler marker);
 /// a track id or name → `Some(Some(id))`. An unknown track is refused.
-fn marker_track(e: &Engine, cmd: &str, p: &Value) -> Result<Option<Option<soundcraft_model::TrackId>>> {
+fn marker_track(e: &Engine, cmd: &str, p: &Value) -> Result<Option<Option<snipesound_model::TrackId>>> {
     match p.get("track") {
         None => Ok(None),
         Some(Value::Null) => Ok(Some(None)),
@@ -871,7 +871,7 @@ mod tests {
     /// Whether every change of the tempo and of the meter is one: none repeats what is there already.
     fn each_change_is_one(e: &crate::Engine) -> bool {
         let map = &e.session().tempo;
-        let meter = |m: &soundcraft_time::MeterEvent| (m.numerator, m.denominator);
+        let meter = |m: &snipesound_time::MeterEvent| (m.numerator, m.denominator);
         map.tempos().windows(2).all(|w| w[0].bpm != w[1].bpm) && map.meters().windows(2).all(|w| meter(&w[0]) != meter(&w[1]))
     }
 
@@ -956,7 +956,7 @@ mod tests {
     #[test]
     fn song_start_goes_along_with_time_before_it() {
         let mut e = crate::Engine::default();
-        let track = e.session_mut().add_track(soundcraft_model::TrackKind::Midi, soundcraft_model::ChannelFormat::Mono, None);
+        let track = e.session_mut().add_track(snipesound_model::TrackKind::Midi, snipesound_model::ChannelFormat::Mono, None);
         e.session_mut().track_mut(track).unwrap().ticks_timebase = true;
         e.execute("midi.new_clip", &json!({"track": track.0, "start": 0, "length": 48_000})).unwrap();
         // The song starts with the clip.

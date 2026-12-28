@@ -185,7 +185,7 @@ field you click. A new row starts with its count focused and selected; Enter cre
 ### Render a MIDI file to WAV
 
 1. Start with an empty session. Choose **File › Import › MIDI…** and open your `.mid` file.
-   SoundCraft creates instrument tracks with built-in synths. Play the session to check the sound.
+   SnipeSound creates instrument tracks with built-in synths. Play the session to check the sound.
 2. To capture a synth's release or an effect tail, use the **Selector** tool in the Edit window to
    drag a time selection from the start to a point past the last note, leaving enough time for the
    sound to decay. Without a time selection, the bounce ends with the session content.
@@ -349,14 +349,14 @@ Remove-Item Env:WGPU_BACKEND                     # restore the default for later
 An explicit `gl` override can bring the driver crash back on affected systems. The macOS, Linux
 and web backend defaults are unchanged.
 
-**If SoundCraft is slow and keeps the processor busy on Windows:** a graphics card without a
+**If SnipeSound is slow and keeps the processor busy on Windows:** a graphics card without a
 DirectX 12 driver leaves only Windows' software renderer ("Microsoft Basic Render Driver"), which
-draws every frame on the CPU. At start, SoundCraft asks wgpu which DirectX 12 adapters exist (it
+draws every frame on the CPU. At start, SnipeSound asks wgpu which DirectX 12 adapters exist (it
 creates no window surface and keeps no device), and when only that software renderer is there it
-draws with OpenGL on the graphics card's own driver instead. `soundcraft.log` names the renderer it picked and why. If OpenGL can't
-start either, SoundCraft stays on the software renderer and says so in the status line; updating
+draws with OpenGL on the graphics card's own driver instead. `snipesound.log` names the renderer it picked and why. If OpenGL can't
+start either, SnipeSound stays on the software renderer and says so in the status line; updating
 the graphics driver should fix it. Setting `WGPU_BACKEND` skips the check. In v0.21.0 and earlier,
-which always use DirectX 12, start SoundCraft with `$env:WGPU_BACKEND = "gl"` as in the example
+which always use DirectX 12, start SnipeSound with `$env:WGPU_BACKEND = "gl"` as in the example
 above to get the same result.
 
 DirectX 12 shaders are compiled with FXC, which is part of Windows, so no `dxcompiler.dll` or
@@ -387,11 +387,11 @@ RISC-V (riscv64) packages are `snipesound-<ver>-linux-riscv64.deb`,
 `snipesound-<ver>-linux-riscv64.rpm`, and `snipesound-<ver>-linux-riscv64.tar.gz`
 (glibc 2.39+, e.g. Ubuntu 24.04).
 
-SoundCraft asks Linux for realtime priority for its audio threads, so other programs interrupt the
+SnipeSound asks Linux for realtime priority for its audio threads, so other programs interrupt the
 sound less. Many systems don't give it to ordinary users; the log says so then, and playback works as
 usual. To allow it, put `@audio - rtprio 95` in `/etc/security/limits.d/audio.conf`, add yourself to
 the `audio` group and sign in again. If the log names `RLIMIT_RTTIME` instead, your desktop limits how
-long its programs may work without a pause; starting SoundCraft from a terminal can help.
+long its programs may work without a pause; starting SnipeSound from a terminal can help.
 
 ### FreeBSD
 

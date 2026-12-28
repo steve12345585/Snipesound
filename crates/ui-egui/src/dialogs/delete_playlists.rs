@@ -1,8 +1,8 @@
 //! Delete Unused Playlists: the playlists no track plays, over all tracks, each with a box to choose it.
 use super::{Dialog, Dialogs, buttons_enabled};
 use serde_json::{Value, json};
-use soundcraft_engine::Engine;
-use soundcraft_model::{ClipId, Playlist, Session, Track, TrackId};
+use snipesound_engine::Engine;
+use snipesound_model::{ClipId, Playlist, Session, Track, TrackId};
 
 /// The list's tallest height, in points; it scrolls past that.
 const LIST_HEIGHT: f32 = 260.0;

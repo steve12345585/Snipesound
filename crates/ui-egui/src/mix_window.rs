@@ -125,7 +125,7 @@ fn dialog_in_main(app: &SoundApp) -> bool {
 
 /// The Mix window's own native window, while Mix is in a separate window.
 pub(crate) fn separate_viewport() -> egui::ViewportId {
-    egui::ViewportId::from_hash_of("soundcraft.mix")
+    egui::ViewportId::from_hash_of("snipesound.mix")
 }
 
 /// Whether the pass under way is that of a Mix window of its own: a key pressed in it is Mix's.
@@ -931,7 +931,7 @@ fn slot_sections(app: &mut SoundApp, ui: &mut Ui, cx: &StripCtx<'_>, mut y: f32)
         y = sec.max.y + 4.0;
         inset(ui.painter(), sec, t.strip_section);
         // An empty panel keeps the sections of all strips level.
-        if is_send && !soundcraft_mix::has_pan_and_sends(track.kind) {
+        if is_send && !snipesound_mix::has_pan_and_sends(track.kind) {
             continue;
         }
         section_label(ui, sec, title, narrow);
@@ -979,7 +979,7 @@ fn eq_section(ui: &mut Ui, cx: &StripCtx<'_>, sample_rate: f32, mut y: f32) -> f
 }
 
 /// Whether the EQ curve draws this insert: an active, unbypassed 7-band or 1-band EQ.
-fn drawn_eq(i: &soundcraft_model::Insert) -> bool {
+fn drawn_eq(i: &snipesound_model::Insert) -> bool {
     i.active && !i.bypass && matches!(i.plugin.as_str(), "eq_7band" | "eq_1band")
 }
 
@@ -997,8 +997,8 @@ fn eq_curve(track: &Track, freqs: &[f32], sample_rate: f32) -> Option<Vec<f32>> 
     for ins in track.mixer.inserts.iter().flatten().filter(|i| drawn_eq(i)) {
         let params: Vec<(&str, f32)> = ins.params.iter().map(|(k, v)| (k.as_str(), *v)).collect();
         let resp = match ins.plugin.as_str() {
-            "eq_7band" => soundcraft_dsp::eq7_response(&params, freqs, sample_rate),
-            "eq_1band" => soundcraft_dsp::eq1_response(&params, freqs, sample_rate),
+            "eq_7band" => snipesound_dsp::eq7_response(&params, freqs, sample_rate),
+            "eq_1band" => snipesound_dsp::eq1_response(&params, freqs, sample_rate),
             _ => continue,
         };
         match &mut sum {
@@ -1066,7 +1066,7 @@ fn comments_section(app: &mut SoundApp, ui: &mut Ui, cx: &StripCtx<'_>) -> Optio
                 let before = egui::text_edit::TextEditState::load(ui.ctx(), edit_id).and_then(|s| s.cursor.char_range());
                 let mut out = egui::TextEdit::multiline(&mut c)
                     .id(edit_id)
-                    .char_limit(soundcraft_model::MAX_COMMENT_CHARS)
+                    .char_limit(snipesound_model::MAX_COMMENT_CHARS)
                     .desired_width(inner_w)
                     .desired_rows(COMMENTS_ROWS)
                     // With Track Color shown the box runs down to meet the colour band.
@@ -1288,7 +1288,7 @@ fn pan_section(app: &mut SoundApp, ui: &mut Ui, cx: &StripCtx<'_>, mut y: f32) -
         y += size + rows * 11.0 + 6.0;
     } else if !track.mixer.pan.is_empty() && track.kind != TrackKind::Vca {
         // A master fader has nothing to pan. The room for the knobs stays, so its fader is level with the others.
-        let n = if soundcraft_mix::has_pan_and_sends(track.kind) { track.mixer.pan.len().min(2) } else { 0 };
+        let n = if snipesound_mix::has_pan_and_sends(track.kind) { track.mixer.pan.len().min(2) } else { 0 };
         let ks = if n == 2 { (inner_w / 2.0 - 6.0).min(32.0) } else { 34.0 };
         for i in 0..n {
             let cx = if n == 2 { x0 + inner_w * (0.25 + 0.5 * i as f32) } else { x0 + inner_w * 0.5 };
@@ -1343,7 +1343,7 @@ fn toggle_rows(app: &mut SoundApp, ui: &mut Ui, cx: &StripCtx<'_>, mut y: f32) -
             crate::solo_mute::record_input_click(app, id, mods, "mix.input_monitor", track.mixer.input_monitor);
         }
         let record_label = crate::localized_format!("Record enable for {}", track.name);
-        let safe = soundcraft_engine::record_safe::is_on(app.engine.session(), id);
+        let safe = snipesound_engine::record_safe::is_on(app.engine.session(), id);
         let size = vec2(bw, 18.0);
         let record =
             if safe { record_safe_button(&mut row, size, &record_label) } else { rec_toggle(&mut row, size, track.mixer.record_arm, &record_label) };
@@ -1424,7 +1424,7 @@ fn fader_and_meter(app: &mut SoundApp, ui: &mut Ui, cx: &StripCtx<'_>, y: f32) {
 fn displayed_volume_db(track: &Track, position: i64, overrides_automation: bool) -> f32 {
     if !overrides_automation
         && track.mixer.automation_mode.reads()
-        && track.mixer.automation_mode != soundcraft_model::AutomationMode::Write
+        && track.mixer.automation_mode != snipesound_model::AutomationMode::Write
         && let Some(lane) = track.lane(&AutoParam::Volume)
         && !lane.points.is_empty()
     {
@@ -1479,7 +1479,7 @@ impl<K: Eq + std::hash::Hash> StoppedLevels<K> {
 }
 
 /// The undo step of a move made on `before`, or None if it changed nothing.
-fn step_since(app: &SoundApp, before: &std::sync::Arc<soundcraft_model::Session>) -> Option<u64> {
+fn step_since(app: &SoundApp, before: &std::sync::Arc<snipesound_model::Session>) -> Option<u64> {
     app.engine.undo_step().filter(|_| !std::sync::Arc::ptr_eq(before, &app.engine.session_arc()))
 }
 
@@ -1504,9 +1504,9 @@ fn fader_is_grabbed(app: &SoundApp, id: TrackId) -> bool {
 /// The tracks in `lead`'s mix group whose faders (or, with `send`, whose sends in that slot) are written along when its
 /// own is ridden.
 fn ridden_members(app: &SoundApp, lead: TrackId, send: Option<usize>) -> impl Iterator<Item = &Track> {
-    use soundcraft_model::AutomationMode as M;
+    use snipesound_model::AutomationMode as M;
     let s = app.engine.session();
-    soundcraft_engine::cmd::group_members(s, lead, send)
+    snipesound_engine::cmd::group_members(s, lead, send)
         .into_iter()
         .filter_map(|id| s.track(id))
         .filter(|t| matches!(t.mixer.automation_mode, M::Touch | M::Latch | M::TouchLatch))
@@ -1534,8 +1534,8 @@ pub(crate) fn carried_members(app: &SoundApp, lead: TrackId, send: Option<usize>
 
 /// Latch keeps writing after mouse-up, so it must keep the fader on its manual value for the
 /// remainder of the pass. Before a Latch fader has been touched, it still follows playback.
-fn fader_overrides_automation(grabbed: bool, mode: soundcraft_model::AutomationMode, latched: bool) -> bool {
-    grabbed || matches!(mode, soundcraft_model::AutomationMode::Latch | soundcraft_model::AutomationMode::TouchLatch) && latched
+fn fader_overrides_automation(grabbed: bool, mode: snipesound_model::AutomationMode, latched: bool) -> bool {
+    grabbed || matches!(mode, snipesound_model::AutomationMode::Latch | snipesound_model::AutomationMode::TouchLatch) && latched
 }
 
 /// Both Mix displays follow playback while running and the edit insertion while stopped.
@@ -1873,7 +1873,7 @@ mod tests {
 
     #[test]
     fn stopped_mixer_displays_follow_the_edit_insertion() {
-        let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, Default::default());
+        let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, Default::default());
         let id = app.engine.session_mut().add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Vocal"));
         let track = app.engine.session_mut().track_mut(id).unwrap();
         track.mixer.automation_mode = AutomationMode::Read;
@@ -1894,7 +1894,7 @@ mod tests {
 
     #[test]
     fn stopped_manual_volume_remains_visible_until_read_automation_plays() {
-        let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, Default::default());
+        let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, Default::default());
         let id = app.engine.session_mut().add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Vocal"));
         let track = app.engine.session_mut().track_mut(id).unwrap();
         track.mixer.volume_db = -3.0;
@@ -1928,7 +1928,7 @@ mod tests {
     #[test]
     fn undo_keeps_a_level_set_by_hand_before_the_move_it_takes_back() {
         for start in [0.0, -9.0] {
-            let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, Default::default());
+            let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, Default::default());
             let id = app.engine.session_mut().add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Vocal"));
             let track = app.engine.session_mut().track_mut(id).unwrap();
             track.mixer.automation_mode = AutomationMode::Read;
@@ -1973,7 +1973,7 @@ mod tests {
     #[test]
     fn undo_of_a_group_move_keeps_a_member_set_by_hand() {
         for by_hand in [0.0, -6.0] {
-            let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, Default::default());
+            let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, Default::default());
             let [lead, member] = ["Lead", "Member"].map(|name| {
                 let id = app.engine.session_mut().add_track(TrackKind::Audio, ChannelFormat::Mono, Some(name));
                 let track = app.engine.session_mut().track_mut(id).unwrap();
@@ -2000,7 +2000,7 @@ mod tests {
 
     #[test]
     fn replacing_session_discards_stopped_fader_override() {
-        let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, Default::default());
+        let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, Default::default());
         let id = app.engine.session_mut().add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Old"));
         super::commit_volume(&mut app, id, -9.0);
         assert!(app.stopped_volume_overrides.contains(&id));
@@ -2022,7 +2022,7 @@ mod tests {
     #[test]
     fn grouped_drag_follows_only_the_move_from_the_visible_read_level() {
         for playing in [false, true] {
-            let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, Default::default());
+            let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, Default::default());
             let session = app.engine.session_mut();
             let lead = session.add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Lead"));
             let other = session.add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Other"));
@@ -2045,7 +2045,7 @@ mod tests {
 
     #[test]
     fn repeated_reset_of_a_playing_read_track_moves_the_group_once() {
-        let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, Default::default());
+        let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, Default::default());
         let session = app.engine.session_mut();
         let lead = session.add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Lead"));
         let other = session.add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Other"));
@@ -2069,7 +2069,7 @@ mod tests {
     fn a_stopped_mix_fader_drag_holds_its_level_until_playback() {
         use egui_kittest::{Harness, kittest::NodeT};
 
-        let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, Default::default());
+        let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, Default::default());
         let id = app.engine.session_mut().add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Vocal"));
         let track = app.engine.session_mut().track_mut(id).unwrap();
         track.mixer.automation_mode = AutomationMode::Read;

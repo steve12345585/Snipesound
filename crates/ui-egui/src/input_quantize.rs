@@ -6,8 +6,8 @@ use crate::widgets::key;
 use crate::{SoundApp, icons};
 use egui::{Align2, CornerRadius, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::json;
-use soundcraft_model::Session;
-use soundcraft_time::TICKS_PER_QUARTER;
+use snipesound_model::Session;
+use snipesound_time::TICKS_PER_QUARTER;
 
 const COMMAND: &str = "event.input_quantize";
 /// The grids on offer: the command's name for each, and how many of them make a whole note.

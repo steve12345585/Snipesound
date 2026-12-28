@@ -173,9 +173,9 @@ fn left_and_right_arrows_centre_the_edit_window_on_the_selected_clip() {
 
 #[test]
 fn keyboard_zoom_keeps_the_centred_selection_edge_in_place() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
+    snipesound_ui_egui::framework::install_headless(&ctx);
     for _ in 0..3 {
         app_frame(&ctx, &mut app, vec![]);
     }
@@ -217,7 +217,7 @@ fn keyboard_zoom_keeps_the_centred_selection_edge_in_place() {
 
 #[test]
 fn held_r_keeps_the_selection_end_centred_with_a_fractional_timeline_width() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.ui.window = MainWindow::Edit;
     app.edit_layout.timeline = [0.0, 0.0, 2680.45, 100.0];
     let ctx = egui::Context::default();
@@ -419,13 +419,13 @@ fn cmd_shift_g_suspends_all_groups_and_a_second_press_resumes_them() {
     let pc_ctrl = Modifiers { ctrl: true, command: true, ..Modifiers::NONE };
     let mac_cmd = Modifiers { mac_cmd: true, command: true, ..Modifiers::NONE };
     for (os, cmd) in [(OperatingSystem::Mac, mac_cmd), (OperatingSystem::Windows, pc_ctrl), (OperatingSystem::Nix, pc_ctrl)] {
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
         let drums = app.run("track.group", json!({"tracks": ["Kick", "Snare"], "name": "Drums"})).unwrap()["group"].clone();
         app.run("track.group", json!({"tracks": ["Bass", "Pad"], "name": "Low"})).unwrap();
         app.run("track.group", json!({"tracks": ["Hats"], "name": "Hats"})).unwrap();
         app.run("track.group_toggle", json!({"group": drums})).unwrap();
         let ctx = egui::Context::default();
-        soundcraft_ui_egui::framework::install_headless(&ctx);
+        snipesound_ui_egui::framework::install_headless(&ctx);
         ctx.set_os(os);
         for _ in 0..3 {
             type_in_app(&ctx, &mut app, &[]);
@@ -448,7 +448,7 @@ fn cmd_shift_g_suspends_all_groups_and_a_second_press_resumes_them() {
 /// Undo and Redo of a group suspension say the state they restore; undoing another edit says nothing of the groups.
 #[test]
 fn undo_and_redo_of_a_group_suspension_announce_the_restored_state() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.run("track.group", json!({"tracks": ["Kick", "Snare"], "name": "Drums"})).unwrap();
     app.run("track.group_suspend_all", json!({})).unwrap();
     for (id, says) in [("edit.undo", "Groups resumed"), ("edit.redo", "Groups suspended")] {

@@ -6,8 +6,8 @@ use super::Dialog;
 use craft_behavior::{NumberCodec, Reader};
 use craft_ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
 use serde_json::{Value, json};
-use soundcraft_model::Session;
-use soundcraft_time::{TimeFormat, Timecode};
+use snipesound_model::Session;
+use snipesound_time::{TimeFormat, Timecode};
 
 /// What tells the forms apart: the command OK runs, the dialog's title, and its row's key (the command's parameter) and
 /// label.

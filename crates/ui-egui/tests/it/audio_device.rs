@@ -34,7 +34,7 @@ fn the_audio_device_choice_is_kept_only_when_it_is_applied() {
 #[test]
 fn the_reported_latency_is_null_until_an_open_stream_reports_one() {
     // No player and no recorder: nothing is open, so nothing is reported (never a made-up zero).
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     let r = app.run("ui.audio_device", json!({})).unwrap();
     assert_eq!(r["latency"], json!({"output": null, "input": null}), "{r}");
     let r = app.run("setup.playback_engine", json!({})).unwrap();
@@ -43,7 +43,7 @@ fn the_reported_latency_is_null_until_an_open_stream_reports_one() {
 
 #[test]
 fn the_record_offset_is_set_by_command_within_its_range_without_reopening_the_device() {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     let before = app.ui.audio.clone();
     let r = app.run("ui.audio_device", json!({"record_offset": -42})).unwrap();
     assert_eq!((r["record_offset"].as_i64(), app.ui.record_offset), (Some(-42), -42));
@@ -303,7 +303,7 @@ fn the_playback_engine_sets_the_memory_for_files_played_from_disk() {
     h.run_steps(3);
     h.get_by_label("4 GB").click();
     h.run_steps(3);
-    assert_eq!(soundcraft_mix::stream_cache_limit(), 4 << 30);
+    assert_eq!(snipesound_mix::stream_cache_limit(), 4 << 30);
     assert_eq!(h.get_by_role_and_label(Role::ComboBox, name).value().as_deref(), Some("4 GB"));
     assert!(h.state().ui.status.contains("could not be saved"), "without a settings folder it says so: {}", h.state().ui.status);
     h.state_mut().run("setup.disk_cache", json!({"limit_mb": null})).unwrap();

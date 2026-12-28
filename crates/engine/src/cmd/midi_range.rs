@@ -6,8 +6,8 @@
 use super::{CommandSpec, always, bad, clip_id};
 use crate::{Engine, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_midi::{CtrlEvent, CtrlKind, Note, Sequence};
-use soundcraft_model::{ClipContent, ClipId};
+use snipesound_midi::{CtrlEvent, CtrlKind, Note, Sequence};
+use snipesound_model::{ClipContent, ClipId};
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -260,8 +260,8 @@ fn range_insert(e: &mut Engine, p: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soundcraft_midi::CtrlKind;
-    use soundcraft_model::{ChannelFormat, TrackKind};
+    use snipesound_midi::CtrlKind;
+    use snipesound_model::{ChannelFormat, TrackKind};
 
     /// A clip holding one note per `(start, length, pitch)`.
     fn clip_with(notes: &[(i64, i64, u8)]) -> (Engine, u64) {

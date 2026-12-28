@@ -54,15 +54,15 @@ fn info_exposes_visible_params_with_names() {
 #[test]
 fn only_a_mono_in_stereo_out_plugin_makes_stereo_from_mono() {
     fixture_dir();
-    assert!(soundcraft_clap_host::mono_to_stereo("clap:org.soundcraft.test.mono_in"));
-    assert!(!soundcraft_clap_host::mono_to_stereo(GAIN), "stereo in and out");
-    assert!(!soundcraft_clap_host::mono_to_stereo(SYNTH), "no input");
+    assert!(snipesound_clap_host::mono_to_stereo("clap:org.snipesound.test.mono_in"));
+    assert!(!snipesound_clap_host::mono_to_stereo(GAIN), "stereo in and out");
+    assert!(!snipesound_clap_host::mono_to_stereo(SYNTH), "no input");
 }
 
 #[test]
 fn parameter_text_is_refused_off_the_main_thread() {
     fixture_dir();
-    let mut p = soundcraft_clap_host::create(GAIN).unwrap();
+    let mut p = snipesound_clap_host::create(GAIN).unwrap();
     // The standard harness never runs tests on the main thread, on any platform. The real round
     // trip is in `editor_main_thread`.
     assert_eq!(p.value_text("3", 1.0), None, "test threads are not the main thread");
@@ -204,7 +204,7 @@ fn reset_delivers_the_releases_of_held_notes() {
 fn a_synth_that_was_off_plays_only_the_notes_after_it_is_back() {
     const REFUSED: f32 = 1_000_000.0;
     fixture_dir();
-    let mut p = soundcraft_clap_host::create(SYNTH).unwrap();
+    let mut p = snipesound_clap_host::create(SYNTH).unwrap();
     p.prepare(REFUSED, 64, 2);
     // No block runs between this note and the plugin coming back.
     p.note_on(0, 60, 127);
@@ -246,7 +246,7 @@ fn layouts_beyond_the_host_limits_are_rejected_not_truncated() {
 #[test]
 fn a_plugin_with_dozens_of_ports_plays() {
     fixture_dir();
-    let mut p = soundcraft_clap_host::create("clap:org.soundcraft.test.wide49ports").unwrap();
+    let mut p = snipesound_clap_host::create("clap:org.snipesound.test.wide49ports").unwrap();
     p.prepare(44_100.0, 64, 2);
     let mut io = vec![vec![0.5f32; 64]; 2];
     p.process(&mut io, 64);
@@ -358,14 +358,14 @@ fn editors_refuse_to_open_off_the_main_thread() {
 #[test]
 fn setting_the_user_folders_keeps_folders_added_otherwise() {
     let dir = fixture_dir();
-    soundcraft_clap_host::scan();
+    snipesound_clap_host::scan();
     let user = PrivateDir::new("sc-clap-user-dirs");
     let user = user.0.clone();
     // The user's folders change (the engine sets them on every read of its marks), with a scan already done.
-    soundcraft_clap_host::set_search_dirs(vec![user.clone()]);
-    soundcraft_clap_host::set_search_dirs(Vec::new());
-    assert!(soundcraft_clap_host::search_dirs().1.iter().any(|d| d == dir), "the added folder is still searched");
-    assert!(soundcraft_clap_host::cached().unwrap_or_default().iter().any(|d| d.id == GAIN), "and its plugins still listed");
+    snipesound_clap_host::set_search_dirs(vec![user.clone()]);
+    snipesound_clap_host::set_search_dirs(Vec::new());
+    assert!(snipesound_clap_host::search_dirs().1.iter().any(|d| d == dir), "the added folder is still searched");
+    assert!(snipesound_clap_host::cached().unwrap_or_default().iter().any(|d| d.id == GAIN), "and its plugins still listed");
 }
 
 /// The plugins an added folder holds stay listed when another file is read again, even when that read fails.
@@ -375,8 +375,8 @@ fn reading_another_file_again_keeps_the_added_folders_plugins() {
     let junk = PrivateDir::new("sc-clap-junk");
     let broken = junk.0.join("Broken.clap");
     std::fs::write(&broken, b"not a plugin").unwrap();
-    assert!(soundcraft_clap_host::rescan_file(&broken).is_err());
-    assert!(soundcraft_clap_host::cached().unwrap_or_default().iter().any(|d| d.id == GAIN), "the fixture is still listed");
+    assert!(snipesound_clap_host::rescan_file(&broken).is_err());
+    assert!(snipesound_clap_host::cached().unwrap_or_default().iter().any(|d| d.id == GAIN), "the fixture is still listed");
 }
 
 /// A folder only this test can write, made fresh (never one that was already there, which someone else could have

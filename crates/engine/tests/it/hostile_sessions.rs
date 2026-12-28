@@ -71,7 +71,7 @@ fn positions_at_the_ends_of_the_range_do_not_overflow_commands() {
 /// that differ only in their place in a list (two clips' starts) count as one.
 #[test]
 fn every_number_at_the_ends_of_its_range_loads_and_renders() {
-    let (demo, base) = (soundcraft_engine::demo::demo_engine(), demo_json());
+    let (demo, base) = (snipesound_engine::demo::demo_engine(), demo_json());
     let mut paths = Vec::new();
     number_paths(&base, String::new(), &mut paths);
     let mut seen = std::collections::BTreeSet::new();
@@ -87,9 +87,9 @@ fn every_number_at_the_ends_of_its_range_loads_and_renders() {
             let mut v = base.clone();
             *v.pointer_mut(path).unwrap() = value.clone();
             let finite = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let mut s = soundcraft_model::Session::from_json(&v.to_string()).ok()?;
+                let mut s = snipesound_model::Session::from_json(&v.to_string()).ok()?;
                 s.pool = demo.session().pool.clone();
-                let out = soundcraft_mix::render_range(&s, soundcraft_time::Range::new(0, 1024), 512);
+                let out = snipesound_mix::render_range(&s, snipesound_time::Range::new(0, 1024), 512);
                 Some(out.iter().flatten().all(|x| x.is_finite()))
             }));
             loaded += usize::from(matches!(finite, Ok(Some(_))));

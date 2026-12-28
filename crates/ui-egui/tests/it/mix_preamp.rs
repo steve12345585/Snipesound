@@ -6,19 +6,19 @@ use egui_kittest::{
     kittest::{NodeT, Queryable},
 };
 use serde_json::json;
-use soundcraft_model::TrackKind;
-use soundcraft_ui_egui::{Services, SoundApp};
+use snipesound_model::TrackKind;
+use snipesound_ui_egui::{Services, SoundApp};
 
 #[test]
 fn input_trim_is_offered_on_audio_strips_only() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     // The demo has no MIDI track: add one, so every kind without an audio input is covered.
     app.run("track.new", json!({"name": "Seq", "kind": "midi"})).unwrap();
     app.run("window.mix", json!({})).unwrap();
     app.run("view.mix_section", json!({"section": "mic_preamps"})).unwrap();
     let tracks: Vec<(String, TrackKind)> = app.engine.session().tracks.iter().map(|t| (t.name.clone(), t.kind)).collect();
     let mut h = egui_kittest::Harness::builder()
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .with_size(egui::vec2(1600.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut SoundApp| {
@@ -48,13 +48,13 @@ fn input_trim_is_offered_on_audio_strips_only() {
 /// The trim's name starts with the row's visible label, in the interface language.
 #[test]
 fn input_trim_is_named_by_its_translated_label() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.run("window.mix", json!({})).unwrap();
     app.run("view.mix_section", json!({"section": "mic_preamps"})).unwrap();
-    app.ui.language = soundcraft_ui_egui::localization::Language::French;
+    app.ui.language = snipesound_ui_egui::localization::Language::French;
     let name = app.engine.session().tracks.iter().find(|t| t.kind == TrackKind::Audio).map(|t| t.name.clone()).unwrap();
     let mut h = egui_kittest::Harness::builder()
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .with_size(egui::vec2(1600.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut SoundApp| {
@@ -64,7 +64,7 @@ fn input_trim_is_named_by_its_translated_label() {
             app,
         );
     h.run_steps(4);
-    let label = soundcraft_ui_egui::localization::Language::French.text("PREAMP");
+    let label = snipesound_ui_egui::localization::Language::French.text("PREAMP");
     assert_ne!(label, "PREAMP", "the test runs in French");
     assert!(
         h.query_all_by_label_contains(&name).any(|n| n.accesskit_node().label().is_some_and(|l| l.starts_with(label))),
@@ -76,11 +76,11 @@ fn input_trim_is_named_by_its_translated_label() {
 /// sets its level. Its strip shows that trim and sets it back to 0 dB, and Undo brings it back.
 #[test]
 fn a_saved_trim_on_a_track_without_input_shows_and_resets() {
-    let mut engine = soundcraft_engine::Engine::default();
+    let mut engine = snipesound_engine::Engine::default();
     for (name, kind) in [("Keys", "instrument"), ("Seq", "midi"), ("Pad", "instrument")] {
         engine.execute("track.new", &json!({"name": name, "kind": kind})).unwrap();
     }
-    let id = |e: &soundcraft_engine::Engine, n: &str| e.session().tracks.iter().find(|t| t.name == n).unwrap().id;
+    let id = |e: &snipesound_engine::Engine, n: &str| e.session().tracks.iter().find(|t| t.name == n).unwrap().id;
     for name in ["Keys", "Seq"] {
         let t = id(&engine, name);
         engine.execute("mix.trim", &json!({"tracks": [t.0], "db": -12.0})).unwrap();
@@ -89,7 +89,7 @@ fn a_saved_trim_on_a_track_without_input_shows_and_resets() {
     app.run("window.mix", json!({})).unwrap();
     app.run("view.mix_section", json!({"section": "mic_preamps"})).unwrap();
     let mut h = egui_kittest::Harness::builder()
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .with_size(egui::vec2(1600.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut SoundApp| {
@@ -126,7 +126,7 @@ fn a_saved_trim_on_a_track_without_input_shows_and_resets() {
 /// its strip offers no reset, as if it did.
 #[test]
 fn master_and_vca_strips_offer_no_trim_reset() {
-    let mut engine = soundcraft_engine::Engine::default();
+    let mut engine = snipesound_engine::Engine::default();
     for (name, kind) in [("Main", "master"), ("Lead", "vca"), ("Keys", "instrument")] {
         engine.execute("track.new", &json!({"name": name, "kind": kind})).unwrap();
     }
@@ -138,7 +138,7 @@ fn master_and_vca_strips_offer_no_trim_reset() {
     app.run("window.mix", json!({})).unwrap();
     app.run("view.mix_section", json!({"section": "mic_preamps"})).unwrap();
     let mut h = egui_kittest::Harness::builder()
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .with_size(egui::vec2(1600.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut SoundApp| {
@@ -161,7 +161,7 @@ fn master_and_vca_strips_offer_no_trim_reset() {
 /// whole, not cut off behind the word for the action.
 #[test]
 fn a_saved_trim_shows_its_amount_in_a_narrow_strip() {
-    let mut engine = soundcraft_engine::Engine::default();
+    let mut engine = snipesound_engine::Engine::default();
     for (name, kind) in [("Keys", "instrument"), ("Seq", "midi")] {
         engine.execute("track.new", &json!({"name": name, "kind": kind})).unwrap();
         let t = engine.session().tracks.iter().find(|t| t.name == name).unwrap().id;
@@ -172,7 +172,7 @@ fn a_saved_trim_shows_its_amount_in_a_narrow_strip() {
     app.run("view.mix_section", json!({"section": "mic_preamps"})).unwrap();
     app.ui.narrow_mix = true;
     let mut h = egui_kittest::Harness::builder()
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .with_size(egui::vec2(1600.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut SoundApp| {
@@ -206,12 +206,12 @@ fn a_saved_trim_shows_its_amount_in_a_narrow_strip() {
 
 #[test]
 fn an_input_trim_typed_in_the_mix_window_is_one_undo_step_also_with_digits_selected_with_the_mouse() {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     app.run("track.new", json!({"name": "Gtr"})).unwrap();
     app.run("window.mix", json!({})).unwrap();
     app.run("view.mix_section", json!({"section": "mic_preamps"})).unwrap();
     let mut h = egui_kittest::Harness::builder()
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .with_size(egui::vec2(1600.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut SoundApp| {

@@ -146,7 +146,7 @@ mod tests {
     fn a_file_that_a_plugin_plays_stays_unless_it_is_taken_from_there_too() {
         let mut e = crate::demo::demo_engine();
         let (f, clips) = kick(&e);
-        let playing = |plugin| Some(soundcraft_model::Insert { sample: Some(f), ..soundcraft_model::Insert::new(plugin) });
+        let playing = |plugin| Some(snipesound_model::Insert { sample: Some(f), ..snipesound_model::Insert::new(plugin) });
         let keys = e.session().track_by_name("Keys").unwrap().id;
         let t = e.session_mut().track_mut(keys).unwrap();
         (t.instrument, t.mixer.inserts[0]) = (playing("sampler"), playing("ir_reverb"));

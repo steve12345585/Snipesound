@@ -303,7 +303,7 @@ pub struct Dialogs {
     pub template_dir: Option<std::path::PathBuf>,
     /// The folders in force when New Session opened, which its template list keeps to: `Some(None)` when it opened
     /// unconfined, `None` when it did not open through [`Dialogs::open_for_command`].
-    template_roots: Option<Option<std::sync::Arc<soundcraft_engine::file_access::AutomationRoots>>>,
+    template_roots: Option<Option<std::sync::Arc<snipesound_engine::file_access::AutomationRoots>>>,
 }
 
 impl Dialogs {
@@ -461,7 +461,7 @@ impl Dialogs {
     pub fn open_group(&mut self, e: &Engine, tracks: &[TrackId]) {
         let s = e.session();
         let members = s.tracks.iter().map(|t| (t.id.0, t.name.clone(), tracks.contains(&t.id))).collect();
-        let attributes = attribute_flags(soundcraft_engine::cmd::DEFAULT_GROUP_ATTRIBUTES);
+        let attributes = attribute_flags(snipesound_engine::cmd::DEFAULT_GROUP_ATTRIBUTES);
         self.set(Dialog::Group {
             id: None,
             name: format!("Group {}", s.groups.len() + 1),
@@ -546,7 +546,7 @@ impl Dialogs {
         let s = e.session();
         let Some(g) = s.group(source) else { return false };
         let members = s.tracks.iter().map(|t| (t.id.0, t.name.clone(), g.members.contains(&t.id))).collect();
-        let name = soundcraft_engine::cmd::duplicate_group_name(s, &g.name);
+        let name = snipesound_engine::cmd::duplicate_group_name(s, &g.name);
         let attributes = attribute_flags(&g.attributes);
         self.set(Dialog::Group { id: None, name, edit: g.edit, mix: g.mix, members, attributes_were: attributes.clone(), attributes });
         self.duplicate_of = Some(source);
@@ -605,9 +605,9 @@ impl Dialogs {
     /// Clip › Elastic Properties for the audio clips among the selected ones, filled in with their ratio when they share
     /// one. False when there is no audio clip.
     fn open_elastic(&mut self, e: &Engine) -> bool {
-        let ids = soundcraft_engine::cmd::clip_ids_param(e, &json!({}));
+        let ids = snipesound_engine::cmd::clip_ids_param(e, &json!({}));
         let (clips, ratios): (Vec<_>, Vec<_>) =
-            ids.into_iter().filter_map(|id| Some((id, soundcraft_engine::cmd::elastic_ratio(e.session(), id)?))).unzip();
+            ids.into_iter().filter_map(|id| Some((id, snipesound_engine::cmd::elastic_ratio(e.session(), id)?))).unzip();
         let Some(&first) = ratios.first() else { return false };
         let ratio = ratios.iter().all(|r| (r - first).abs() < 1e-9).then_some(first);
         self.set(Dialog::Elastic { clips, ratio, opened: ratio, refused: None });
@@ -658,7 +658,7 @@ impl Dialogs {
             "markers.add" => Dialog::MemoryLocation(Box::new(memory_location::Location::new(e, snipesound_model::MarkerKind::Marker, None, 1))),
             "track.new" => Dialog::NewTracks(new_tracks::NewTracks::default()),
             "session.new" => {
-                self.template_roots = Some(soundcraft_engine::file_access::current());
+                self.template_roots = Some(snipesound_engine::file_access::current());
                 Dialog::NewSession { name: "Untitled".into(), sample_rate: 48_000, demo: false, template: String::new() }
             }
             "file.bounce_mix" => {
@@ -812,7 +812,7 @@ fn clear_targets(s: &Session, clips: &[ClipId], sources: &[SourceId]) -> (Vec<Cl
 /// The plugins that lose their audio when `sources` are cleared, by track and plugin, every one of them (the question
 /// names only the first few).
 fn clear_plugins(s: &Session, sources: &[SourceId]) -> Vec<(TrackId, String)> {
-    soundcraft_engine::plugins_playing(s, &sources.iter().copied().collect()).map(|(track, plugin)| (track.id, plugin.plugin.clone())).collect()
+    snipesound_engine::plugins_playing(s, &sources.iter().copied().collect()).map(|(track, plugin)| (track.id, plugin.plugin.clone())).collect()
 }
 
 fn clear_message(s: &Session, clips: &[ClipId], sources: &[SourceId]) -> Option<String> {
@@ -850,7 +850,7 @@ fn clear_message(s: &Session, clips: &[ClipId], sources: &[SourceId]) -> Option<
         [(name, _)] => text += &crate::localized_format!(" \"{name}\" is used by {users}", name = name, users = users),
         many => text += &crate::localized_format!(" {n} of the files are used by {users}", n = many.len(), users = users),
     }
-    let playing = soundcraft_engine::plugins_playing(s, &sources.iter().copied().collect())
+    let playing = snipesound_engine::plugins_playing(s, &sources.iter().copied().collect())
         .map(|(track, plugin)| {
             let name = crate::mix_window::plugin_info(&plugin.plugin).map_or(plugin.plugin.as_str(), |p| p.name);
             crate::localized_format!("{plugin} on {track}", plugin = name, track = track.name)
@@ -1132,7 +1132,7 @@ pub(crate) fn audio_clip(session: &Session, id: ClipId) -> Option<&Clip> {
 
 /// Resolve the menu's one target using the same selection rule as the gain command.
 pub(crate) fn selected_audio_clip(engine: &Engine) -> Option<ClipId> {
-    let clips = soundcraft_engine::cmd::clip_ids_param(engine, &json!({}));
+    let clips = snipesound_engine::cmd::clip_ids_param(engine, &json!({}));
     let [id] = clips.as_slice() else { return None };
     audio_clip(engine.session(), *id).map(|clip| clip.id)
 }
@@ -1426,7 +1426,7 @@ pub fn show(app: &mut SoundApp, ui: &mut egui::Ui) {
                     ui.horizontal(|ui| {
                         let label = ui.label(crate::localization::text("Sample Rate"));
                         let presets = egui::ComboBox::from_id_salt("bounce_sample_rate").selected_text(format!("{sample_rate} Hz")).show_ui(ui, |ui| {
-                            for rate in soundcraft_time::SampleRate::COMMON {
+                            for rate in snipesound_time::SampleRate::COMMON {
                                 ui.selectable_value(sample_rate, rate, format!("{rate} Hz"));
                             }
                         });
@@ -1909,12 +1909,12 @@ fn run_then(app: &mut SoundApp, cmd: &str, params: Value, answering: bool) -> Re
 /// Cancel/OK row; returns true when OK was pressed (or Enter).
 /// One flag per `GROUP_ATTRIBUTES` entry: whether `names` holds it.
 fn attribute_flags<S: AsRef<str>>(names: &[S]) -> Vec<bool> {
-    soundcraft_engine::cmd::GROUP_ATTRIBUTES.iter().map(|a| names.iter().any(|n| n.as_ref() == a.id)).collect()
+    snipesound_engine::cmd::GROUP_ATTRIBUTES.iter().map(|a| names.iter().any(|n| n.as_ref() == a.id)).collect()
 }
 
 /// The name a group attribute's checkbox shows and is read by: "Main volume", or for a per-slot
 /// control, its slot's letter in it ("Send C level").
-fn attribute_name(a: &soundcraft_engine::cmd::GroupAttribute) -> String {
+fn attribute_name(a: &snipesound_engine::cmd::GroupAttribute) -> String {
     let Some(slot) = a.slot else { return crate::localization::text(a.label).to_owned() };
     let letter = char::from(b'A' + slot as u8);
     match a.label {
@@ -1928,15 +1928,15 @@ fn attribute_name(a: &soundcraft_engine::cmd::GroupAttribute) -> String {
 }
 
 /// The group attributes shown under `section`, with their index in `GROUP_ATTRIBUTES`.
-fn in_section(section: &str) -> impl Iterator<Item = (usize, &'static soundcraft_engine::cmd::GroupAttribute)> + '_ {
-    soundcraft_engine::cmd::GROUP_ATTRIBUTES.iter().enumerate().filter(move |(_, a)| a.section == section)
+fn in_section(section: &str) -> impl Iterator<Item = (usize, &'static snipesound_engine::cmd::GroupAttribute)> + '_ {
+    snipesound_engine::cmd::GROUP_ATTRIBUTES.iter().enumerate().filter(move |(_, a)| a.section == section)
 }
 
 /// The group dialog's Attributes: a checkbox per control the group can link, under its section's
 /// heading. Per-slot sections (Inserts A–J, Sends A–J) sit side by side, a row per slot. Each box
 /// is named by its own label, which says the slot and control ("Insert A bypass").
 fn group_attribute_boxes(ui: &mut egui::Ui, flags: &mut [bool]) {
-    let attrs = soundcraft_engine::cmd::GROUP_ATTRIBUTES;
+    let attrs = snipesound_engine::cmd::GROUP_ATTRIBUTES;
     let mut sections: Vec<&'static str> = Vec::new();
     for a in attrs {
         if !sections.contains(&a.section) {
@@ -2085,7 +2085,7 @@ fn group_attribute_presets(app: &mut SoundApp, ui: &mut egui::Ui, flags: &mut [b
         // The name the engine stores: a blank one falls back to the file name.
         let stored_name = if name.trim().is_empty() { clean.as_str() } else { name.trim() };
         let path = dir.join(format!("{clean}.json"));
-        let on: Vec<&str> = soundcraft_engine::cmd::GROUP_ATTRIBUTES.iter().zip(flags.iter()).filter(|(_, on)| **on).map(|(a, _)| a.id).collect();
+        let on: Vec<&str> = snipesound_engine::cmd::GROUP_ATTRIBUTES.iter().zip(flags.iter()).filter(|(_, on)| **on).map(|(a, _)| a.id).collect();
         // Another name can make the same file name ("Vox/Lead", "Vox_Lead"): keep that preset. A file that can't
         // be read says nothing about its name; the save then refuses it with the engine's reason.
         let taken = path.exists()
@@ -2168,7 +2168,7 @@ fn group_params(
     let ids: Vec<u64> = members.iter().filter(|m| m.2).map(|m| m.0).collect();
     let mut params = json!({"name": name, "edit": edit, "mix": mix, "tracks": ids});
     if new || attributes != attributes_were {
-        let names: Vec<&str> = soundcraft_engine::cmd::GROUP_ATTRIBUTES.iter().zip(attributes).filter(|(_, on)| **on).map(|(a, _)| a.id).collect();
+        let names: Vec<&str> = snipesound_engine::cmd::GROUP_ATTRIBUTES.iter().zip(attributes).filter(|(_, on)| **on).map(|(a, _)| a.id).collect();
         params["attributes"] = json!(names);
     }
     params
@@ -2209,7 +2209,7 @@ pub(crate) fn only_key_repeats(ui: &egui::Ui) -> bool {
 /// - while nothing inside it has the focus, the focus moves to its first control, so screen readers announce the
 ///   dialog. Dialogs with a default button give it the focus themselves (see `buttons_with_focus`).
 ///
-/// Tab goes round inside the dialog once the runtime keeps Tab in an app's own modal layer (storytold/craft-libs#3721);
+/// Tab goes round inside the dialog once the runtime keeps Tab in an app's own modal layer (steve12345585/snipe-libs#3721);
 /// until then it stops at the dialog's last control.
 pub(crate) fn modal(ctx: &egui::Context, window: &egui::Response, role: egui::accesskit::Role) {
     ctx.accesskit_node_builder(window.id, |b| {
@@ -2610,7 +2610,7 @@ mod tests {
     #[test]
     fn dont_save_answered_during_publication_quits_without_asking_again() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         app.run("track.new", json!({})).unwrap();
         let dir = tempfile::tempdir().unwrap();
         crate::bounce::start(&mut app, &json!({"path": dir.path().join("Mix.wav"), "start": 0, "end": 1024}));
@@ -2695,8 +2695,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("sc-ui-movie-drop-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let mp4 = soundcraft_video::synth::h264_mp4(30, 10).unwrap();
-        let mkv = soundcraft_video::synth::h264_mkv(0, None).unwrap();
+        let mp4 = snipesound_video::synth::h264_mp4(30, 10).unwrap();
+        let mkv = snipesound_video::synth::h264_mkv(0, None).unwrap();
         // The upper-case extension is as some cameras and exports write it.
         for (name, bytes) in [("Picture.MP4", mp4), ("picture.mkv", mkv)] {
             let movie = dir.join(name);
@@ -2714,20 +2714,20 @@ mod tests {
                 std::thread::sleep(std::time::Duration::from_millis(5));
             }
             let s = app.engine.session();
-            let video: Vec<_> = s.tracks.iter().filter(|t| t.kind == soundcraft_model::TrackKind::Video).collect();
+            let video: Vec<_> = s.tracks.iter().filter(|t| t.kind == snipesound_model::TrackKind::Video).collect();
             assert_eq!(video.len(), 1, "{name}, status line: {}", app.ui.status);
             assert_eq!(video[0].clips().iter().map(|c| c.start).collect::<Vec<_>>(), vec![4800], "{name}: at the edit selection");
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// `soundcraft clip.mp4 song.scraft`: the movie is queued before the session opens, and goes into that session
+    /// `snipesound clip.mp4 song.scraft`: the movie is queued before the session opens, and goes into that session
     /// rather than being dropped as one chosen in the session it replaced.
     #[test]
     fn a_movie_opened_before_a_session_file_goes_into_that_session() {
         let dir = tempfile::tempdir().unwrap();
         let movie = dir.path().join("clip.mp4");
-        std::fs::write(&movie, soundcraft_video::synth::h264_mp4(30, 10).unwrap()).unwrap();
+        std::fs::write(&movie, snipesound_video::synth::h264_mp4(30, 10).unwrap()).unwrap();
         let song = dir.path().join("song.scraft");
         let mut saved = SoundApp::new(Engine::default(), None, crate::Services::default());
         saved.run("track.new", json!({"count": 1, "format": "mono", "name": "Vox"})).unwrap();
@@ -2747,7 +2747,7 @@ mod tests {
         }
         let tracks = &app.engine.session().tracks;
         assert!(tracks.iter().any(|t| t.name == "Vox"), "the session opened: {}", app.ui.status);
-        assert!(tracks.iter().any(|t| t.kind == soundcraft_model::TrackKind::Video), "with the movie: {}", app.ui.status);
+        assert!(tracks.iter().any(|t| t.kind == snipesound_model::TrackKind::Video), "with the movie: {}", app.ui.status);
     }
 
     #[test]
@@ -2859,7 +2859,7 @@ mod tests {
 
     #[test]
     fn replacing_the_session_discards_a_change_meter_draft() {
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         app.ops.time_op = "change meter".into();
         app.ops.meter_num = 7;
         app.ops.meter_den = 8;
@@ -2952,7 +2952,7 @@ mod tests {
     fn strip_silence_dialog() -> (egui::Context, SoundApp, TrackId) {
         let ctx = egui::Context::default();
         crate::fonts::install(&ctx, true);
-        let mut e = soundcraft_engine::demo::demo_engine();
+        let mut e = snipesound_engine::demo::demo_engine();
         let kick = e.session().track_by_name("Kick").unwrap().id;
         let end = e.session().content_end();
         e.execute("edit.select", &json!({"tracks": [kick.0], "start": 0, "end": end})).unwrap();
@@ -3091,7 +3091,7 @@ mod tests {
 
     #[test]
     fn clear_names_the_plugins_that_lose_their_audio() {
-        let mut e = soundcraft_engine::demo::demo_engine();
+        let mut e = snipesound_engine::demo::demo_engine();
         let kick = e.session().sources.iter().find(|f| f.name == "Kick").map(|f| f.id).unwrap();
         let clips: Vec<ClipId> = e.session().clips_using(kick).map(|c| c.id).collect();
         let ask = |e: &Engine| {
@@ -3102,7 +3102,7 @@ mod tests {
                 other => panic!("{other:?}"),
             }
         };
-        let playing = |plugin| Some(soundcraft_model::Insert { sample: Some(kick), ..soundcraft_model::Insert::new(plugin) });
+        let playing = |plugin| Some(snipesound_model::Insert { sample: Some(kick), ..snipesound_model::Insert::new(plugin) });
         let track = |e: &Engine, name: &str| e.session().track_by_name(name).unwrap().id;
         let (keys, verb) = (track(&e, "Keys"), track(&e, "Verb"));
         e.session_mut().track_mut(keys).unwrap().instrument = playing("sampler");
@@ -3113,12 +3113,12 @@ mod tests {
 
     #[test]
     fn an_open_clear_question_names_the_plugins_that_lose_their_audio_now() {
-        let mut e = soundcraft_engine::demo::demo_engine();
+        let mut e = snipesound_engine::demo::demo_engine();
         let kick = e.session().sources.iter().find(|f| f.name == "Kick").map(|f| f.id).unwrap();
         let clips: Vec<ClipId> = e.session().clips_using(kick).map(|c| c.id).collect();
         let keys = e.session().track_by_name("Keys").unwrap().id;
         e.session_mut().track_mut(keys).unwrap().instrument =
-            Some(soundcraft_model::Insert { sample: Some(kick), ..soundcraft_model::Insert::new("sampler") });
+            Some(snipesound_model::Insert { sample: Some(kick), ..snipesound_model::Insert::new("sampler") });
         let mut d = Dialogs::default();
         assert!(d.open_clear(&e, clips, vec![kick]));
         let message = |d: &Dialogs| match &d.open {
@@ -3133,7 +3133,7 @@ mod tests {
 
     #[test]
     fn elastic_properties_closes_when_a_clip_it_is_for_is_removed() {
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let clips = ["Pad", "Bass"].map(|t| app.engine.session().track_by_name(t).unwrap().clips()[0].id);
         app.run("edit.select", json!({"clips": clips})).unwrap();
         assert!(app.dialogs.open_for_command(&app.engine, "clip.elastic_properties"));
@@ -3332,7 +3332,7 @@ mod tests {
     fn track_delete_from_the_menu_asks_first_and_escape_keeps_the_track() {
         let ctx = egui::Context::default();
         crate::fonts::install(&ctx, true);
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let kick = app.engine.session().track_by_name("Kick").unwrap().id;
         let tracks = app.engine.session().tracks.len();
         app.engine.execute("edit.select", &json!({"tracks": [kick.0]})).unwrap();
@@ -3368,7 +3368,7 @@ mod tests {
 
     #[test]
     fn delete_tracks_question_names_the_tracks_and_the_folder_tracks_that_stay() {
-        let mut e = soundcraft_engine::demo::demo_engine();
+        let mut e = snipesound_engine::demo::demo_engine();
         let ids: Vec<TrackId> = e.session().tracks.iter().map(|t| t.id).collect();
         let message = |d: &Dialogs| match &d.open {
             Some(Dialog::DeleteTracks { message, .. }) => message.clone(),
@@ -3407,7 +3407,7 @@ mod tests {
     fn a_delete_question_never_deletes_a_track_it_did_not_name() {
         let ctx = egui::Context::default();
         crate::fonts::install(&ctx, true);
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let before: Vec<TrackId> = app.engine.session().tracks.iter().map(|t| t.id).collect();
         app.run("track.new", json!({"kind": "audio"})).unwrap();
         let made = app.engine.session().tracks.iter().map(|t| t.id).find(|t| !before.contains(t)).unwrap();
@@ -3435,12 +3435,12 @@ mod tests {
     fn a_remove_given_as_the_clear_question_changes_removes_nothing() {
         let ctx = egui::Context::default();
         crate::fonts::install(&ctx, true);
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let kick = app.engine.session().sources.iter().find(|f| f.name == "Kick").map(|f| f.id).unwrap();
         let clips: Vec<ClipId> = app.engine.session().clips_using(kick).map(|c| c.id).collect();
         let keys = app.engine.session().track_by_name("Keys").unwrap().id;
         app.engine.session_mut().track_mut(keys).unwrap().instrument =
-            Some(soundcraft_model::Insert { sample: Some(kick), ..soundcraft_model::Insert::new("sampler") });
+            Some(snipesound_model::Insert { sample: Some(kick), ..snipesound_model::Insert::new("sampler") });
         assert!(app.dialogs.open_clear(&app.engine, clips, vec![kick]));
         dialog_frame(&ctx, &mut app, vec![]);
         app.run("track.duplicate", json!({"track": keys.0})).unwrap();
@@ -3466,17 +3466,17 @@ mod tests {
     fn an_enter_in_the_pass_after_a_refusal_is_refused_too() {
         let ctx = egui::Context::default();
         crate::fonts::install(&ctx, true);
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let kick = app.engine.session().sources.iter().find(|f| f.name == "Kick").map(|f| f.id).unwrap();
         let keys = app.engine.session().track_by_name("Keys").unwrap().id;
         app.engine.session_mut().track_mut(keys).unwrap().instrument =
-            Some(soundcraft_model::Insert { sample: Some(kick), ..soundcraft_model::Insert::new("sampler") });
+            Some(snipesound_model::Insert { sample: Some(kick), ..snipesound_model::Insert::new("sampler") });
         assert!(app.dialogs.open_clear(&app.engine, Vec::new(), vec![kick]));
         dialog_frame(&ctx, &mut app, vec![]);
         // A change the question was not told of: this pass draws the old words and finds the new ones on Remove.
         let verb = app.engine.session().track_by_name("Verb").unwrap().id;
         app.engine.session_mut().track_mut(verb).unwrap().instrument =
-            Some(soundcraft_model::Insert { sample: Some(kick), ..soundcraft_model::Insert::new("sampler") });
+            Some(snipesound_model::Insert { sample: Some(kick), ..snipesound_model::Insert::new("sampler") });
         let release = egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: false, repeat: false, modifiers: egui::Modifiers::NONE };
         dialog_frame(&ctx, &mut app, vec![key(egui::Key::Enter, egui::Modifiers::NONE)]);
         dialog_frame(&ctx, &mut app, vec![release.clone(), key(egui::Key::Enter, egui::Modifiers::NONE)]);
@@ -3491,10 +3491,10 @@ mod tests {
     fn remove_asks_again_when_other_plugins_play_the_file_under_the_same_words() {
         let ctx = egui::Context::default();
         crate::fonts::install(&ctx, true);
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let kick = app.engine.session().sources.iter().find(|f| f.name == "Kick").map(|f| f.id).unwrap();
         let (keys, verb) = (app.engine.session().track_by_name("Keys").unwrap().id, app.engine.session().track_by_name("Verb").unwrap().id);
-        let playing = Some(soundcraft_model::Insert { sample: Some(kick), ..soundcraft_model::Insert::new("sampler") });
+        let playing = Some(snipesound_model::Insert { sample: Some(kick), ..snipesound_model::Insert::new("sampler") });
         app.engine.session_mut().track_mut(keys).unwrap().instrument = playing.clone();
         assert!(app.dialogs.open_clear(&app.engine, Vec::new(), vec![kick]));
         dialog_frame(&ctx, &mut app, vec![]);
@@ -3517,7 +3517,7 @@ mod tests {
     fn a_clear_question_drops_files_that_are_gone() {
         let ctx = egui::Context::default();
         crate::fonts::install(&ctx, true);
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let file = |app: &SoundApp, name: &str| app.engine.session().sources.iter().find(|f| f.name == name).map(|f| f.id).unwrap();
         let (kick, hats) = (file(&app, "Kick"), file(&app, "Hats"));
         assert!(app.dialogs.open_clear(&app.engine, Vec::new(), vec![kick, hats]));
@@ -3529,7 +3529,7 @@ mod tests {
         assert!(app.engine.session().source(kick).is_none(), "Remove takes the file that is left: {}", app.ui.status);
         assert!(app.dialogs.open.is_none());
 
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let kick = file(&app, "Kick");
         assert!(app.dialogs.open_clear(&app.engine, Vec::new(), vec![kick]));
         app.run("clip.clear", json!({"sources": [kick.0], "with_clips": true})).unwrap();
@@ -3540,7 +3540,7 @@ mod tests {
     /// names: the question closes rather than remove the one that took it.
     #[test]
     fn undo_closes_an_open_clear_question() {
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let kick = app.engine.session().sources.iter().find(|f| f.name == "Kick").map(|f| f.id).unwrap();
         assert!(app.dialogs.open_clear(&app.engine, Vec::new(), vec![kick]));
         app.dialogs.history_moved();
@@ -3552,7 +3552,7 @@ mod tests {
     fn a_held_enters_repeats_do_not_press_remove() {
         let ctx = egui::Context::default();
         crate::fonts::install(&ctx, true);
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let kick = app.engine.session().sources.iter().find(|f| f.name == "Kick").map(|f| f.id).unwrap();
         assert!(app.dialogs.open_clear(&app.engine, Vec::new(), vec![kick]));
         // The Enter that chose Clear goes down in the frame the dialog opens, and is still held after.
@@ -3578,7 +3578,7 @@ mod tests {
     fn a_held_enter_does_not_press_delete() {
         let ctx = egui::Context::default();
         crate::fonts::install(&ctx, true);
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let kick = app.engine.session().track_by_name("Kick").unwrap().id;
         assert!(app.dialogs.open_delete_tracks(&app.engine, vec![kick]));
         // The Enter that chose Delete goes down in the frame the dialog opens, and is still held after.
@@ -3602,7 +3602,7 @@ mod tests {
     /// is refused. The take is placed at Stop, and the creation can be undone after it.
     #[test]
     fn the_track_being_recorded_stays_until_the_pass_stops() {
-        use soundcraft_playback::midi::{MidiInputs, RecordedMidi};
+        use snipesound_playback::midi::{MidiInputs, RecordedMidi};
         let mut app = SoundApp::new(Engine::default(), None, crate::Services::default());
         app.run("track.new", json!({"name": "Keys", "kind": "instrument", "format": "mono"})).unwrap();
         let keys = app.engine.session().tracks[0].id;
@@ -3635,7 +3635,7 @@ mod tests {
     /// the track stays available, and after Stop Delete comes back.
     #[test]
     fn the_track_menu_greys_out_what_waits_for_the_take() {
-        use soundcraft_playback::midi::{MidiInputs, RecordedMidi};
+        use snipesound_playback::midi::{MidiInputs, RecordedMidi};
         let mut app = SoundApp::new(Engine::default(), None, crate::Services::default());
         app.run("track.new", json!({"name": "Keys", "kind": "instrument", "format": "mono"})).unwrap();
         let keys = app.engine.session().tracks[0].id;
@@ -3663,7 +3663,7 @@ mod tests {
     /// opens New Tracks again.
     #[test]
     fn a_blocked_menu_command_during_a_pass_leaves_the_take_running() {
-        use soundcraft_playback::midi::{MidiInputs, RecordedMidi};
+        use snipesound_playback::midi::{MidiInputs, RecordedMidi};
         let mut app = SoundApp::new(Engine::default(), None, crate::Services::default());
         app.run("track.new", json!({"name": "Keys", "kind": "instrument", "format": "mono"})).unwrap();
         let keys = app.engine.session().tracks[0].id;
@@ -3715,7 +3715,7 @@ mod tests {
     /// opens and the window stays. After Stop, Quit asks about the take (#3786).
     #[test]
     fn leaving_the_session_during_a_pass_is_refused_and_the_take_goes_on() {
-        use soundcraft_playback::midi::{MidiInputs, RecordedMidi};
+        use snipesound_playback::midi::{MidiInputs, RecordedMidi};
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         let close_window = |app: &mut SoundApp| {
@@ -3764,7 +3764,7 @@ mod tests {
     /// save question opens, and the status line says why. After Stop the shortcut opens its dialog.
     #[test]
     fn a_blocked_shortcut_during_a_pass_leaves_the_take_running() {
-        use soundcraft_playback::midi::{MidiInputs, RecordedMidi};
+        use snipesound_playback::midi::{MidiInputs, RecordedMidi};
         let ctx = egui::Context::default();
         ctx.set_os(egui::os::OperatingSystem::Mac);
         crate::fonts::install(&ctx, true);

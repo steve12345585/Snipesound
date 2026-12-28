@@ -64,7 +64,7 @@ User report #152: a saved instrument level does not reach the bounce.
 | 2026-12-25 | trivial | AudioSuite gives built-in plugins the song's tempo and meter at the clip's start, so Auto Pan renders there what it plays as an insert |
 | 2026-12-23 | trivial | IR Reverb: Previous and Next Response go through a folder of impulse responses (`mix.impulse_list`, `mix.impulse_step`); one that was only tried leaves the session. Another response while the track plays no longer lets the dry track through at a high Mix (#2647) |
 | 2026-12-23 | trivial | Playback follows a VST3 plugin's latency change it never announces, and the audio thread no longer asks the plugin for it |
-| 2026-12-23 | trivial | Editors: VST3 (macOS, Windows) and embedded CLAP (Windows) editors no longer close when SoundCraft is deactivated (macOS) or minimized (Windows): a window the system hides no longer counts as closed |
+| 2026-12-23 | trivial | Editors: VST3 (macOS, Windows) and embedded CLAP (Windows) editors no longer close when SnipeSound is deactivated (macOS) or minimized (Windows): a window the system hides no longer counts as closed |
 | 2026-12-23 | trivial | Playback follows a CLAP plugin's latency change, and the other tracks stay lined up through a latency change, without a gap up to 4,095 samples (a jump past that starts with a short silence, and makes a longer line on the audio thread) |
 | 2026-12-23 | minor | Preset files of hosted VST3 and Audio Unit plugins are listed and loaded by command, or loaded from an insert's plugin window (#2688, part 1) |
 | 2026-12-22 | minor | Offline renders run hosted instruments on silence for a quarter of a second first, then wait as long in real time, so a note at the very start keeps its attack and is not cut off (#2958) |

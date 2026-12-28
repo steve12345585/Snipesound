@@ -5,12 +5,12 @@ use egui::{Event, Key, Modifiers, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use soundcraft_model::TrackId;
-use soundcraft_ui_egui::{Services, SoundApp};
+use snipesound_model::TrackId;
+use snipesound_ui_egui::{Services, SoundApp};
 
 fn harness(app: SoundApp) -> Harness<'static, SoundApp> {
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
@@ -24,7 +24,7 @@ fn harness(app: SoundApp) -> Harness<'static, SoundApp> {
 
 /// Kick's EQ 7-Band window, with Input at 6 dB.
 fn kick_eq() -> (Harness<'static, SoundApp>, TrackId) {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
     app.run("mix.insert_param", json!({"track": kick.0, "slot": 0, "param": "input_gain", "value": 6.0})).unwrap();
     app.engine.end_merge();
@@ -33,7 +33,7 @@ fn kick_eq() -> (Harness<'static, SoundApp>, TrackId) {
 }
 
 fn value(h: &Harness<'_, SoundApp>, track: TrackId, id: &str) -> f32 {
-    let p = soundcraft_dsp::plugin_info("eq_7band").unwrap().param(id).unwrap();
+    let p = snipesound_dsp::plugin_info("eq_7band").unwrap().param(id).unwrap();
     h.state().engine.session().track(track).unwrap().mixer.inserts[0].as_ref().unwrap().params.get(id).copied().unwrap_or(p.default)
 }
 
@@ -113,7 +113,7 @@ fn text_that_is_no_value_changes_nothing() {
 #[test]
 fn a_value_past_the_range_is_held_to_its_end() {
     let (mut h, kick) = kick_eq();
-    let input = soundcraft_dsp::plugin_info("eq_7band").unwrap().param("input_gain").unwrap();
+    let input = snipesound_dsp::plugin_info("eq_7band").unwrap().param("input_gain").unwrap();
     type_into(&mut h, "Input", "99 dB", Key::Enter);
     assert_eq!(value(&h, kick, "input_gain"), input.max);
 }
@@ -348,7 +348,7 @@ fn escape_keeps_an_edit_to_the_same_parameter_made_during_the_scrub() {
 /// press shows in the field.
 #[test]
 fn an_arrow_press_moves_a_whole_number_readout() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
     app.run("mix.insert", json!({"track": kick.0, "slot": 2, "plugin": "pitch_shifter"})).unwrap();
     app.engine.end_merge();
@@ -402,7 +402,7 @@ fn a_refusal_goes_with_its_window() {
 
 #[test]
 fn a_ratio_with_more_after_it_is_refused() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
     app.ui.plugin_windows = vec![(kick, 1)];
     let mut h = harness(app);
@@ -419,21 +419,21 @@ fn a_ratio_with_more_after_it_is_refused() {
 /// they keep their readout and take no typed fraction.
 #[test]
 fn whole_number_parameters_take_no_fraction() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let keys = app.engine.session().track_by_name("Keys").unwrap().id;
     app.run("mix.instrument", json!({"track": keys.0, "plugin": "sampler"})).unwrap();
-    app.ui.plugin_windows = vec![(keys, soundcraft_mix::INSTRUMENT_SLOT)];
+    app.ui.plugin_windows = vec![(keys, snipesound_mix::INSTRUMENT_SLOT)];
     let h = harness(app);
     for label in ["Root Note", "Lowest Key", "Highest Key", "Lowest Velocity", "Highest Velocity"] {
         assert!(h.query_by_role_and_label(Role::SpinButton, label).is_none(), "{label} has a value field that takes a fraction");
-        let id = soundcraft_dsp::plugin_info("sampler").unwrap().params.iter().find(|p| p.name == label).unwrap().id;
+        let id = snipesound_dsp::plugin_info("sampler").unwrap().params.iter().find(|p| p.name == label).unwrap().id;
         let ins = h.state().engine.session().track(keys).unwrap().instrument.clone().unwrap();
         let v = ins.params.get(id).copied().unwrap_or(0.0);
         assert_eq!(v, v.round(), "{label} holds {v}");
     }
     let root = h.state().engine.session().track(keys).unwrap().instrument.clone().unwrap();
     let n = root.params.get("root_note").copied().unwrap_or(60.0).round() as u8;
-    let _ = h.get_by_label(&format!("{} ({n})", soundcraft_midi::note_name(n)));
+    let _ = h.get_by_label(&format!("{} ({n})", snipesound_midi::note_name(n)));
 }
 
 #[test]

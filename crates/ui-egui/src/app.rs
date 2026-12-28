@@ -387,7 +387,7 @@ impl SoundApp {
         // A control request may audition a note before `handle_transport` runs.
         self.sync_live_audio();
         crate::control::drain(self, ctx);
-        // After the drain, so a `ui.theme` or `ui.theme.color` request it accepted paints SoundCraft's own painting and
+        // After the drain, so a `ui.theme` or `ui.theme.color` request it accepted paints SnipeSound's own painting and
         // egui's widgets this frame. craft-ui took its root theme when the pass began, so its widgets follow from the
         // next frame.
         self.sync_look();
@@ -457,7 +457,7 @@ impl SoundApp {
         // Auditions go after the session that has their track.
         self.forward_auditions_in_frame();
         self.open_inserted();
-        // Plugin windows stay above SoundCraft's, where its questions are drawn. After the session went to the
+        // Plugin windows stay above SnipeSound's, where its questions are drawn. After the session went to the
         // player, so the window of a plugin the answer removed is gone and doesn't flash up again.
         if let Some(p) = &self.player {
             p.set_editors_aside(crate::framework::question_open(self, ctx));
@@ -757,7 +757,7 @@ impl SoundApp {
 
     /// The auditions if they changed since playback was last given them, taken as given: they go in
     /// the same message as a session, so playback never pairs a session with the old slots.
-    pub(crate) fn audition_changes(&mut self) -> Option<soundcraft_mix::Auditions> {
+    pub(crate) fn audition_changes(&mut self) -> Option<snipesound_mix::Auditions> {
         (self.engine.auditions_rev() != self.last_audition_rev).then(|| {
             self.last_audition_rev = self.engine.auditions_rev();
             self.engine.auditions()

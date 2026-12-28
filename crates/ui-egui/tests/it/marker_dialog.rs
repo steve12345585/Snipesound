@@ -221,7 +221,7 @@ fn a_text_pasted_into_the_comments_of_a_new_location_ends_where_a_comment_does()
     assert!(h.query_by_role_and_label(Role::Label, full).is_some(), "the dialog says the box is full");
     enter_on(&mut h, Role::Button, "OK");
     assert_eq!(h.state().dialogs.open_name(), None, "{}", h.state().ui.status);
-    assert_eq!(named(&h, "Bridge").comments.chars().count(), soundcraft_model::MAX_COMMENT_CHARS);
+    assert_eq!(named(&h, "Bridge").comments.chars().count(), snipesound_model::MAX_COMMENT_CHARS);
 }
 
 #[test]
@@ -661,7 +661,7 @@ fn an_enter_held_on_the_timeline_opens_the_dialog_and_adds_nothing() {
 #[test]
 fn a_host_clients_ok_with_a_taken_number_keeps_the_dialog_open_with_the_reason() {
     let mut app = SoundApp::new(engine(), None, Services::default());
-    soundcraft_ui_egui::menus::invoke_shortcut_dialog(&mut app, "markers.add");
+    snipesound_ui_egui::menus::invoke_shortcut_dialog(&mut app, "markers.add");
     let mut h = harness(app);
     let open = h.state().framework_dialogs.open_dialogs();
     let id = open.iter().find(|d| d.key.as_deref() == Some("markers.add")).expect("the dialog is on the dialog host").id;
@@ -702,7 +702,7 @@ fn an_edit_set_in_the_place_of_another_shows_its_own_location() {
     let app = h.state_mut();
     assert!(app.dialogs.open_edit_marker(&app.engine, chorus));
     h.run_steps(3);
-    let Some(soundcraft_ui_egui::dialogs::Dialog::MemoryLocation(d)) = &h.state().dialogs.open else { panic!("the dialog closed") };
+    let Some(snipesound_ui_egui::dialogs::Dialog::MemoryLocation(d)) = &h.state().dialogs.open else { panic!("the dialog closed") };
     assert_eq!(d.name, "Chorus", "the dialog holds Chorus's values, not the form Verse left");
     click(&mut h, Role::Button, "OK");
     assert_eq!(h.state().dialogs.open_name(), None);
@@ -713,7 +713,7 @@ fn an_edit_set_in_the_place_of_another_shows_its_own_location() {
 /// The new-location dialog opened by its menu, on the dialog host, and its host id.
 fn hosted_new(app: SoundApp) -> (Harness<'static, SoundApp>, craft_ui::dialog::DialogId) {
     let mut app = app;
-    soundcraft_ui_egui::menus::invoke_shortcut_dialog(&mut app, "markers.add");
+    snipesound_ui_egui::menus::invoke_shortcut_dialog(&mut app, "markers.add");
     let h = harness(app);
     let open = h.state().framework_dialogs.open_dialogs();
     let id = open.iter().find(|d| d.key.as_deref() == Some("markers.add")).expect("the dialog is on the dialog host").id;
@@ -851,7 +851,7 @@ fn enter_on_a_track_markers_edit_button_opens_its_full_editor() {
     app.run("ui.dock", json!({"operation": "open", "panel": "memory"})).unwrap();
     let marker = app.engine.session().markers.iter().find(|m| m.name == "Owner").map(|m| (m.id, m.number)).unwrap();
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
@@ -880,7 +880,7 @@ fn a_name_typed_back_in_memory_locations_does_not_undo_a_later_rename() {
     app.run("ui.dock", json!({"operation": "open", "panel": "memory"})).unwrap();
     let number = app.engine.session().markers[0].number;
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
@@ -922,7 +922,7 @@ fn a_name_typed_back_in_memory_locations_does_not_undo_a_later_rename() {
 /// Not the position that far from the start of the session, which counts from bar 1 and from its start time.
 #[test]
 fn memory_locations_show_how_long_a_selection_is() {
-    use soundcraft_time::TimeFormat;
+    use snipesound_time::TimeFormat;
     let mut app = SoundApp::new(engine(), None, Services::default());
     app.run("ui.dock", json!({"operation": "open", "panel": "memory"})).unwrap();
     // Two bars at 120 BPM, in a session that starts at one hour.

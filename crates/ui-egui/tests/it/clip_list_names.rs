@@ -5,13 +5,13 @@ use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::{Harness, kittest::NodeT, kittest::Queryable};
 use serde_json::json;
-use soundcraft_ui_egui::{Services, SoundApp};
+use snipesound_ui_egui::{Services, SoundApp};
 
 #[test]
 fn clip_rows_of_one_name_read_differently_and_name_themselves() {
-    let app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

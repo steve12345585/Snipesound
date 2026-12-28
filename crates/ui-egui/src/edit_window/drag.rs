@@ -272,12 +272,12 @@ fn follow_pointer(app: &mut SoundApp, ctx: &egui::Context, p: Pos2, held: bool) 
                 // The last point stops one sample short of the end of the timeline: past it the engine
                 // would clamp the point and the drag would lose track of it, and at the very end it
                 // could no longer move (see below).
-                let before = points.get(i + 1).map_or(soundcraft_time::MAX_POSITION - 1, |pt| pt.at.saturating_sub(1));
+                let before = points.get(i + 1).map_or(snipesound_time::MAX_POSITION - 1, |pt| pt.at.saturating_sub(1));
                 // `automation.clear` can't name a point at the last possible position on its own: the
                 // range would be empty, and an empty range clears the whole lane. Such a point keeps
                 // its place, and only its value follows the drag. So does one that is dragged straight up or down.
                 *slid |= (p.x - anchor.x).abs() >= SLIDE;
-                let fixed = !*slid || from.saturating_add(1) > soundcraft_time::MAX_POSITION;
+                let fixed = !*slid || from.saturating_add(1) > snipesound_time::MAX_POSITION;
                 let to = if fixed { *from } else { snap(&s, at).clamp(after, before.max(after)) };
                 let value = dragged_value(lane, lane_range(t, param), *start, anchor.y - p.y);
                 if to != *from || points.get(i).is_some_and(|pt| (pt.value - value).abs() > 1e-6) {
@@ -303,7 +303,7 @@ fn follow_pointer(app: &mut SoundApp, ctx: &egui::Context, p: Pos2, held: bool) 
                 && let Some((_, row)) = rows.iter().find(|(i, _)| *i == t.id.0)
             {
                 let lane = lane_rect(&s, t, rect(*row), tl);
-                let at = at.min(soundcraft_time::MAX_POSITION - 1);
+                let at = at.min(snipesound_time::MAX_POSITION - 1);
                 let value = auto_value(lane, lane_range(t, &param), p.y);
                 // Preserve vertical motion and close pointer samples; a horizontal
                 // distance threshold discards the latest point when drawing slowly.
@@ -485,8 +485,8 @@ pub(super) struct DragPlan {
 /// they land.
 #[derive(Debug)]
 struct LandingTime {
-    tempo: soundcraft_time::TempoMap,
-    sr: soundcraft_time::SampleRate,
+    tempo: snipesound_time::TempoMap,
+    sr: snipesound_time::SampleRate,
     /// Where the clip that goes exactly as far as the drag starts.
     origin: Samples,
     /// The moving clips, in the order of [`DragPlan::moving`].
@@ -769,12 +769,12 @@ pub(super) fn spot_or_run(app: &mut SoundApp, spot: Option<Spot>) {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use soundcraft_model::{Clip, SourceId};
+    use snipesound_model::{Clip, SourceId};
 
     /// The outline of a clip dragged straight down shows it where the drop puts it, also when it starts before 0.
     #[test]
     fn a_straight_drag_down_is_drawn_at_the_same_time() {
-        let mut e = soundcraft_engine::Engine::default();
+        let mut e = snipesound_engine::Engine::default();
         for _ in 0..2 {
             e.execute("track.new", &json!({})).unwrap();
         }

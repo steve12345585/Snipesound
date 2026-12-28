@@ -1,5 +1,5 @@
 use super::instances::PluginFailures;
-use soundcraft_time::Samples;
+use snipesound_time::Samples;
 
 /// Peak meter values for one strip (linear, per channel). [`MixEngine`] measures one block; a
 /// realtime host folds blocks together with [`StripMeter::accumulate`] so a reader polling less
@@ -118,7 +118,7 @@ pub struct Loudness {
 
 impl Default for Loudness {
     fn default() -> Self {
-        let silent = soundcraft_dsp::MIN_DB;
+        let silent = snipesound_dsp::MIN_DB;
         Loudness {
             momentary_lufs: silent,
             short_term_lufs: silent,
@@ -131,7 +131,7 @@ impl Default for Loudness {
 }
 
 impl Loudness {
-    pub(crate) fn read(m: &soundcraft_dsp::meter::LoudnessMeter) -> Self {
+    pub(crate) fn read(m: &snipesound_dsp::meter::LoudnessMeter) -> Self {
         Loudness {
             momentary_lufs: m.momentary_lufs(),
             short_term_lufs: m.short_term_lufs(),
@@ -145,7 +145,7 @@ impl Loudness {
     /// The reading to show while nothing plays. Momentary and short-term loudness say how loud the programme is
     /// now, and now there is none; what was measured over the programme played so far stays.
     pub fn while_stopped(self) -> Self {
-        let silent = soundcraft_dsp::MIN_DB;
+        let silent = snipesound_dsp::MIN_DB;
         Loudness { momentary_lufs: silent, short_term_lufs: silent, ..self }
     }
 }

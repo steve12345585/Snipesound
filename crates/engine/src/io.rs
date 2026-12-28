@@ -602,7 +602,7 @@ impl PreviewSource {
     pub fn decoder(
         self,
         wanted: impl Fn() -> bool + Send + Sync + 'static,
-    ) -> std::result::Result<(craft_audio::Decoder<'static>, soundcraft_model::ChannelFormat), String> {
+    ) -> std::result::Result<(craft_audio::Decoder<'static>, snipesound_model::ChannelFormat), String> {
         let ext = self.path.extension().and_then(std::ffi::OsStr::to_str).map(str::to_ascii_lowercase);
         let left_online = || format!("{}: {LEFT_ONLINE}", self.path.display());
         let file = match self.file {
@@ -930,7 +930,7 @@ pub struct Bounce {
     frames: usize,
     source_frames: usize,
     /// Converts one folded render block at a time; reset between normalization passes.
-    conversion: Option<soundcraft_dsp::offline::StreamResampler>,
+    conversion: Option<snipesound_dsp::offline::StreamResampler>,
     delivered_at: usize,
     bus: Option<BusId>,
     fold: Option<ChannelFormat>,
@@ -1058,7 +1058,7 @@ impl Bounce {
         let bad = |message: &str| EngineError::BadParams("file.bounce_mix".into(), message.into());
         // Literal ranges can bypass the command parser. Do not allow an invalid window to
         // become a zero-length render or leave no headroom for the render's latency tail.
-        if r.start < -soundcraft_time::MAX_POSITION || r.end > soundcraft_time::MAX_POSITION || r.end < r.start {
+        if r.start < -snipesound_time::MAX_POSITION || r.end > snipesound_time::MAX_POSITION || r.end < r.start {
             return Err(bad("the bounce range is outside the supported timeline or has its end before its start"));
         }
         let (source_frames, frames, channels) = bounce_plan(&s, r, fold_stereo, bus, sample_rate)?;
@@ -1076,7 +1076,7 @@ impl Bounce {
             return Err(EngineError::BadParams("file.bounce_mix".into(), "choose a destination not used by session media".into()));
         }
         let converting = sample_rate != s.sample_rate;
-        let conversion = converting.then(|| soundcraft_dsp::offline::StreamResampler::new(channels, s.sample_rate.hz(), sample_rate.hz()));
+        let conversion = converting.then(|| snipesound_dsp::offline::StreamResampler::new(channels, s.sample_rate.hz(), sample_rate.hz()));
         // Broadcast Wave stores the timeline stamp in samples at the file's delivery rate.
         let mut opts = opts.clone();
         opts.bwf.get_or_insert_with(|| time_stamp(&s, r.start, sample_rate));
@@ -1114,7 +1114,7 @@ impl Bounce {
             gain_db: 0.0,
             outcome: None,
             render,
-            alignment: soundcraft_mix::Alignment::default(),
+            alignment: snipesound_mix::Alignment::default(),
             block: Vec::new(),
             done: 0,
             gain: 1.0,
@@ -1147,7 +1147,7 @@ impl Bounce {
 
     /// Keeps the timing of the session `a` was taken from, for one with some of its tracks left out. Call before the
     /// first step.
-    fn with_alignment(mut self, a: soundcraft_mix::Alignment) -> Self {
+    fn with_alignment(mut self, a: snipesound_mix::Alignment) -> Self {
         self.alignment = a;
         self.render.set_alignment(a);
         self
@@ -1264,7 +1264,7 @@ impl Bounce {
     /// What the first pass sees of one delivered block: its peak and, for a loudness target, the
     /// meter's input.
     fn measure_block(&mut self, n: usize) {
-        self.peak = self.peak.max(soundcraft_dsp::offline::peak(&self.block));
+        self.peak = self.peak.max(snipesound_dsp::offline::peak(&self.block));
         if self.loudness.is_some() && n != 0 {
             self.meter.process(&self.block, n);
         }
@@ -1277,14 +1277,14 @@ impl Bounce {
         // clears what the flush fed).
         self.meter.flush_true_peak();
         let (lufs, true_peak) = (self.meter.integrated_lufs(), self.meter.true_peak_db());
-        if lufs <= soundcraft_dsp::MIN_DB {
+        if lufs <= snipesound_dsp::MIN_DB {
             // Gating blocks are 400 ms long: a longer range with any sound had blocks to measure,
             // and all of them were under the absolute gate.
             let quiet = self.peak > 0.0 && i64::try_from(self.frames).unwrap_or(i64::MAX) >= self.sample_rate.samples(0.4);
             self.outcome = Some(if quiet { LoudnessOutcome::TooQuiet } else { LoudnessOutcome::Unmeasured });
             // Nothing to normalize, but the ceiling still holds: lower to it, never raise.
             self.gain_db = (t.true_peak_ceiling_db - true_peak).min(0.0);
-            return soundcraft_dsp::db_to_gain(self.gain_db);
+            return snipesound_dsp::db_to_gain(self.gain_db);
         }
         let mut gain_db = t.lufs - lufs;
         self.outcome = Some(LoudnessOutcome::Reached);
@@ -1293,7 +1293,7 @@ impl Bounce {
             self.outcome = Some(LoudnessOutcome::CeilingHeld);
         }
         self.gain_db = gain_db;
-        soundcraft_dsp::db_to_gain(gain_db)
+        snipesound_dsp::db_to_gain(gain_db)
     }
 
     fn consume_delivery(&mut self) -> Result<()> {
@@ -1357,7 +1357,7 @@ fn bounce_targets_media(session: &Session, destination: &Path, original_document
     session.sources.iter().any(|source| {
         saved_matches(&source.path)
             || source.reference.location.as_ref().is_some_and(|location| location.as_ref().is_ok_and(|path| matches(path)))
-            || session.pool.get(source.id).and_then(|audio| soundcraft_mix::streamed(audio)).is_some_and(|stream| matches(stream.path()))
+            || session.pool.get(source.id).and_then(|audio| snipesound_mix::streamed(audio)).is_some_and(|stream| matches(stream.path()))
     }) || session.videos.iter().any(|video| saved_matches(&video.path))
 }
 
@@ -1426,7 +1426,7 @@ impl Out {
         {
             let parent = path.parent().unwrap_or(Path::new("."));
             let mut builder = tempfile::Builder::new();
-            builder.prefix(".soundcraft-bounce-");
+            builder.prefix(".snipesound-bounce-");
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
@@ -1847,19 +1847,19 @@ fn bounce_plan(s: &Session, r: Range, fold: bool, bus: Option<BusId>, rate: Samp
     let render_channels = match bus {
         Some(id) => s.bus(id).ok_or_else(|| bounce_error("unknown bounce bus"))?.format.channels(),
         None => {
-            if s.outputs.first().is_some_and(|output| output.format.channels() > soundcraft_mix::MAX_CHANNELS) {
+            if s.outputs.first().is_some_and(|output| output.format.channels() > snipesound_mix::MAX_CHANNELS) {
                 return Err(bounce_error("bounce rendering supports at most 16 channels"));
             }
-            soundcraft_mix::main_channels(s)
+            snipesound_mix::main_channels(s)
         }
     };
-    if !(1..=soundcraft_mix::MAX_CHANNELS).contains(&render_channels) {
+    if !(1..=snipesound_mix::MAX_CHANNELS).contains(&render_channels) {
         return Err(bounce_error("bounce rendering supports at most 16 channels"));
     }
     let source_frames = usize::try_from(length).map_err(|_| bounce_error("bounce source length exceeds platform limits"))?;
     let channels = if fold && render_channels > 2 { 2 } else { render_channels };
     // The resampler's own length, so the planned count is the one it delivers.
-    let frames = soundcraft_dsp::offline::converted_len(source_frames as u64, s.sample_rate.hz(), rate.hz());
+    let frames = snipesound_dsp::offline::converted_len(source_frames as u64, s.sample_rate.hz(), rate.hz());
     let frames = usize::try_from(frames).map_err(|_| bounce_error("bounce output length exceeds platform limits"))?;
     if frames == 0 {
         return Err(bounce_error("bounce converts to zero output frames; select a longer range"));
@@ -1902,8 +1902,8 @@ pub const BOUNCE_STEMS_ID: &str = "file.bounce_stems";
 /// Whether the mix may still play a send of the muted track `t` from `start` on: one before the fader that is on at
 /// some point and turned up at some point, there or by automation, into a bus an aux or folder listens to. Only a
 /// first look, before [`plays_sound`]: the two may never be so at the same time, or only after what is bounced.
-fn may_send_while_muted(s: &Session, t: &soundcraft_model::Track, start: Samples) -> bool {
-    use soundcraft_model::{AutoParam, Route};
+fn may_send_while_muted(s: &Session, t: &snipesound_model::Track, start: Samples) -> bool {
+    use snipesound_model::{AutoParam, Route};
     let lane = |param| t.lane(&param).filter(|l| t.mixer.automation_mode.reads() && !l.points.is_empty());
     t.mixer.sends.iter().zip(0u8..).any(|(send, slot)| {
         let Some(send) = send.as_ref().filter(|send| send.pre_fader) else { return false };
@@ -1914,11 +1914,11 @@ fn may_send_while_muted(s: &Session, t: &soundcraft_model::Track, start: Samples
         let level = lane(AutoParam::SendLevel(slot));
         // Between two points a mute stays as it is and a level only rises or falls: the start and the points after it
         // show all there is.
-        let ever = |l: &soundcraft_model::AutomationLane, base: f32, is: fn(f32) -> bool| {
+        let ever = |l: &snipesound_model::AutomationLane, base: f32, is: fn(f32) -> bool| {
             is(l.value_at(start, base)) || l.points.iter().any(|p| p.at >= start && is(p.value))
         };
-        let up: fn(f32) -> bool = |db| soundcraft_dsp::db_to_gain(db) > 0.0;
-        let heard = |o: &soundcraft_model::Track| matches!(o.kind, TrackKind::Aux | TrackKind::Folder) && !o.inactive && o.mixer.input == send.target;
+        let up: fn(f32) -> bool = |db| snipesound_dsp::db_to_gain(db) > 0.0;
+        let heard = |o: &snipesound_model::Track| matches!(o.kind, TrackKind::Aux | TrackKind::Folder) && !o.inactive && o.mixer.input == send.target;
         mute.map_or(!send.mute, |l| ever(l, 0.0, |v| v < 0.5))
             && level.map_or_else(|| up(send.level_db), |l| ever(l, send.level_db, up))
             && s.tracks.iter().any(heard)
@@ -1929,16 +1929,16 @@ fn may_send_while_muted(s: &Session, t: &soundcraft_model::Track, start: Samples
 /// sound. A part that can't be read plays as silence, so silence with a failed read is an error, which names `stem`.
 /// Silence for want of a missing file or of a plugin that dropped out is noted in `out`, as there is no stem to name
 /// them with.
-fn plays_sound(s: &Session, r: Range, alignment: soundcraft_mix::Alignment, stem: &str, out: &mut Stems) -> Result<bool> {
-    let before = soundcraft_mix::read_failures_by_source(s);
-    let mut render = soundcraft_mix::RangeRender::new(s, None, r, 1024);
+fn plays_sound(s: &Session, r: Range, alignment: snipesound_mix::Alignment, stem: &str, out: &mut Stems) -> Result<bool> {
+    let before = snipesound_mix::read_failures_by_source(s);
+    let mut render = snipesound_mix::RangeRender::new(s, None, r, 1024);
     render.set_alignment(alignment);
     while let Some((block, n)) = render.next_block(s) {
         if block.iter().any(|c| c.iter().take(n).any(|v| *v != 0.0)) {
             return Ok(true);
         }
     }
-    if soundcraft_mix::read_failures_since(s, render.rendered(), &before) > 0 {
+    if snipesound_mix::read_failures_since(s, render.rendered(), &before) > 0 {
         return Err(EngineError::Io(format!("{stem}: a streamed source could not be read")));
     }
     note_failed_plugins(&mut out.failed_plugins, s, &render.failed_plugins(s));
@@ -1962,7 +1962,7 @@ fn file_id(path: &Path) -> Option<PathBuf> {
 /// The session a stem of track `id` over `r` is rendered from: `id` soloed, with the auxes and folders it goes through.
 fn stem_session(s: &Session, id: TrackId, r: Range) -> Session {
     let mut solo = s.clone();
-    let behind = soundcraft_mix::returns_behind(s, id, r);
+    let behind = snipesound_mix::returns_behind(s, id, r);
     for t in &mut solo.tracks {
         t.mixer.solo = t.id == id;
         // Solo Safe keeps a return in the stem of what feeds it. Another track that is Solo Safe has a stem of its own.
@@ -1971,7 +1971,7 @@ fn stem_session(s: &Session, id: TrackId, r: Range) -> Session {
         // Nor does a bus as their input keep them: only an aux or folder plays it, but the solo would let the
         // track's own clips through.
         if matches!(t.kind, TrackKind::Audio | TrackKind::Instrument | TrackKind::Midi) {
-            t.mixer.input = soundcraft_model::Route::None;
+            t.mixer.input = snipesound_model::Route::None;
         }
     }
     // A pre-fader send keeps sending when its track is soloed out, so another track's
@@ -1980,7 +1980,7 @@ fn stem_session(s: &Session, id: TrackId, r: Range) -> Session {
     // folder the solo leaves sounding (fed by the stem's track, or Solo Safe) is the
     // stem's own effects chain and keeps its sends; one the solo mutes is cleared too,
     // as it can make sound of its own.
-    let muted: Vec<bool> = solo.tracks.iter().map(|t| soundcraft_mix::solo_mutes(&solo, t)).collect();
+    let muted: Vec<bool> = solo.tracks.iter().map(|t| snipesound_mix::solo_mutes(&solo, t)).collect();
     for (t, muted) in solo.tracks.iter_mut().zip(muted).filter(|(t, _)| t.id != id) {
         let plays = matches!(t.kind, TrackKind::Audio | TrackKind::Instrument | TrackKind::Midi);
         let returns = matches!(t.kind, TrackKind::Aux | TrackKind::Folder);
@@ -2051,7 +2051,7 @@ pub struct StemBounce {
     /// How many of them were handed out, or left out as silent.
     started: usize,
     /// The timing of the whole session, measured for the first stem.
-    alignment: Option<soundcraft_mix::Alignment>,
+    alignment: Option<snipesound_mix::Alignment>,
     written: Vec<PathBuf>,
     out: Stems,
 }
@@ -2099,7 +2099,7 @@ impl StemBounce {
             self.started += 1;
             let solo = stem_session(&self.session, *id, self.range);
             if *muted {
-                let alignment = *self.alignment.get_or_insert_with(|| soundcraft_mix::Alignment::of(&self.session, self.range));
+                let alignment = *self.alignment.get_or_insert_with(|| snipesound_mix::Alignment::of(&self.session, self.range));
                 if !plays_sound(&solo, self.range, alignment, name, &mut self.out)? {
                     continue;
                 }
@@ -2114,7 +2114,7 @@ impl StemBounce {
         // The plugins of the tracks a stem leaves out are not made for it, but the ones it plays keep their timing: an
         // aux's chorus or an automated knob would otherwise land elsewhere than in the mix, and the stems not add up to
         // it. Measuring that makes every plugin of the session, so it waits until there is a file to write.
-        let alignment = *self.alignment.get_or_insert_with(|| soundcraft_mix::Alignment::of(&self.session, self.range));
+        let alignment = *self.alignment.get_or_insert_with(|| snipesound_mix::Alignment::of(&self.session, self.range));
         let job = Bounce::new(Arc::new(solo), &path, self.range, &self.opts, None, false, self.fold_stereo)?;
         Ok(Some(job.with_alignment(alignment).with_replace(replace)))
     }
@@ -2297,7 +2297,7 @@ struct NewFile {
     /// False when the file couldn't be written whole, whether or not a part of it is still there.
     whole: bool,
     audio: Arc<SourceAudio>,
-    sources: Vec<soundcraft_model::SourceId>,
+    sources: Vec<snipesound_model::SourceId>,
 }
 
 /// Write `session` to `path`; returns the session with updated media paths, the number of audio
@@ -2853,7 +2853,7 @@ pub(crate) fn store_wav(
 fn store_streamed(
     dir: &Path,
     stem: &str,
-    st: &soundcraft_mix::StreamedAudio,
+    st: &snipesound_mix::StreamedAudio,
     rate: u32,
     named: &dyn Fn(&str) -> bool,
     made: &mut dyn FnMut(&str, bool),
@@ -3137,7 +3137,7 @@ pub(crate) fn streamed_outputs() -> usize {
 /// Whether the file at `path` is a regular file (not a link) that may be read and holds exactly
 /// the bytes [`write_streamed`] would write for `st`. The comparison stops at the first difference.
 #[cfg(not(target_arch = "wasm32"))]
-fn holds_streamed(path: &Path, st: &soundcraft_mix::StreamedAudio, rate: u32) -> bool {
+fn holds_streamed(path: &Path, st: &snipesound_mix::StreamedAudio, rate: u32) -> bool {
     if !std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_file()) {
         return false;
     }
@@ -3258,7 +3258,7 @@ impl std::io::Seek for SameBytes {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn write_streamed(f: OpenFile, st: &soundcraft_mix::StreamedAudio, rate: u32) -> std::result::Result<(), CopyError> {
+pub(crate) fn write_streamed(f: OpenFile, st: &snipesound_mix::StreamedAudio, rate: u32) -> std::result::Result<(), CopyError> {
     let w = encode_streamed(std::io::BufWriter::new(f), st, rate)?;
     w.get_ref().sync_all().map_err(|e| CopyError { why: e.to_string(), writing: true })
 }
@@ -3356,7 +3356,7 @@ struct Storing<'a> {
 #[cfg(not(target_arch = "wasm32"))]
 impl Storing<'_> {
     /// [`store_streamed`], in the folder it makes where there is none.
-    fn streamed(&mut self, st: &soundcraft_mix::StreamedAudio, rate: u32, failed: &std::cell::Cell<Failed>) -> Result<(String, bool)> {
+    fn streamed(&mut self, st: &snipesound_mix::StreamedAudio, rate: u32, failed: &std::cell::Cell<Failed>) -> Result<(String, bool)> {
         make_dir(self.dir)?;
         store_streamed(self.dir, self.stem, st, rate, self.named, self.made, failed)
     }
@@ -3373,7 +3373,7 @@ fn store_long(
     audio: &Arc<SourceAudio>,
     left_out: Option<&mut LeftOut>,
 ) -> Result<Option<Long>> {
-    let Some(st) = soundcraft_mix::streamed(audio) else { return Ok(None) };
+    let Some(st) = snipesound_mix::streamed(audio) else { return Ok(None) };
     let rate = session.sample_rate.hz();
     if let Some(name) = saved_copy(to.dir, audio, rate) {
         return Ok(Some(Ok((name, false))));
@@ -3410,9 +3410,9 @@ fn store_long(_: &mut Storing, _: &Session, _: &[usize], _: &Arc<SourceAudio>, _
 #[cfg(not(target_arch = "wasm32"))]
 fn store_stand_in(to: &mut Storing, src: &Source, audio: &Arc<SourceAudio>, rate: u32) -> Option<Result<(String, bool)>> {
     let mut store = |stand_in: Arc<SourceAudio>| {
-        let same = soundcraft_mix::source_frames(&stand_in) == soundcraft_mix::source_frames(audio)
+        let same = snipesound_mix::source_frames(&stand_in) == snipesound_mix::source_frames(audio)
             && stand_in.buffer.num_channels() == audio.buffer.num_channels();
-        let st = soundcraft_mix::streamed(&stand_in).filter(|_| same)?;
+        let st = snipesound_mix::streamed(&stand_in).filter(|_| same)?;
         match to.streamed(&st, rate, &std::cell::Cell::new(Failed::Before)) {
             Err(_) if st.for_each_block(&mut |_| Ok(())).is_err() => None,
             stored => Some(stored),
@@ -3429,7 +3429,7 @@ fn store_stand_in(to: &mut Storing, src: &Source, audio: &Arc<SourceAudio>, rate
         let here = |c: &&Autosaved| std::ptr::eq(c.audio.as_ptr(), Arc::as_ptr(audio)) && stamp(&c.path) == Some(c.stamp);
         known.iter().filter(here).map(|c| c.path.clone()).collect()
     };
-    copies.iter().rev().find_map(|path| store(soundcraft_mix::open_streamed(path, rate, 0).ok()??))
+    copies.iter().rev().find_map(|path| store(snipesound_mix::open_streamed(path, rate, 0).ok()??))
 }
 
 /// How far a copy of streamed audio got before it failed.
@@ -3449,7 +3449,7 @@ pub(crate) enum Failed {
 /// far the copy that asked got: the original is not read through for a copy that failed writing, and
 /// when nothing of it was read yet, only its two ends are looked at, so a copy that can't be made
 /// again and again doesn't cost a read of many gigabytes each time.
-pub(crate) fn links_to_unreadable(sources: &[&Source], st: &soundcraft_mix::StreamedAudio, failed: Failed) -> Option<Vec<Source>> {
+pub(crate) fn links_to_unreadable(sources: &[&Source], st: &snipesound_mix::StreamedAudio, failed: Failed) -> Option<Vec<Source>> {
     let imported = |src: &&Source| src.unsaved && !linked(src) && src.reference.digest.is_some();
     if !sources.iter().all(imported) {
         return None;
@@ -3494,7 +3494,7 @@ impl std::fmt::Display for CopyError {
 
 /// Encodes `st` at `rate` into `out` as a 32-bit float WAV, a block at a time.
 #[cfg(not(target_arch = "wasm32"))]
-fn encode_streamed<W: std::io::Write + std::io::Seek>(out: W, st: &soundcraft_mix::StreamedAudio, rate: u32) -> std::result::Result<W, CopyError> {
+fn encode_streamed<W: std::io::Write + std::io::Seek>(out: W, st: &snipesound_mix::StreamedAudio, rate: u32) -> std::result::Result<W, CopyError> {
     let writing = |why: String| CopyError { why, writing: true };
     let opts = EncodeOptions::new(craft_audio::EncodeFormat::Wav).with_bit_depth(craft_audio::BitDepth::Float32).with_dither(false);
     let width = u16::try_from(st.channels()).map_err(|_| writing("too many channels".to_string()))?;
@@ -4299,7 +4299,7 @@ fn followed_link(path: &Path) -> Result<PathBuf> {
 /// What starts every copy [`write_in_place`] keeps, so a file of another kind under its name is
 /// never written over a preset.
 #[cfg(unix)]
-const SAVING_COPY_MAGIC: &[u8] = b"soundcraft copy while saving 1\n";
+const SAVING_COPY_MAGIC: &[u8] = b"snipesound copy while saving 1\n";
 
 /// A copy [`write_in_place`] keeps: which file it is for (device and inode, as a save in place keeps
 /// them), then the file's old contents and the new ones being written.
@@ -4392,11 +4392,11 @@ fn discard_saving_copy(_file: &Path) -> Result<()> {
 
 /// Why a file under a copy's name is refused when it is not a copy [`write_in_place`] kept.
 #[cfg(unix)]
-const NOT_A_SAVING_COPY: &str = "not a copy this SoundCraft kept while saving; move it away to save again";
+const NOT_A_SAVING_COPY: &str = "not a copy this SnipeSound kept while saving; move it away to save again";
 
 /// What is in the file `backup`, the name of the copy kept for the file `target`: `None` when nothing
 /// is there. Refused, as a save is, when it is not a single regular file that this user may read, of
-/// the account SoundCraft runs as or of `target`'s owner, that no group or others may write unless
+/// the account SnipeSound runs as or of `target`'s owner, that no group or others may write unless
 /// they may write `target` too. Changes nothing.
 #[cfg(unix)]
 fn saving_copy_record(backup: &Path, target: &std::fs::Metadata) -> Result<Option<Vec<u8>>> {
@@ -4411,7 +4411,7 @@ fn saving_copy_record(backup: &Path, target: &std::fs::Metadata) -> Result<Optio
     if !held.is_file() || held.nlink() > 1 {
         return Err(failed(&"left by an interrupted save, but not a single regular file; move it away to save again"));
     }
-    // A save makes its copy private, as the account SoundCraft runs as, so that nobody else chooses what is
+    // A save makes its copy private, as the account SnipeSound runs as, so that nobody else chooses what is
     // written back. The file's owner can write the file anyway, and some volumes report one owner and mode
     // for every file, whoever made it.
     if held.uid() != rustix::process::geteuid().as_raw() && held.uid() != target.uid() {
@@ -4580,9 +4580,9 @@ fn read_bundle(bytes: &[u8], limits: BundleLimits) -> Result<(String, std::colle
 }
 
 /// The zero-based input channel the take of `t` starts at: the one its hardware input route names, else 0.
-fn input_start(t: &soundcraft_model::Track) -> usize {
+fn input_start(t: &snipesound_model::Track) -> usize {
     match &t.mixer.input {
-        soundcraft_model::Route::Hardware(h) => crate::no_input::hardware_input_start(h).unwrap_or(0),
+        snipesound_model::Route::Hardware(h) => crate::no_input::hardware_input_start(h).unwrap_or(0),
         _ => 0,
     }
 }
@@ -4595,7 +4595,7 @@ pub fn track_beyond_input(e: &Engine, input_channels: usize) -> Option<(String, 
     e.session()
         .tracks
         .iter()
-        .filter(|t| t.mixer.record_arm && t.kind == TrackKind::Audio && !t.inactive && t.mixer.input != soundcraft_model::Route::None)
+        .filter(|t| t.mixer.record_arm && t.kind == TrackKind::Audio && !t.inactive && t.mixer.input != snipesound_model::Route::None)
         .map(|t| (t.name.clone(), input_start(t).saturating_add(t.channels())))
         .find(|(_, needed)| *needed > input_channels)
 }
@@ -4971,9 +4971,9 @@ impl BesideAaf {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-impl soundcraft_interchange::aaf::MediaResolver for BesideAaf {
-    fn resolve(&mut self, locator: &Path) -> std::result::Result<soundcraft_interchange::aaf::MediaInfo, soundcraft_interchange::aaf::MediaError> {
-        use soundcraft_interchange::aaf::MediaError;
+impl snipesound_interchange::aaf::MediaResolver for BesideAaf {
+    fn resolve(&mut self, locator: &Path) -> std::result::Result<snipesound_interchange::aaf::MediaInfo, snipesound_interchange::aaf::MediaError> {
+        use snipesound_interchange::aaf::MediaError;
         let mut chosen = LocalMedia { media_dir: Some(self.media_dir.clone()) };
         let Some(after_aaf) = &self.audio_folder else { return chosen.resolve(locator) };
         // The folder the locator names comes first: a file of the same name beside the AAF is another one.
@@ -5205,7 +5205,7 @@ mod locator_tests {
     #[cfg(windows)]
     #[test]
     fn a_locator_with_a_drive_inside_it_is_not_rebuilt_onto_that_drive() {
-        use soundcraft_interchange::aaf::{MediaError, MediaResolver};
+        use snipesound_interchange::aaf::{MediaError, MediaResolver};
         let inner = Path::new(r"C:\sc-missing-folder\D:remote\take.wav");
         assert!(has_inner_prefix(inner) && !has_inner_prefix(Path::new(r"C:\sc-missing-folder\remote\take.wav")));
         assert_eq!(lenient_canonical(inner), inner);
@@ -5220,7 +5220,7 @@ mod locator_tests {
     #[cfg(windows)]
     #[test]
     fn a_file_url_locator_with_a_drive_reads_its_local_file() {
-        use soundcraft_interchange::aaf::MediaResolver;
+        use snipesound_interchange::aaf::MediaResolver;
         let dir = std::env::temp_dir().join(format!("sc-locator-drive-url-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let wav = std::fs::canonicalize(&dir).unwrap().join("take.wav");
@@ -5237,7 +5237,7 @@ mod locator_tests {
     #[cfg(windows)]
     #[test]
     fn a_locator_through_a_link_to_a_share_is_not_read() {
-        use soundcraft_interchange::aaf::{MediaError, MediaResolver};
+        use snipesound_interchange::aaf::{MediaError, MediaResolver};
         let dir = std::env::temp_dir().join(format!("sc-locator-share-read-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let link = dir.join("remote");
@@ -5261,7 +5261,7 @@ mod locator_tests {
     #[cfg(windows)]
     #[test]
     fn a_locator_linking_to_a_trimmed_name_on_a_share_is_not_looked_up() {
-        use soundcraft_interchange::aaf::{MediaError, MediaResolver};
+        use snipesound_interchange::aaf::{MediaError, MediaResolver};
         let base = std::env::temp_dir().join(format!("sc-locator-share-trimmed-{}", std::process::id()));
         let media = base.join("media");
         std::fs::create_dir_all(&media).unwrap();
@@ -5285,7 +5285,7 @@ mod locator_tests {
     #[cfg(any(unix, windows))]
     #[test]
     fn a_locator_that_links_to_a_recording_relinks_by_its_name() {
-        use soundcraft_interchange::aaf::MediaResolver;
+        use snipesound_interchange::aaf::MediaResolver;
         let base = std::env::temp_dir().join(format!("sc-locator-alias-{}", std::process::id()));
         let media = base.join("media");
         std::fs::create_dir_all(&media).unwrap();
@@ -5322,7 +5322,7 @@ mod locator_tests {
     #[cfg(windows)]
     #[test]
     fn a_media_folder_file_linking_to_a_share_is_missing() {
-        use soundcraft_interchange::aaf::{MediaError, MediaResolver};
+        use snipesound_interchange::aaf::{MediaError, MediaResolver};
         let dir = std::env::temp_dir().join(format!("sc-media-file-share-link-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         if let Err(e) = std::os::windows::fs::symlink_file(r"\\203.0.113.5\s\take.wav", dir.join("take.wav")) {
@@ -5345,7 +5345,7 @@ mod locator_tests {
     #[cfg(windows)]
     #[test]
     fn a_locator_name_with_a_colon_is_missing_on_windows() {
-        use soundcraft_interchange::aaf::{MediaError, MediaResolver};
+        use snipesound_interchange::aaf::{MediaError, MediaResolver};
         let dir = std::env::temp_dir().join(format!("sc-locator-colon-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("take.wav"), b"").unwrap();
@@ -5560,12 +5560,12 @@ mod exclusive_tests {
 #[cfg(test)]
 mod stem_tests {
     use super::*;
-    use soundcraft_model::{Route, Track};
+    use snipesound_model::{Route, Track};
 
     /// Stems have the session's name in front, so tracks AUX and _AUX keep names that differ.
     #[test]
     fn stems_of_tracks_aux_and_underscore_aux_are_two_files() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-aux-stems-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-aux-stems-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut e = crate::Engine::default();
         for name in ["AUX", "_AUX"] {
@@ -5606,12 +5606,12 @@ mod stem_tests {
                 crate::edit::place_clip(s, id, clip);
             }
             let t = s.track_mut(id).unwrap();
-            t.mixer.inserts[0] = Some(soundcraft_model::Insert::new(plugin));
+            t.mixer.inserts[0] = Some(snipesound_model::Insert::new(plugin));
             change(t);
             id
         };
         let send = |t: &mut Track, bus, pre| {
-            let mut slot = soundcraft_model::SendSlot::new(Route::Bus(bus));
+            let mut slot = snipesound_model::SendSlot::new(Route::Bus(bus));
             (slot.level_db, slot.pre_fader) = (0.0, pre);
             t.mixer.sends[0] = Some(slot);
         };
@@ -5629,7 +5629,7 @@ mod stem_tests {
         });
         track(s, TrackKind::Aux, "Group", "chorus", &|t| {
             aux(group)(t);
-            let mut lane = soundcraft_model::AutomationLane::new(soundcraft_model::AutoParam::Volume);
+            let mut lane = snipesound_model::AutomationLane::new(snipesound_model::AutoParam::Volume);
             lane.set_point(0, -40.0);
             lane.set_point(i64::from(sr / 2), 0.0);
             t.automation.push(lane);
@@ -5642,13 +5642,13 @@ mod stem_tests {
         };
         assert_eq!(plugins(&stem_session(s, lead, Range::new(0, 48_000))), ["Lead", "Chorus", "Mix"]);
 
-        let dir = std::env::temp_dir().join(format!("soundcraft-stems-heard-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-stems-heard-{}", std::process::id()));
         let (r, opts) = (Range::new(4_800, 20_000), EncodeOptions::new(craft_audio::EncodeFormat::Wav).with_bit_depth(BitDepth::Float32));
         let files = bounce_stems(&e, &dir.to_string_lossy(), r, &opts).unwrap();
         assert_eq!(files.len(), 3);
         for (id, file) in e.session().tracks.iter().filter(|t| t.kind == TrackKind::Audio).map(|t| t.id).zip(files) {
             let mut all = e.session().clone();
-            let behind = soundcraft_mix::returns_behind(&all, id, r);
+            let behind = snipesound_mix::returns_behind(&all, id, r);
             for t in &mut all.tracks {
                 t.mixer.solo = t.id == id;
                 t.mixer.solo_safe = behind.contains(&t.id);
@@ -5656,7 +5656,7 @@ mod stem_tests {
                     t.mixer.sends[0] = None;
                 }
             }
-            let whole = soundcraft_mix::render_range(&all, r, 1024);
+            let whole = snipesound_mix::render_range(&all, r, 1024);
             let (_, stem) = craft_audio::decode(&std::fs::read(&file).unwrap(), None).unwrap();
             assert!(stem.peak() > 0.01);
             assert!(stem.channels == whole, "{file} changed");
@@ -6316,7 +6316,7 @@ mod export_replacement_tests {
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[test]
     fn export_replacement_keeps_extended_attributes() {
-        const NAME: &str = "user.soundcraft.test";
+        const NAME: &str = "user.snipesound.test";
         #[cfg(target_os = "linux")]
         let (set, get) = (
             |p: &Path| rustix::fs::setxattr(p, NAME, b"kept", rustix::fs::XattrFlags::empty()).is_ok(),
@@ -6817,7 +6817,7 @@ mod loudness_tests {
     /// written true peak goes over the ceiling, and the outcome must say so instead of `Reached`.
     #[test]
     fn a_second_pass_over_the_ceiling_is_reported() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-io-ceiling-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-io-ceiling-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let opts = EncodeOptions::new(craft_audio::EncodeFormat::Wav).with_bit_depth(craft_audio::BitDepth::Float32).with_dither(false);
@@ -6835,7 +6835,7 @@ mod loudness_tests {
             }
             if let Some(amp) = louder {
                 b.session = Arc::new(tone_session(amp));
-                b.render = soundcraft_mix::RangeRender::new(&b.session, None, b.range, 1024);
+                b.render = snipesound_mix::RangeRender::new(&b.session, None, b.range, 1024);
             }
             b.run().unwrap()
         };

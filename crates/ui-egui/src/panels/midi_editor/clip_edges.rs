@@ -5,7 +5,7 @@ use super::{Roll, target_clip};
 use crate::SoundApp;
 use egui::{PointerButton, Rect, Sense, Stroke, Ui, pos2, vec2};
 use serde_json::json;
-use soundcraft_model::ClipId;
+use snipesound_model::ClipId;
 
 const GRIP: egui::Vec2 = vec2(9.0, 18.0);
 

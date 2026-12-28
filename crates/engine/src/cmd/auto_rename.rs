@@ -266,8 +266,8 @@ mod tests {
             assert_eq!(crate::edit::separate_at_each(&mut one, t, &lines), n);
         }
         // (only the ids of the new clips differ)
-        let clips = |s: &soundcraft_model::Session| {
-            let all = s.tracks.iter().flat_map(|t| t.clips().iter().cloned().map(|c| (t.id, soundcraft_model::Clip { id, ..c })));
+        let clips = |s: &snipesound_model::Session| {
+            let all = s.tracks.iter().flat_map(|t| t.clips().iter().cloned().map(|c| (t.id, snipesound_model::Clip { id, ..c })));
             all.collect::<Vec<_>>()
         };
         assert!(clips(&one) == clips(&each) && one.auto_names == each.auto_names && one.next_id == each.next_id);
@@ -286,7 +286,7 @@ mod tests {
         pl.clips.truncate(1);
         let under = pl.clips[0].range();
         let quarter = under.len() / 4;
-        pl.clips.push(soundcraft_model::Clip { id, name: "Top".into(), start: under.start + quarter / 2, ..pl.clips[0].clone() });
+        pl.clips.push(snipesound_model::Clip { id, name: "Top".into(), start: under.start + quarter / 2, ..pl.clips[0].clone() });
         let cuts = [1, 2, 3].map(|n| under.start + n * quarter);
         assert_eq!(crate::edit::separate_at_each(&mut s, t, &cuts), 6);
         let pl = s.track(t).unwrap().playlist().unwrap();

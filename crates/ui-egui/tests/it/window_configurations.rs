@@ -6,15 +6,15 @@ use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
-use soundcraft_ui_egui::{Services, SoundApp};
+use snipesound_ui_egui::{Services, SoundApp};
 
 /// The app with the Window Configurations window open and three saved configurations.
 fn harness() -> Harness<'static, SoundApp> {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     app.ui.configurations = ["A", "B", "C"].iter().map(|n| ((*n).to_string(), serde_json::Value::Null)).collect();
     app.ui.show_configurations = true;
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

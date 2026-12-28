@@ -5,10 +5,10 @@ use super::input::place_insertion;
 use super::layout::{sample_at, x_of};
 use super::tracks::FolderPreview;
 use super::{Gesture, Pos2, Rect, Samples, Session, SoundApp, Spot, Stroke, StrokeKind, Tokens, Tool, Track, TrackId, Ui, json, pos2, rgb};
-use soundcraft_engine::cmd::folder_block as engine;
-use soundcraft_engine::edit::{Moving, TimeCtx, landing, limited_move};
-use soundcraft_model::{ClipContent, ClipId};
-use soundcraft_time::Range;
+use snipesound_engine::cmd::folder_block as engine;
+use snipesound_engine::edit::{Moving, TimeCtx, landing, limited_move};
+use snipesound_model::{ClipContent, ClipId};
+use snipesound_time::Range;
 
 /// How near a block's edge a press takes the edge, as on a clip.
 const EDGE: f32 = 6.0;
@@ -213,7 +213,7 @@ pub(super) fn release(app: &mut SoundApp, drag: &BlockDrag) {
     if drag.part != Part::Body {
         let spot = Spot::trim_block(drag.folder, drag.block.clone(), drag.part == Part::Start, drag.edge().saturating_add(drag.by), s);
         spot_or_run(app, Some(spot));
-    } else if s.edit.edit_mode == soundcraft_model::EditMode::Spot {
+    } else if s.edit.edit_mode == snipesound_model::EditMode::Spot {
         if let Some(why) = engine::move_refusal(s, &drag.block) {
             refuse_drop(app, crate::localization::error_text(why));
             return;
@@ -233,17 +233,17 @@ mod tests {
 
     #[test]
     fn a_folder_block_preview_matches_move_and_copy_across_a_tempo_change() {
-        let mut e = soundcraft_engine::demo::demo_engine();
+        let mut e = snipesound_engine::demo::demo_engine();
         let take = e.session().track_by_name("Kick").unwrap().clips()[0].clone();
         let mut s = Session::new("Folder block", e.session().sample_rate);
         s.sources = e.session().sources.clone();
-        let audio = s.add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, Some("Take"));
+        let audio = s.add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, Some("Take"));
         let mut take = take;
         let sec = s.sample_rate.as_f64() as Samples;
         (take.id, take.start, take.length) = (s.new_clip_id(), 0, 2 * sec);
         s.track_mut(audio).unwrap().playlist_mut().unwrap().clips.push(take);
-        s.edit.edit_mode = soundcraft_model::EditMode::Slip;
-        e = soundcraft_engine::Engine::new(s);
+        s.edit.edit_mode = snipesound_model::EditMode::Slip;
+        e = snipesound_engine::Engine::new(s);
         for (name, ticks) in [("Keys", true), ("Bass", false)] {
             e.execute("track.new", &json!({"kind": "instrument", "name": name})).unwrap();
             e.execute("track.timebase", &json!({"tracks": [name], "ticks": ticks})).unwrap();
@@ -260,7 +260,7 @@ mod tests {
         let originals = places(s, block);
         let before = s.clone();
         for copy in [false, true] {
-            let mut app = SoundApp::new(soundcraft_engine::Engine::new(before.clone()), None, crate::Services::default());
+            let mut app = SoundApp::new(snipesound_engine::Engine::new(before.clone()), None, crate::Services::default());
             let drag = BlockDrag { folder, block: block.clone(), clips: originals.clone(), part: Part::Body, grab_at: sec, by, copy };
             let shown = drag.landing(app.engine.session());
             release(&mut app, &drag);
@@ -280,7 +280,7 @@ mod tests {
     /// letting go drops it.
     #[test]
     fn a_block_held_past_the_edge_is_drawn_where_it_would_land() {
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         app.run("track.move_to_new_folder", json!({"tracks": ["Kick", "Snare", "Hats"], "name": "Drums"})).unwrap();
         app.run("track.folder_toggle", json!({"track": "Drums", "open": false})).unwrap();
         app.run("window.edit", json!({})).unwrap();

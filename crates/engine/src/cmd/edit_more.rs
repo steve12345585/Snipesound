@@ -506,7 +506,7 @@ fn retain_midi_window(sequence: &mut snipesound_midi::Sequence, end: i64) {
 /// start. When the pasted notes last until `end`, past the samples they were copied from, a clip that
 /// begins before `end` counts too once there is another to merge into. An edit-locked clip never counts, and
 /// a time-locked one only when it is the first at the paste point: a paste overlaps any other.
-fn merge_hosts(s: &Session, track: soundcraft_model::TrackId, pasted: Range, end: Samples) -> Vec<(ClipId, Samples)> {
+fn merge_hosts(s: &Session, track: snipesound_model::TrackId, pasted: Range, end: Samples) -> Vec<(ClipId, Samples)> {
     let Some(tr) = s.track(track) else { return Vec::new() };
     let midi = || tr.clips().iter().filter(|c| matches!(c.content, ClipContent::Midi { .. }) && !c.edit_locked);
     let first = midi().filter(|c| c.range().contains(pasted.start)).min_by_key(|c| c.start).map(|c| c.id);
@@ -555,9 +555,9 @@ fn held_past_parts(
     s: &Session,
     parts: &[(Option<(ClipId, bool)>, Range)],
     starts: &[i64],
-    pasted: &mut soundcraft_midi::Sequence,
+    pasted: &mut snipesound_midi::Sequence,
     paste_tick: i64,
-) -> Vec<(usize, soundcraft_midi::Note)> {
+) -> Vec<(usize, snipesound_midi::Note)> {
     let clips: Vec<_> = parts
         .iter()
         .map(|(owner, _)| {
@@ -591,7 +591,7 @@ fn held_past_parts(
 /// Add to `host`, which starts at `host_tick`, the events of `pasted` that fall in `window` once
 /// `pasted` starts at `paste_tick`. A note that lasts past the end of `window` is cut there, also when
 /// `host` goes on past it.
-fn merge_events(host: &mut Clip, pasted: &soundcraft_midi::Sequence, paste_tick: i64, host_tick: i64, window: std::ops::Range<i64>) {
+fn merge_events(host: &mut Clip, pasted: &snipesound_midi::Sequence, paste_tick: i64, host_tick: i64, window: std::ops::Range<i64>) {
     let ClipContent::Midi { sequence } = &mut host.content else { return };
     let here = |tick: i64| {
         let at = paste_tick.saturating_add(tick);
@@ -600,15 +600,15 @@ fn merge_events(host: &mut Clip, pasted: &soundcraft_midi::Sequence, paste_tick:
     sequence.notes.extend(pasted.notes.iter().filter_map(|n| {
         let start = here(n.start)?;
         let room = window.end.saturating_sub(paste_tick.saturating_add(n.start));
-        Some(soundcraft_midi::Note { start, length: n.length.min(room), ..*n })
+        Some(snipesound_midi::Note { start, length: n.length.min(room), ..*n })
     }));
-    sequence.ctrls.extend(pasted.ctrls.iter().filter_map(|c| Some(soundcraft_midi::CtrlEvent { tick: here(c.tick)?, ..*c })));
-    sequence.sysex.extend(pasted.sysex.iter().filter_map(|e| Some(soundcraft_midi::SysExEvent { tick: here(e.tick)?, ..e.clone() })));
+    sequence.ctrls.extend(pasted.ctrls.iter().filter_map(|c| Some(snipesound_midi::CtrlEvent { tick: here(c.tick)?, ..*c })));
+    sequence.sysex.extend(pasted.sysex.iter().filter_map(|e| Some(snipesound_midi::SysExEvent { tick: here(e.tick)?, ..e.clone() })));
     super::midi::sort_tracked(sequence);
 }
 
 /// The first tick that plays at or after `at`. The nearest tick can play just before it.
-fn first_tick_from(tempo: &soundcraft_time::TempoMap, sr: soundcraft_time::SampleRate, at: Samples) -> i64 {
+fn first_tick_from(tempo: &snipesound_time::TempoMap, sr: snipesound_time::SampleRate, at: Samples) -> i64 {
     let near = tempo.samples_to_ticks(at, sr);
     near.saturating_add(i64::from(tempo.tick_to_samples(near, sr) < at))
 }
@@ -695,7 +695,7 @@ fn paste_merge_midi(e: &mut Engine, p: &Value) -> Result<Value> {
                             sequence.notes.extend(held.iter().filter(|(to, _)| *to == i).map(|(_, note)| {
                                 let start = paste_tick.saturating_add(note.start);
                                 let length = note.length.min(window.end.saturating_sub(start));
-                                soundcraft_midi::Note { start: start.saturating_sub(host_tick), length, ..*note }
+                                snipesound_midi::Note { start: start.saturating_sub(host_tick), length, ..*note }
                             }));
                         }
                         merge_events(h, &pasted, paste_tick, host_tick, window);
@@ -769,7 +769,7 @@ fn paste_to_current_automation(e: &mut Engine, p: &Value) -> Result<Value> {
     let tracks = tracks_required(e, id, p)?;
     let at = position_param(e, id, p, "at")?.unwrap_or(e.session().edit.selection.start).max(0);
     let forced = match str_param(p, "param") {
-        Some(x) => Some(soundcraft_model::parse_auto_param(x).ok_or_else(|| bad(id, format!("unknown automation param `{x}`")))?),
+        Some(x) => Some(snipesound_model::parse_auto_param(x).ok_or_else(|| bad(id, format!("unknown automation param `{x}`")))?),
         None => None,
     };
     let mut destinations = Vec::with_capacity(tracks.len());
@@ -777,7 +777,7 @@ fn paste_to_current_automation(e: &mut Engine, p: &Value) -> Result<Value> {
         let tr = e.session().track(*t).ok_or_else(|| bad(id, "no track"))?;
         let parsed = match &forced {
             Some(param) => param.clone(),
-            None => soundcraft_model::parse_auto_param(&tr.view).unwrap_or(AutoParam::Volume),
+            None => snipesound_model::parse_auto_param(&tr.view).unwrap_or(AutoParam::Volume),
         };
         destinations.push(super::mix::resolve_automation_lane(tr, &parsed, id)?);
     }
@@ -803,7 +803,7 @@ fn paste_to_current_automation(e: &mut Engine, p: &Value) -> Result<Value> {
         let src =
             cb.automation_curves.get(i % cb.automation_curves.len().max(1)).and_then(|c| c.iter().find(|l| l.param == src.param)).unwrap_or(src);
         let points: Vec<_> =
-            src.points.iter().map(|pt| soundcraft_model::AutomationPoint { at: pt.at, value: map_value(pt.value, &src.param, &dst) }).collect();
+            src.points.iter().map(|pt| snipesound_model::AutomationPoint { at: pt.at, value: map_value(pt.value, &src.param, &dst) }).collect();
         ops::write_curve(tr, &dst, at, cb.length, &points);
         written += points.len();
     }
@@ -1189,7 +1189,7 @@ fn trim_lane(tr: &mut snipesound_model::Track, param: &AutoParam, r: Range, glid
 }
 
 /// Trims or glides the lanes `params` picks on each track.
-fn trim_glide_lanes(e: &mut Engine, p: &Value, glide: bool, id: &str, params: impl Fn(&soundcraft_model::Track) -> Vec<AutoParam>) -> Result<Value> {
+fn trim_glide_lanes(e: &mut Engine, p: &Value, glide: bool, id: &str, params: impl Fn(&snipesound_model::Track) -> Vec<AutoParam>) -> Result<Value> {
     let tracks = tracks_required(e, id, p)?;
     let r = nonempty_range(e, p, id)?;
     // A plugin parameter the insert doesn't store has no current value to go to (see
@@ -1222,7 +1222,7 @@ fn trim_glide(e: &mut Engine, p: &Value, glide: bool, pan_only: bool, id: &str) 
 /// [`trim_glide`] for the one parameter each track shows, as Write to Current picks it.
 fn trim_glide_shown(e: &mut Engine, p: &Value, glide: bool, id: &str) -> Result<Value> {
     trim_glide_lanes(e, p, glide, id, |tr| {
-        let shown = soundcraft_model::parse_auto_param(&tr.view).unwrap_or(AutoParam::Volume);
+        let shown = snipesound_model::parse_auto_param(&tr.view).unwrap_or(AutoParam::Volume);
         trim_params(tr, false).into_iter().filter(|param| *param == shown).collect()
     })
 }

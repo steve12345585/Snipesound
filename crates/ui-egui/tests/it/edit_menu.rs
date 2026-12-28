@@ -20,8 +20,8 @@ fn heal_reports_skipped_seams_in_the_status_and_live_region() {
     use egui::accesskit::{Live, Role};
     use egui_kittest::Harness;
     use egui_kittest::kittest::{NodeT, Queryable};
-    use soundcraft_engine::{Engine, edit, io};
-    use soundcraft_model::{ChannelFormat, Clip, FileFormat, Session, TrackKind};
+    use snipesound_engine::{Engine, edit, io};
+    use snipesound_model::{ChannelFormat, Clip, FileFormat, Session, TrackKind};
 
     for splits in [&[10][..], &[10, 20][..]] {
         let mut session = Session::default();
@@ -46,7 +46,7 @@ fn heal_reports_skipped_seams_in_the_status_and_live_region() {
         assert_eq!(app.ui.announcements, previous_announcements + 1);
         let status = app.ui.status.clone();
         let mut h = Harness::builder()
-            .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+            .with_context_setup(snipesound_ui_egui::framework::install_headless)
             .with_size(egui::vec2(1400.0, 900.0))
             .build_ui_state(
                 |ui, app: &mut SoundApp| {

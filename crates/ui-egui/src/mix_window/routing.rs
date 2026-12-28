@@ -1,7 +1,7 @@
 use super::modifiers::{ALL_TRACKS, COUNT_UP, SELECTED_TRACKS};
 use super::plugin_menu::{MenuSearch, Reach, styled_menu_row, track_reach};
 use super::{Route, SoundApp, Track, TrackId, TrackKind, Ui, json};
-use soundcraft_model::{BusId, Session};
+use snipesound_model::{BusId, Session};
 use std::collections::HashSet;
 
 pub(crate) fn route_name(app: &SoundApp, r: &Route) -> String {
@@ -40,7 +40,7 @@ pub(crate) fn output_available(app: &SoundApp, path: &str) -> bool {
 
 /// The first "Bus N" from the bus count on that no bus, track or output path is called, for New
 /// Bus: a route names a bus or an output path, so the two never share a name.
-pub(crate) fn free_bus_name(session: &soundcraft_model::Session) -> String {
+pub(crate) fn free_bus_name(session: &snipesound_model::Session) -> String {
     let taken = |name: &str| {
         session.busses.iter().any(|bus| bus.name.eq_ignore_ascii_case(name))
             || session.track_by_name(name).is_some()
@@ -149,8 +149,8 @@ pub(crate) fn track_submenu(app: &SoundApp, ui: &mut Ui, source: TrackId) -> Opt
 }
 
 /// The tracks `source` can be routed into through a bus, with their names, in track order.
-fn track_destinations(s: &soundcraft_model::Session, source: TrackId) -> Vec<(TrackId, String)> {
-    soundcraft_engine::cmd::route_to_track_destinations(s, source).into_iter().filter_map(|d| s.track(d).map(|t| (d, t.name.clone()))).collect()
+fn track_destinations(s: &snipesound_model::Session, source: TrackId) -> Vec<(TrackId, String)> {
+    snipesound_engine::cmd::route_to_track_destinations(s, source).into_iter().filter_map(|d| s.track(d).map(|t| (d, t.name.clone()))).collect()
 }
 
 /// The input or output menu under `resp`. It closes only on a click outside, so its bus search
@@ -199,7 +199,7 @@ pub(crate) fn output_channels(app: &SoundApp) -> usize {
 
 /// What other tracks than `id` have as their input (`input`) or as their output, by the names the commands take: the
 /// hardware paths, then the busses. A bus may have the name of a hardware input.
-fn used_by_others(s: &soundcraft_model::Session, id: TrackId, input: bool) -> (HashSet<String>, HashSet<String>) {
+fn used_by_others(s: &snipesound_model::Session, id: TrackId, input: bool) -> (HashSet<String>, HashSet<String>) {
     let (mut paths, mut busses) = (HashSet::new(), HashSet::new());
     // A MIDI or instrument track's input is a MIDI device and channel. A track with no audio path has the default routes
     // without using them, but the instrument of a MIDI track plays into the track's output.
@@ -208,7 +208,7 @@ fn used_by_others(s: &soundcraft_model::Session, id: TrackId, input: bool) -> (H
         match if input { &t.mixer.input } else { &t.mixer.output } {
             Route::Bus(b) => busses.extend(s.bus(*b).map(|b| b.name.clone())),
             Route::Hardware(h) if input => {
-                paths.extend(soundcraft_engine::no_input::numbered_inputs(h, t.format.channels()).map(|i| format!("In {i}")));
+                paths.extend(snipesound_engine::no_input::numbered_inputs(h, t.format.channels()).map(|i| format!("In {i}")));
             }
             Route::Main if !input => paths.extend(["main".to_string()]),
             Route::Hardware(h) if s.outputs.first().is_some_and(|o| o.name.eq_ignore_ascii_case(h)) => paths.extend(["main".to_string()]),
@@ -233,8 +233,8 @@ fn path_row(ui: &mut Ui, label: &str, used: bool, draw: impl FnOnce(&mut Ui, egu
 /// Whether the numbered input paths `a` and `b` are the same inputs on a track `width` channels wide: a stereo track on
 /// `In 3`, as older sessions have it, records inputs 3 and 4 as one on `In 3-4` does.
 fn same_inputs(a: &str, b: &str, width: usize) -> bool {
-    let inputs = soundcraft_engine::no_input::numbered_inputs(a, width);
-    !inputs.is_empty() && inputs == soundcraft_engine::no_input::numbered_inputs(b, width)
+    let inputs = snipesound_engine::no_input::numbered_inputs(a, width);
+    !inputs.is_empty() && inputs == snipesound_engine::no_input::numbered_inputs(b, width)
 }
 
 /// Input or output menu: no route and buses on both, plus the hardware inputs, or the output paths in I/O Setup and
@@ -252,7 +252,7 @@ fn route_menu(app: &mut SoundApp, ui: &mut Ui, id: TrackId, input: bool, channel
     let mut fixed = vec![(crate::localization::text(if input { "no input" } else { "no output" }).to_string(), "none".to_string())];
     let width = app.engine.session().track(id).map_or(1, |track| track.channels().max(1));
     if input {
-        let channels = if channels == 0 { soundcraft_engine::no_input::NUMBERED_INPUT_COUNT } else { channels };
+        let channels = if channels == 0 { snipesound_engine::no_input::NUMBERED_INPUT_COUNT } else { channels };
         // A device with fewer inputs than the track has channels records them on all of its channels.
         fixed.extend((width..=channels.max(width)).map(|last| {
             let first = last + 1 - width;
@@ -275,7 +275,7 @@ fn route_menu(app: &mut SoundApp, ui: &mut Ui, id: TrackId, input: bool, channel
     // A row of several inputs is used when another track has any of them.
     let path_used = |value: &str| {
         used_paths.contains(value)
-            || input && soundcraft_engine::no_input::numbered_inputs(value, width).any(|i| used_paths.contains(&format!("In {i}")))
+            || input && snipesound_engine::no_input::numbered_inputs(value, width).any(|i| used_paths.contains(&format!("In {i}")))
     };
     let row = |ui: &mut Ui, highlighted: bool, label: &str, used: bool| path_row(ui, label, used, |ui, text| styled_menu_row(ui, highlighted, text));
     if search.typing() {
@@ -468,7 +468,7 @@ fn assign_to_track(app: &mut SoundApp, ui: &Ui, id: TrackId, destination: TrackI
 /// The tracks whose outputs a pick of the track `destination` reaches: those a bus would go to, but for the tracks it
 /// already feeds, and itself.
 fn track_targets(s: &Session, clicked: TrackId, reach: Reach, destination: TrackId) -> Reached {
-    let looped = s.tracks.iter().map(|t| t.id).filter(|t| soundcraft_engine::cmd::route_to_track_refusal(s, *t, destination).is_some());
+    let looped = s.tracks.iter().map(|t| t.id).filter(|t| snipesound_engine::cmd::route_to_track_refusal(s, *t, destination).is_some());
     targets(s, clicked, reach, Pick::Output, false, &looped.collect())
 }
 
@@ -578,7 +578,7 @@ fn tracks_in_loop(s: &Session, bus: BusId, input: bool) -> HashSet<TrackId> {
     }
     // An audio or instrument track carries no bus on, whatever its input names.
     let reads = |t: &Track| match t.mixer.input {
-        Route::Bus(b) if soundcraft_mix::reads_bus(t) => Some(b),
+        Route::Bus(b) if snipesound_mix::reads_bus(t) => Some(b),
         _ => None,
     };
     let (mut found, mut seen, mut next) = (HashSet::new(), HashSet::from([bus]), vec![bus]);
@@ -642,12 +642,12 @@ mod tests {
     /// or an imported track's) shows as unavailable, as an input route does.
     #[test]
     fn an_output_route_to_a_missing_path_shows_unavailable() {
-        let mut engine = soundcraft_engine::Engine::default();
+        let mut engine = snipesound_engine::Engine::default();
         engine.execute("setup.io", &json!({"action": "create_output", "name": "Phones", "first_channel": 2})).unwrap();
         let app = SoundApp::new(engine, None, Services::default());
-        assert_eq!(super::output_name(&app, &soundcraft_model::Route::Hardware("Phones".into())), "Phones");
-        assert_eq!(super::output_name(&app, &soundcraft_model::Route::Hardware("Gone".into())), "Gone (Unavailable)");
-        assert_eq!(super::output_name(&app, &soundcraft_model::Route::Main), "Out 1-2");
+        assert_eq!(super::output_name(&app, &snipesound_model::Route::Hardware("Phones".into())), "Phones");
+        assert_eq!(super::output_name(&app, &snipesound_model::Route::Hardware("Gone".into())), "Gone (Unavailable)");
+        assert_eq!(super::output_name(&app, &snipesound_model::Route::Main), "Out 1-2");
     }
 
     /// A headphone mix on an output the device in use doesn't have is made, and the status line and the result say that
@@ -655,11 +655,11 @@ mod tests {
     #[test]
     fn a_headphone_mix_says_when_its_output_is_not_there() {
         for (channels, there) in [(2, false), (4, true), (0, true)] {
-            let mut engine = soundcraft_engine::Engine::default();
+            let mut engine = snipesound_engine::Engine::default();
             engine.execute("track.new", &json!({"name": "Vox"})).unwrap();
             engine.execute("setup.io", &json!({"action": "create_output", "name": "Singer", "first_channel": 2})).unwrap();
             let mut app = SoundApp::new(engine, None, Services::default());
-            let mut player = soundcraft_playback::Player::new(app.engine.session_arc());
+            let mut player = snipesound_playback::Player::new(app.engine.session_arc());
             player.device_channels = channels;
             app.player = Some(player);
 
@@ -675,7 +675,7 @@ mod tests {
     #[test]
     fn the_output_selector_lists_only_the_output_paths_in_io_setup() {
         let _palette = crate::theme::lock_test_palette();
-        let mut engine = soundcraft_engine::Engine::default();
+        let mut engine = snipesound_engine::Engine::default();
         engine.execute("track.new", &json!({"format": "mono"})).unwrap();
         engine.execute("setup.io", &json!({"action": "create_output", "name": "Cue", "first_channel": 4})).unwrap();
         let id = engine.session().tracks[0].id;
@@ -715,7 +715,7 @@ mod tests {
         h.key_press(egui::Key::Enter);
         h.run();
         let session = h.state().engine.session();
-        assert_eq!(session.tracks[0].mixer.output, soundcraft_model::Route::Hardware("Out 9-10".into()));
+        assert_eq!(session.tracks[0].mixer.output, snipesound_model::Route::Hardware("Out 9-10".into()));
         assert!(session.busses.is_empty());
     }
 
@@ -724,7 +724,7 @@ mod tests {
     fn taken_input_pairs_and_output_paths_say_that_another_track_uses_them() {
         let _palette = crate::theme::lock_test_palette();
         for (input, open, taken, free) in [(true, "In 1-2", "In 2-3", "In 5-6"), (false, "Output", "Cue", "Spare")] {
-            let mut engine = soundcraft_engine::Engine::default();
+            let mut engine = snipesound_engine::Engine::default();
             for name in ["Cue", "Spare"] {
                 engine.execute("setup.io", &json!({"action": "create_output", "name": name, "first_channel": 4})).unwrap();
             }
@@ -765,13 +765,13 @@ mod tests {
         for (input, channels, take, offered) in
             [("In 1-2", 1, Some([0, 0]), "In 1-2"), ("none", 1, None, "In 1-2"), ("In 3", 8, Some([2, 3]), "In 3-4")]
         {
-            let mut engine = soundcraft_engine::Engine::default();
+            let mut engine = snipesound_engine::Engine::default();
             engine.execute("track.new", &json!({"format": "stereo"})).unwrap();
             let id = engine.session().tracks[0].id;
             engine.execute("track.input", &json!({"tracks": [id.0], "input": input})).unwrap();
             engine.execute("mix.record_arm", &json!({"tracks": [id.0], "value": true})).unwrap();
             if let Some(take) = take {
-                let plan = soundcraft_engine::io::plan_takes(&engine, std::path::Path::new("unused"), channels).unwrap();
+                let plan = snipesound_engine::io::plan_takes(&engine, std::path::Path::new("unused"), channels).unwrap();
                 assert_eq!(plan[0].1, take, "{input} records on {channels} inputs");
             }
             let app = SoundApp::new(engine, None, Services::default());
@@ -788,7 +788,7 @@ mod tests {
             assert!(h.query_by_label_contains("(Unavailable)").is_none(), "{input} works on {channels} inputs");
             h.get_by_label(offered).click();
             h.run();
-            assert_eq!(h.state().engine.session().tracks[0].mixer.input, soundcraft_model::Route::Hardware(offered.into()));
+            assert_eq!(h.state().engine.session().tracks[0].mixer.input, snipesound_model::Route::Hardware(offered.into()));
         }
     }
 
@@ -796,7 +796,7 @@ mod tests {
     fn wide_projects_can_scroll_to_and_assign_high_input_and_output_paths() {
         let _palette = crate::theme::lock_test_palette();
         for ports in [32, 64] {
-            let mut engine = soundcraft_engine::Engine::default();
+            let mut engine = snipesound_engine::Engine::default();
             engine.execute("track.new", &json!({"format": "mono"})).unwrap();
             for index in 0..ports {
                 engine
@@ -836,7 +836,7 @@ mod tests {
             assert!(h.query_by_label("In 4").is_none(), "only the matches are listed");
             h.key_press(egui::Key::Enter);
             h.run();
-            assert_eq!(h.state().engine.session().tracks[0].mixer.input, soundcraft_model::Route::Hardware("In 3".into()));
+            assert_eq!(h.state().engine.session().tracks[0].mixer.input, snipesound_model::Route::Hardware("In 3".into()));
 
             for (button, first, last, input) in
                 [("Choose input", "In 1", format!("In {ports}"), true), ("Choose output", "USB 01", format!("USB {ports}"), false)]
@@ -939,7 +939,7 @@ mod route_target_tests {
 
     /// Vox, Gtr and Bass are audio tracks, Verb an aux fed by the bus "Send", Keys an instrument.
     fn app() -> SoundApp {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         for (name, kind) in [("Vox", "audio"), ("Gtr", "audio"), ("Verb", "aux"), ("Keys", "instrument"), ("Bass", "audio")] {
             app.run("track.new", json!({"name": name, "kind": kind, "format": "mono"})).unwrap();
         }

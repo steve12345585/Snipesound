@@ -90,7 +90,7 @@ pub(super) fn transport_window(app: &mut SoundApp, ctx: &egui::Context) {
                     ui.end_row();
                     ui.label(crate::localization::text("Length"));
                     let length =
-                        soundcraft_time::format_length(e.selection.start, e.selection.len(), e.main_counter, s.sample_rate, &s.tempo, s.frame_rate);
+                        snipesound_time::format_length(e.selection.start, e.selection.len(), e.main_counter, s.sample_rate, &s.tempo, s.frame_rate);
                     ui.label(egui::RichText::new(length).font(mono(11.0)));
                     ui.end_row();
                 });
@@ -159,13 +159,13 @@ mod tests {
         Harness,
         kittest::{NodeT, Queryable},
     };
-    use soundcraft_engine::TransportRequest;
-    use soundcraft_model::Session;
-    use soundcraft_time::{Range, SampleRate, TICKS_PER_QUARTER, TimeFormat};
+    use snipesound_engine::TransportRequest;
+    use snipesound_model::Session;
+    use snipesound_time::{Range, SampleRate, TICKS_PER_QUARTER, TimeFormat};
 
     // Draw the real controls without draining their requests into an audio device.
     fn play_controls(floating: bool) -> Harness<'static, SoundApp> {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.ui.show_transport = floating;
         app.engine.session_mut().edit.loop_playback = false;
         let mut h = Harness::builder()
@@ -299,7 +299,7 @@ mod tests {
         session.edit.pre_post_roll = false;
         session.edit.flags.insert("view.transport.expanded".into());
 
-        let mut app = SoundApp::new(soundcraft_engine::Engine::new(session), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::new(session), None, Services::default());
         app.ui.show_transport = true;
         let mut h = Harness::builder().with_context_setup(crate::framework::install_headless).with_size(vec2(1200.0, 850.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
@@ -348,7 +348,7 @@ mod tests {
     /// and keyboard: Enter on a focused option runs its command, as a click does.
     #[test]
     fn transport_rows_are_named_toolbars_whose_buttons_work_from_the_keyboard() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.ui.show_transport = true;
         app.engine.session_mut().edit.flags.insert("view.transport.expanded".into());
         let mut h = Harness::builder().with_context_setup(crate::framework::install_headless).with_size(vec2(1200.0, 850.0)).build_ui_state(

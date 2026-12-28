@@ -1,6 +1,6 @@
 # Linear Timecode (LTC)
 
-SoundCraft can read LTC from an audio file. LTC is the audio timecode defined by SMPTE 12M: a
+SnipeSound can read LTC from an audio file. LTC is the audio timecode defined by SMPTE 12M: a
 biphase-mark signal, 80 bits per frame, carrying hours/minutes/seconds/frames, a drop-frame flag
 and user bits.
 
@@ -18,7 +18,7 @@ distinguishes 29.97 drop from 30 non-drop.
 ## Read LTC from an audio file
 
 ```sh
-soundcraft-cli run --demo --cmd 'file.read_ltc={"path":"ltc.wav"}'
+snipesound-cli run --demo --cmd 'file.read_ltc={"path":"ltc.wav"}'
 ```
 
 The result is a summary: detected rate, first and last timecode, frame count, direction(s), parity
@@ -51,5 +51,5 @@ and noise produce no frames.
 The reader goes through the same file checks as every other path: a command reading a file must be
 inside a read root. See [mcp.md](mcp.md#confining-file-access).
 
-The codec is in `crates/ltc` (`soundcraft-ltc`); it has no device dependencies and compiles for the
+The codec is in `crates/ltc` (`snipesound-ltc`); it has no device dependencies and compiles for the
 web build.

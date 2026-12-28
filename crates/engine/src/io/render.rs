@@ -3,9 +3,9 @@ pub(crate) use super::import::{add_rendered, begin_rendered, end_rendered};
 #[cfg(test)]
 use super::midi::{MAX_MIDI_METERS, MAX_MIDI_TEMPOS, MAX_MIDI_TRACKS, import_midi_bytes};
 use super::{AudioBuffer, Clip, ClipContent, Engine, EngineError, FileFormat, Range, Result, Samples, Session, TrackId, TrackKind};
-use soundcraft_model::{AutoParam, AutomationLane, AutomationPoint, Mixer};
+use snipesound_model::{AutoParam, AutomationLane, AutomationPoint, Mixer};
 
-use soundcraft_model::SourceId;
+use snipesound_model::SourceId;
 use std::collections::HashSet;
 
 /// Render one track and reject unreadable streamed media before replacing or exporting audio.
@@ -43,7 +43,7 @@ pub(crate) fn note_failed_plugins(failed: &mut Vec<FailedPlugin>, s: &Session, s
     for (track, slot) in slots {
         let Some(t) = s.track(*track) else { continue };
         let insert =
-            if *slot == soundcraft_mix::INSTRUMENT_SLOT { t.instrument.as_ref() } else { t.mixer.inserts.get(*slot).and_then(Option::as_ref) };
+            if *slot == snipesound_mix::INSTRUMENT_SLOT { t.instrument.as_ref() } else { t.mixer.inserts.get(*slot).and_then(Option::as_ref) };
         let Some(insert) = insert else { continue };
         let plugin = crate::cmd::clap::plugin_info(&insert.plugin).map_or(insert.plugin.as_str(), |p| p.name);
         let one = FailedPlugin { plugin: plugin.into(), track: t.name.clone(), files: Vec::new(), place: (*track, *slot) };
@@ -69,7 +69,7 @@ pub(crate) fn missing_audio(s: &Session, heard: &HashSet<TrackId>, range: Range)
     let mut out = Vec::new();
     for t in s.tracks.iter().filter(|t| heard.contains(&t.id)) {
         // The track's notes sound its MIDI Track Offset later, so its MIDI clips are heard where that shifts them to.
-        let offset = soundcraft_mix::midi_offset(s, t);
+        let offset = snipesound_mix::midi_offset(s, t);
         let shifted = Range::new(range.start.saturating_sub(offset), range.end.saturating_sub(offset));
         let plays = |c: &&Clip| !c.muted && c.range().overlaps(if matches!(c.content, ClipContent::Midi { .. }) { &shifted } else { &range });
         // A plugin's sample is heard only while its track plays something; a track without a playlist is fed by others.
@@ -206,7 +206,7 @@ pub fn merge_to_stereo(e: &mut Engine, cmd: &str, left: TrackId, right: TrackId,
     for r in joined {
         let mut channels = Vec::with_capacity(2);
         for t in [left, right] {
-            channels.extend(render_track_checked(s, t, r, name, soundcraft_mix::render_clips)?);
+            channels.extend(render_track_checked(s, t, r, name, snipesound_mix::render_clips)?);
         }
         if channels.len() != 2 || channels.iter().any(|ch| ch.len() as i64 != r.len()) {
             return Err(EngineError::Internal(cmd.to_string(), "the merge rendered the wrong length".into()));
@@ -214,7 +214,7 @@ pub fn merge_to_stereo(e: &mut Engine, cmd: &str, left: TrackId, right: TrackId,
         rendered.push((r, channels));
     }
     let s = e.session_mut();
-    let track = s.add_track(TrackKind::Audio, soundcraft_model::ChannelFormat::Stereo, Some(name));
+    let track = s.add_track(TrackKind::Audio, snipesound_model::ChannelFormat::Stereo, Some(name));
     crate::no_input::assign_first_input(s, track);
     let many = rendered.len() > 1;
     for (i, (r, channels)) in rendered.into_iter().enumerate() {
@@ -291,7 +291,7 @@ fn move_curve(lane: &mut AutomationLane, moves: &[(Samples, Samples)]) {
     let mut moved = Vec::with_capacity(points.len());
     for (i, &(from, by)) in moves.iter().enumerate() {
         let next = moves.get(i + 1).map(|&(next, _)| next);
-        let last = next.map_or(soundcraft_time::MAX_POSITION, |next| next.saturating_sub(1).min(soundcraft_time::MAX_POSITION));
+        let last = next.map_or(snipesound_time::MAX_POSITION, |next| next.saturating_sub(1).min(snipesound_time::MAX_POSITION));
         if from > last {
             continue;
         }
@@ -317,7 +317,7 @@ fn move_curve(lane: &mut AutomationLane, moves: &[(Samples, Samples)]) {
 fn stereo_pan_lanes(lane: &AutomationLane) -> [AutomationLane; 2] {
     let mut lanes = [0, 1].map(|side| AutomationLane { param: AutoParam::Pan(side), points: Vec::new(), ..*lane });
     let mut add = |at: Samples, pan: f32| {
-        for (lane, value) in lanes.iter_mut().zip(soundcraft_mix::mono_instrument_pan(pan)) {
+        for (lane, value) in lanes.iter_mut().zip(snipesound_mix::mono_instrument_pan(pan)) {
             lane.points.push(AutomationPoint { at, value });
         }
     };
@@ -369,7 +369,7 @@ pub fn commit_track(e: &mut Engine, t: TrackId, failed: &mut Vec<FailedPlugin>) 
         return Err(too_long());
     }
     // An instrument plays in stereo on a mono track, too.
-    let fmt = soundcraft_mix::strip_processing_format(tr, fmt.channels());
+    let fmt = snipesound_mix::strip_processing_format(tr, fmt.channels());
     let range = Range::new(0, end);
     let audio = render_track_checked(s, t, range, &tr.name, snipesound_mix::render_track_pre_fader)?;
     if audio.len() != fmt.channels() || audio.iter().any(|channel| channel.len() != frames) {
@@ -384,7 +384,7 @@ pub fn commit_track(e: &mut Engine, t: TrackId, failed: &mut Vec<FailedPlugin>) 
         move_curve(lane, &late);
     }
     if fmt.channels() > tr.channels() {
-        mixer.pan = soundcraft_mix::mono_instrument_pan(mixer.pan.first().copied().unwrap_or(0.0)).to_vec();
+        mixer.pan = snipesound_mix::mono_instrument_pan(mixer.pan.first().copied().unwrap_or(0.0)).to_vec();
         let pan = automation.iter().find(|lane| lane.param == AutoParam::Pan(0)).map(stereo_pan_lanes);
         automation.retain(|lane| !matches!(lane.param, AutoParam::Pan(_)));
         automation.extend(pan.into_iter().flatten());
@@ -519,7 +519,7 @@ mod name_tests {
     /// A track named for what it is, an aux, keeps its bounced audio when the session is opened again.
     #[test]
     fn audio_of_a_track_named_like_a_device_opens_again() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-device-names-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-device-names-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("Song.scraft");
         let mut s = Session::default();
@@ -540,7 +540,7 @@ mod name_tests {
     /// when the session is opened again, there too, and a name the file has room for stays as it is.
     #[test]
     fn audio_with_a_name_too_long_for_a_file_opens_again() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-long-names-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-long-names-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("Song.scraft");
         let mut s = Session::default();
@@ -799,7 +799,7 @@ mod long_render_tests {
     use super::super::{Arc, SourceAudio, open_session, save_session};
     use super::*;
     use serde_json::{Value, json};
-    use soundcraft_model::{ChannelFormat, SourceId};
+    use snipesound_model::{ChannelFormat, SourceId};
 
     const LEN: i64 = 24_000;
 
@@ -807,7 +807,7 @@ mod long_render_tests {
 
     impl Dir {
         fn new(name: &str) -> Dir {
-            let dir = std::env::temp_dir().join(format!("soundcraft-long-render-{name}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("snipesound-long-render-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Dir(dir)
@@ -848,11 +848,11 @@ mod long_render_tests {
     }
 
     fn samples(e: &Engine, id: SourceId) -> Vec<Vec<f32>> {
-        soundcraft_mix::whole(&audio(e, id)).unwrap().buffer.channels.clone()
+        snipesound_mix::whole(&audio(e, id)).unwrap().buffer.channels.clone()
     }
 
     fn mix(e: &Engine) -> Vec<Vec<f32>> {
-        e.session().tracks.iter().flat_map(|t| soundcraft_mix::render_clips(e.session(), t.id, Range::new(0, LEN * 2))).collect()
+        e.session().tracks.iter().flat_map(|t| snipesound_mix::render_clips(e.session(), t.id, Range::new(0, LEN * 2))).collect()
     }
 
     fn consolidate_all(e: &mut Engine, track: u64) {
@@ -884,7 +884,7 @@ mod long_render_tests {
             let clip = |stretch: f64| {
                 let (mut e, t, c) = session_with_a_clip();
                 let s = e.session_mut();
-                s.find_clip_mut(soundcraft_model::ClipId(c)).unwrap().stretch = stretch;
+                s.find_clip_mut(snipesound_model::ClipId(c)).unwrap().stretch = stretch;
                 s.track_mut(TrackId(t)).unwrap().elastic = (command == "clip.elastic_properties").then(|| "polyphonic".to_string());
                 (e, t, c)
             };
@@ -902,7 +902,7 @@ mod long_render_tests {
             let new: Vec<SourceId> = e.session().sources[before.0..].iter().map(|s| s.id).collect();
             assert!(!new.is_empty() && new.len() == held.session().sources.len() - before.0, "{what}");
             for (id, in_memory) in new.iter().zip(&held.session().sources[before.0..]) {
-                let st = soundcraft_mix::streamed(&audio(&e, *id)).unwrap_or_else(|| panic!("{what}: held in memory"));
+                let st = snipesound_mix::streamed(&audio(&e, *id)).unwrap_or_else(|| panic!("{what}: held in memory"));
                 assert!(dir.audio_files(&name).iter().any(|f| f == st.path()), "{what}: {}", st.path().display());
                 assert!(samples(&e, *id) == samples(&held, in_memory.id), "{what}: the audio differs");
             }
@@ -932,7 +932,7 @@ mod long_render_tests {
         let old = dir.audio_files("Old").len();
         let _threshold = StreamThreshold::set(1_000);
         consolidate_all(&mut e, t);
-        let st = soundcraft_mix::streamed(&audio(&e, e.session().sources.last().unwrap().id)).unwrap();
+        let st = snipesound_mix::streamed(&audio(&e, e.session().sources.last().unwrap().id)).unwrap();
         assert!(st.path().starts_with(dir.0.join("New")), "{}", st.path().display());
         assert_eq!(dir.audio_files("Old").len(), old);
     }
@@ -976,7 +976,7 @@ mod long_render_tests {
         let _threshold = StreamThreshold::set(1_000);
         consolidate_all(&mut e, t);
         save_session(&mut e, &dir.session("Song")).unwrap();
-        let lost = soundcraft_mix::streamed(&audio(&e, e.session().sources.last().unwrap().id)).unwrap().path().to_path_buf();
+        let lost = snipesound_mix::streamed(&audio(&e, e.session().sources.last().unwrap().id)).unwrap().path().to_path_buf();
         drop(e);
         std::fs::remove_file(&lost).unwrap();
 
@@ -987,7 +987,7 @@ mod long_render_tests {
         let id = s.new_clip_id();
         s.track_mut(TrackId(t)).unwrap().playlist_mut().unwrap().clips = vec![Clip::audio(id, "Vox", other, 0, 0, LEN)];
         consolidate_all(&mut e, t);
-        assert!(soundcraft_mix::streamed(&audio(&e, e.session().sources.last().unwrap().id)).is_some());
+        assert!(snipesound_mix::streamed(&audio(&e, e.session().sources.last().unwrap().id)).is_some());
         assert!(!lost.exists(), "the render took the missing file's name");
     }
 
@@ -1000,7 +1000,7 @@ mod long_render_tests {
         let _threshold = StreamThreshold::set(1_000);
         consolidate_all(&mut e, t);
         save_session(&mut e, &dir.session("Song")).unwrap();
-        let path = |e: &Engine| soundcraft_mix::streamed(&audio(e, e.session().sources.last().unwrap().id)).unwrap().path().to_path_buf();
+        let path = |e: &Engine| snipesound_mix::streamed(&audio(e, e.session().sources.last().unwrap().id)).unwrap().path().to_path_buf();
         let saved = path(&e);
         e.undo();
         std::fs::remove_file(&saved).unwrap();
@@ -1017,7 +1017,7 @@ mod long_render_tests {
         let _threshold = StreamThreshold::set(1_000);
         consolidate_all(&mut e, t);
         let render = e.session().sources.last().unwrap().id;
-        let file = soundcraft_mix::streamed(&audio(&e, render)).unwrap().path().to_path_buf();
+        let file = snipesound_mix::streamed(&audio(&e, render)).unwrap().path().to_path_buf();
         let preset = dir.0.join("preset.json");
         let midi = |e: &mut Engine| {
             e.execute("track.new", &json!({"kind": "midi"})).unwrap();
@@ -1042,7 +1042,7 @@ mod long_render_tests {
         save_session(&mut e, &dir.session("Song")).unwrap();
         let _threshold = StreamThreshold::set(1_000);
         consolidate_all(&mut e, t);
-        let render = soundcraft_mix::streamed(&audio(&e, e.session().sources.last().unwrap().id)).unwrap();
+        let render = snipesound_mix::streamed(&audio(&e, e.session().sources.last().unwrap().id)).unwrap();
         e.execute("track.new", &json!({"kind": "midi"})).unwrap();
         let to = e.session().tracks.last().unwrap().id;
         let channels = render.channels();
@@ -1071,11 +1071,11 @@ mod long_render_tests {
         let _threshold = StreamThreshold::set(1_000);
         consolidate_all(&mut e, t);
         let render = e.session().sources.last().unwrap().id;
-        let file = soundcraft_mix::streamed(&audio(&e, render)).unwrap().path().to_path_buf();
+        let file = snipesound_mix::streamed(&audio(&e, render)).unwrap().path().to_path_buf();
         let preset = dir.0.join("preset.json");
         let mut other = Engine::default();
         let rate = if e.session().sample_rate.hz() == 44_100 { 48_000 } else { 44_100 };
-        other.session_mut().sample_rate = soundcraft_time::SampleRate::new(rate).unwrap();
+        other.session_mut().sample_rate = snipesound_time::SampleRate::new(rate).unwrap();
         for e in [&mut other, &mut e] {
             e.execute("track.new", &json!({"kind": "midi"})).unwrap();
         }
@@ -1094,7 +1094,7 @@ mod long_render_tests {
 
         // Undo brings the render that plays from disk back: the same preset still finds it there.
         e.undo();
-        assert!(soundcraft_mix::streamed(&audio(&e, render)).is_some());
+        assert!(snipesound_mix::streamed(&audio(&e, render)).is_some());
         let r = e.execute("track.load_preset", &json!({"tracks": [to], "path": preset})).unwrap();
         assert_eq!(e.session().track(to).unwrap().instrument.as_ref().unwrap().sample, Some(render), "{r}");
     }
@@ -1114,7 +1114,7 @@ mod long_render_tests {
             let _threshold = StreamThreshold::set(1_000);
             consolidate_all(&mut e, t);
             let src = e.session().sources.last().unwrap();
-            assert!(src.unsaved && soundcraft_mix::streamed(&audio(&e, src.id)).is_none(), "blocked: {blocked}");
+            assert!(src.unsaved && snipesound_mix::streamed(&audio(&e, src.id)).is_none(), "blocked: {blocked}");
             let sound = mix(&e);
             let name = format!("Copy{blocked}");
             save_session(&mut e, &dir.session(&name)).unwrap();

@@ -369,7 +369,7 @@ fn retargeting_a_send_discards_its_bus_rename_draft() {
 fn retargeting_and_restoring_a_send_between_passes_discards_its_bus_rename_draft() {
     let (mut h, vox) = harness();
     let (tx, rx) = std::sync::mpsc::channel();
-    let app = std::mem::replace(h.state_mut(), SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default()));
+    let app = std::mem::replace(h.state_mut(), SoundApp::new(snipesound_engine::Engine::default(), None, Services::default()));
     *h.state_mut() = app.with_control(rx);
     h.get_by_label("Verb, Send A level for Vox").click();
     h.run_steps(3);
@@ -478,7 +478,7 @@ fn the_menus_rename_bus_dialog_renames_its_bus_after_another_bus_takes_its_name(
     let s = h.state().engine.session();
     assert_eq!(s.bus(verb).unwrap().name, "Room");
     assert_eq!(s.bus(delay).unwrap().name, "Verb");
-    assert_eq!(s.track(vox).unwrap().mixer.sends[0].as_ref().unwrap().target, soundcraft_model::Route::Bus(verb));
+    assert_eq!(s.track(vox).unwrap().mixer.sends[0].as_ref().unwrap().target, snipesound_model::Route::Bus(verb));
 }
 
 #[test]

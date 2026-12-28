@@ -306,13 +306,13 @@ pub trait Plugin: Send {
         if self.set_param(id, value) { ParamAdmission::Accepted } else { ParamAdmission::Rejected }
     }
     fn param(&self, id: &str) -> Option<f32>;
-    /// The plugin's own text for a parameter value (SoundCraft units); `None` means format it
+    /// The plugin's own text for a parameter value (SnipeSound units); `None` means format it
     /// with [`ParamInfo::format`]. Call it on the main thread, as the plugin formats expect:
     /// the CLAP host answers `None` on any other thread.
     fn value_text(&mut self, _id: &str, _value: f32) -> Option<String> {
         None
     }
-    /// Parses the plugin's own text into a parameter value in SoundCraft units. Threading as
+    /// Parses the plugin's own text into a parameter value in SnipeSound units. Threading as
     /// for [`Plugin::value_text`]. `text` is hostile input: the hosts refuse an embedded NUL and
     /// more than 256 Unicode scalars before it crosses FFI (VST3 also refuses text that does not
     /// fit its 128-unit UTF-16 string).
@@ -421,7 +421,7 @@ pub trait PluginEditor: Send {
     /// SnipeSound units (ids and ranges of [`PluginInfo::params`]).
     fn idle(&mut self) -> Vec<(String, f32)>;
     /// Lets the open window run its timers and paint, where the system gives a plugin's window no time
-    /// of its own while SoundCraft is busy (Windows). This is the plugin's own drawing and can take
+    /// of its own while SnipeSound is busy (Windows). This is the plugin's own drawing and can take
     /// long, so open windows take turns at it: call it often, but not for every window every UI frame.
     /// Main thread only.
     fn service_window(&mut self) {}
@@ -439,12 +439,12 @@ pub trait PluginEditor: Send {
     fn value_text(&mut self, _id: &str, _value: f32) -> Option<String> {
         None
     }
-    /// Parses the plugin's own text for a parameter into a value in SoundCraft units. Main thread
+    /// Parses the plugin's own text for a parameter into a value in SnipeSound units. Main thread
     /// only; `None` means the text is not a value of that parameter (or the instance is gone).
     fn value_from_text(&mut self, _id: &str, _text: &str) -> Option<f32> {
         None
     }
-    /// The parameter's current value on the live instance, in SoundCraft units. Main thread only;
+    /// The parameter's current value on the live instance, in SnipeSound units. Main thread only;
     /// `None` when the instance is gone or the id is unknown.
     fn param(&self, _id: &str) -> Option<f32> {
         None

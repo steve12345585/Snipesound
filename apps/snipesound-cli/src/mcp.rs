@@ -54,8 +54,8 @@ pub(crate) fn mcp(args: &McpArgs, err: &mut dyn Write) -> Result<(), CliError> {
             config_dir,
             Box::new(move || {
                 // Nothing is read here: each command reads the marks under the per-call roots. The same settings
-                // rules as without a window (none with SOUNDCRAFT_NO_PREFS; a Nightly CLI keeps them for the run unless
-                // SOUNDCRAFT_CONFIG_DIR names a folder).
+                // rules as without a window (none with SNIPESOUND_NO_PREFS; a Nightly CLI keeps them for the run unless
+                // SNIPESOUND_CONFIG_DIR names a folder).
                 let mut e = Engine::default();
                 super::session::with_user_settings(&mut e);
                 e.recovery.keeper = Keeper::Commands;

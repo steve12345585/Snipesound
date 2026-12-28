@@ -5,7 +5,7 @@ use std::path::Path;
 
 use craft_audio::{AudioBuffer, BitDepth, EncodeFormat, EncodeOptions};
 use serde_json::{Value, json};
-use soundcraft_engine::Engine;
+use snipesound_engine::Engine;
 
 pub const RATE: u32 = 48_000;
 pub const SECONDS: u32 = 120;

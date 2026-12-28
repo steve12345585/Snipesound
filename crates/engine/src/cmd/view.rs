@@ -347,7 +347,7 @@ mod tests {
             let mut e = Engine::default();
             e.execute("view.zoom_set", &json!({"samples_per_px": 77.7})).unwrap();
             e.execute("edit.select", &json!({"start": start, "end": end})).unwrap();
-            e.execute("view.scroll", &json!({"to": end - soundcraft_time::to_samples(width / 2.0 * 77.7)})).unwrap();
+            e.execute("view.scroll", &json!({"to": end - snipesound_time::to_samples(width / 2.0 * 77.7)})).unwrap();
             for step in 0..3 {
                 e.execute(id, &json!({"width_px": width})).unwrap();
                 let (spp, scroll) = view(&e);

@@ -65,7 +65,7 @@ let
   isLinux = stdenv.hostPlatform.isLinux;
 
   # AppStream id: also the desktop file name, and the icon name in share/icons/hicolor.
-  appId = "ai.storyteller.soundcraft";
+  appId = "com.snipebrowser.snipesound";
 
   # Libraries the binaries open at run time with dlopen(): nothing links them, so no RPATH points at
   # them. winit loads libwayland-client, libxkbcommon(-x11) and the X11 libraries; wgpu loads the
@@ -225,7 +225,7 @@ rustPlatform.buildRustPackage {
       plug-ins. It ships with soundcraft-cli, a headless renderer, command runner and MCP server for
       AI agents.
     '';
-    homepage = "https://getartcraft.com/apps/soundcraft";
+    homepage = "https://snipebrowser.com/apps/soundcraft";
     license = with lib.licenses; [
       mit
       asl20

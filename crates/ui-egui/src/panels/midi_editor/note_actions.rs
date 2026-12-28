@@ -10,7 +10,7 @@ use crate::keymap::keeps_default;
 use crate::shortcuts::{NoteKey, Press, note_key, pressed_for_itself};
 use egui::Ui;
 use serde_json::{Value, json};
-use soundcraft_model::ClipId;
+use snipesound_model::ClipId;
 
 /// Velocities offered by the menu.
 const VELOCITIES: [u8; 4] = [40, 64, 100, 127];

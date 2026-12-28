@@ -2,8 +2,8 @@
 //! follow the tempo there, and so does the clip around them.
 
 use serde_json::{Value, json};
-use soundcraft_engine::Engine;
-use soundcraft_model::{AutoParam, Clip, ClipContent, ClipId};
+use snipesound_engine::Engine;
+use snipesound_model::{AutoParam, Clip, ClipContent, ClipId};
 
 const SECOND: i64 = 48_000;
 /// Where the slow part starts.
@@ -159,7 +159,7 @@ fn a_nudge_at_the_start_of_the_song_keeps_the_selection() {
         e.execute("edit.select", &json!({"tracks": ["Keys"], "start": 0, "end": SECOND})).unwrap();
         let before = clips(&e, 0);
         e.execute("edit.nudge", &json!({"direction": -1})).unwrap();
-        assert_eq!((e.session().edit.selection, clips(&e, 0)), (soundcraft_time::Range::new(0, SECOND), before), "ticks: {ticks}");
+        assert_eq!((e.session().edit.selection, clips(&e, 0)), (snipesound_time::Range::new(0, SECOND), before), "ticks: {ticks}");
     }
 }
 
@@ -486,7 +486,7 @@ fn a_midi_clip_ends_where_it_was_asked_to_at_another_tempo() {
         for end in [SLOW + 3 * SECOND, SLOW + 4 * SECOND + 7, 9 * SECOND] {
             let (mut e, [first, _]) = two_bars(ticks);
             let id = serde_json::from_value::<ClipId>(first.clone()).unwrap();
-            let by = soundcraft_engine::edit::delta_for_end_at(e.session(), &[id], &[], None, end).unwrap();
+            let by = snipesound_engine::edit::delta_for_end_at(e.session(), &[id], &[], None, end).unwrap();
             e.execute("edit.move_clips", &json!({"clips": [first], "by": by})).unwrap();
             let moved = e.session().find_clip(id).unwrap().1.clone();
             assert!(moved.end() <= end && end - moved.end() <= 1, "ticks: {ticks}: it ends at {} and not at {end}", moved.end());

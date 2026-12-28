@@ -27,7 +27,7 @@ fn main() {
     use objc2_app_kit::{NSApplication, NSEvent, NSEventMask, NSEventModifierFlags, NSEventSubtype, NSEventType, NSMenu};
     use objc2_foundation::{NSPoint, NSString};
     use serde_json::json;
-    use soundcraft_ui_egui::{SoundApp, menus, shortcuts};
+    use snipesound_ui_egui::{SoundApp, menus, shortcuts};
 
     // Without a harness nothing answers cargo-nextest's `--list`: list the one test as libtest's
     // terse format would, and nothing for `--ignored`.
@@ -46,8 +46,8 @@ fn main() {
     let ctx = egui::Context::default();
     // The framework runtime a window without a native one of its own has; the app's frames read
     // their commands from it.
-    soundcraft_ui_egui::framework::install_headless(&ctx);
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, soundcraft_ui_egui::Services::default());
+    snipesound_ui_egui::framework::install_headless(&ctx);
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, snipesound_ui_egui::Services::default());
     // No other window here: the main window has the keyboard, so no key waits for one.
     let mut menu = NativeMenu::new(&app, &ctx, std::sync::Arc::default()).expect("the menu bar installed");
     let bar = nsapp.mainMenu().expect("a main menu");
@@ -310,7 +310,7 @@ fn main() {
         // title follows the last edit ("Undo …"), so find it by its key equivalent.
         app.engine.execute("track.new", &json!({"name": "Undo me", "format": "mono"})).expect("a new track");
         app.engine.execute("edit.select_none", &json!({})).expect("nothing selected");
-        assert!(soundcraft_engine::cmd::has_range(&app.engine).is_err(), "no session selection to copy");
+        assert!(snipesound_engine::cmd::has_range(&app.engine).is_err(), "no session selection to copy");
         let session_undo = Some(app.engine.undo_label().expect("the session has something to undo").to_owned());
         let undo = items()
             .filter(|it| it.keyEquivalent().to_string() == "z")
@@ -341,9 +341,9 @@ fn main() {
                 &format!("Undo never became {title:?}"),
             );
         };
-        app.ui.language = soundcraft_ui_egui::localization::Language::PortugueseBrazil;
+        app.ui.language = snipesound_ui_egui::localization::Language::PortugueseBrazil;
         titled(app, menu, &mut text, "Desfazer");
-        app.ui.language = soundcraft_ui_egui::localization::Language::English;
+        app.ui.language = snipesound_ui_egui::localization::Language::English;
         titled(app, menu, &mut text, "Undo");
         settle(app, menu, &mut text, &copy, true);
         assert!(cut.isEnabled() && paste.isEnabled(), "the field enables Cut and Paste too");
@@ -637,7 +637,7 @@ fn main() {
         frame(app, menu, vec![button(from, true)]);
         frame(app, menu, vec![egui::Event::PointerMoved(to)]);
         frame(app, menu, vec![button(to, false)]);
-        assert!(soundcraft_engine::cmd::has_range(&app.engine).is_err(), "nothing selected in the session");
+        assert!(snipesound_engine::cmd::has_range(&app.engine).is_err(), "nothing selected in the session");
         assert!(copy.isEnabled(), "selected label text enables Copy");
 
         let press = |repeat| bar.performKeyEquivalent(&dequeue(nsapp, &key_down("c", 8, NSEventModifierFlags::Command, repeat)));
@@ -668,10 +668,10 @@ fn main() {
     let edit = submenu(&bar, "Edit");
     let copy = edit.itemAtIndex(index(&edit, "Copy")).expect("Edit › Copy");
     assert_eq!((copy.keyEquivalent().to_string().as_str(), copy.keyEquivalentModifierMask()), ("c", NSEventModifierFlags::Command), "⌘C");
-    let app_menu = submenu(&bar, "SoundCraft");
-    let quit = app_menu.itemAtIndex(index(&app_menu, "Quit SoundCraft")).expect("Quit");
+    let app_menu = submenu(&bar, "SnipeSound");
+    let quit = app_menu.itemAtIndex(index(&app_menu, "Quit SnipeSound")).expect("Quit");
     assert_eq!(quit.keyEquivalent().to_string(), "q", "⌘Q");
-    let hide = app_menu.itemAtIndex(index(&app_menu, "Hide SoundCraft")).expect("Hide");
+    let hide = app_menu.itemAtIndex(index(&app_menu, "Hide SnipeSound")).expect("Hide");
     assert!(hide.keyEquivalent().to_string().is_empty(), "⌘H stays Heal Separation");
 
     let dequeue = |event: &NSEvent| dequeue(&nsapp, event);

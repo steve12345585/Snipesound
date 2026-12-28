@@ -662,7 +662,7 @@ impl Tokens {
         ],
     };
 
-    /// The active palette, resolved from SoundCraft's craft-theme definition with the user's custom look on top.
+    /// The active palette, resolved from SnipeSound's craft-theme definition with the user's custom look on top.
     pub fn current() -> Tokens {
         active().resolved[usize::from(is_light())]
     }
@@ -683,7 +683,7 @@ impl Tokens {
 
 /// The `Tokens` fields that are craft-theme semantic tokens. [`builtin_theme`] pins each token to the field's value
 /// in `Tokens::DARK` / `Tokens::LIGHT`, and [`Tokens::current`] reads the field back from the resolved theme. The
-/// other fields are SoundCraft's own colours, which a theme cannot carry yet, so they keep the tables' values.
+/// other fields are SnipeSound's own colours, which a theme cannot carry yet, so they keep the tables' values.
 pub(crate) const SEMANTIC: [(ColorToken, fn(&mut Tokens) -> &mut Color32); 16] = [
     (ColorToken::SurfaceBackground, |t| &mut t.window_bg),
     (ColorToken::SurfacePanel, |t| &mut t.panel_bg),
@@ -703,15 +703,15 @@ pub(crate) const SEMANTIC: [(ColorToken, fn(&mut Tokens) -> &mut Color32); 16] =
     (ColorToken::OverlayCaret, |t| &mut t.insertion),
 ];
 
-/// craft-theme tokens no `Tokens` field names, pinned to the values SoundCraft's entry in craft-theme's suite theme
-/// gave them before SoundCraft had its own theme: accent-coloured text (links, accent-ink buttons) and the text on an
+/// craft-theme tokens no `Tokens` field names, pinned to the values SnipeSound's entry in craft-theme's suite theme
+/// gave them before SnipeSound had its own theme: accent-coloured text (links, accent-ink buttons) and the text on an
 /// accent fill (key tips), which would otherwise be derived, and change.
 fn accent_ink(mode: Mode) -> [(ColorToken, Rgba); 2] {
     let accent_text = if mode == Mode::Light { [0x3b, 0x6e, 0xab, 0xff] } else { [0xc4, 0xd9, 0xed, 0xff] };
     [(ColorToken::AccentText, Rgba(accent_text)), (ColorToken::TextOnAccent, Rgba([0xff; 4]))]
 }
 
-/// The theme in force and both palettes resolved from it: SoundCraft's built-in theme with a custom look's colours
+/// The theme in force and both palettes resolved from it: SnipeSound's built-in theme with a custom look's colours
 /// pinned on top. Rebuilt only when the look changes ([`set_custom_look`]), never per frame: `Tokens::current` runs
 /// many times a frame and resolving derives ramps.
 struct Active {
@@ -720,7 +720,7 @@ struct Active {
     /// theme by pointer, so a new look is a new `Arc` and craft-ui resolves again.
     theme: Arc<ThemeDef>,
     resolved: [Tokens; 2],
-    /// Per mode, the contrast pairs the custom look makes fail (those SoundCraft's own theme already reports left
+    /// Per mode, the contrast pairs the custom look makes fail (those SnipeSound's own theme already reports left
     /// out), for the window to show next to the colours.
     warnings: [Vec<craft_theme::ContrastCheck>; 2],
 }
@@ -754,7 +754,7 @@ pub(crate) fn set_custom_look(look: &crate::look::CustomLook) {
     LOOK_GENERATION.fetch_add(1, Ordering::Relaxed);
 }
 
-/// SoundCraft's own palette for `mode`, without the custom look: for what must stay readable whatever the look,
+/// SnipeSound's own palette for `mode`, without the custom look: for what must stay readable whatever the look,
 /// such as the warning that a custom pair is hard to read.
 pub(crate) fn builtin_tokens(mode: Mode) -> Tokens {
     static BUILTIN: LazyLock<[Tokens; 2]> = LazyLock::new(|| {
@@ -774,8 +774,8 @@ pub(crate) fn look_generation() -> u64 {
     LOOK_GENERATION.load(Ordering::Relaxed)
 }
 
-/// SoundCraft's theme for the craft-ui runtime's root (`RootEnv::library_theme`), so craft-ui's own widgets draw with
-/// the colours [`Tokens::current`] gives SoundCraft's, in both modes and with the custom look.
+/// SnipeSound's theme for the craft-ui runtime's root (`RootEnv::library_theme`), so craft-ui's own widgets draw with
+/// the colours [`Tokens::current`] gives SnipeSound's, in both modes and with the custom look.
 pub(crate) fn shared_theme() -> Arc<ThemeDef> {
     Arc::clone(&active().theme)
 }
@@ -784,9 +784,9 @@ pub(crate) fn to_rgba(c: Color32) -> Rgba {
     Rgba(c.to_srgba_unmultiplied())
 }
 
-/// SoundCraft's look as a craft-theme definition: one theme with a dark and a light mode, each semantic token
-/// SoundCraft reads pinned to its table value, and the accent ink craft-ui reads ([`accent_ink`]), seeded from
-/// SoundCraft's own panel, accent and meter colours.
+/// SnipeSound's look as a craft-theme definition: one theme with a dark and a light mode, each semantic token
+/// SnipeSound reads pinned to its table value, and the accent ink craft-ui reads ([`accent_ink`]), seeded from
+/// SnipeSound's own panel, accent and meter colours.
 pub(crate) fn builtin_theme() -> ThemeDef {
     let pins = |palette: Tokens, mode: Mode| -> Pins {
         SEMANTIC
@@ -803,8 +803,8 @@ pub(crate) fn builtin_theme() -> ThemeDef {
         |t: &Tokens| Status { good: to_rgba(t.meter_green), warn: to_rgba(t.meter_yellow), bad: to_rgba(t.meter_red), info: to_rgba(t.accent) };
     let light_status = status(&l);
     ThemeDef {
-        id: ThemeId::parse("soundcraft").unwrap_or_else(|_| ThemeId::suite_default()),
-        name: "SoundCraft".to_owned(),
+        id: ThemeId::parse("snipesound").unwrap_or_else(|_| ThemeId::suite_default()),
+        name: "SnipeSound".to_owned(),
         version: 1,
         seeds: Seeds { neutral: to_rgba(d.panel_bg), accent: to_rgba(d.accent), status: status(&d) },
         mode_seeds: ModeSeeds {
@@ -837,7 +837,7 @@ fn resolve_palette(theme: &ThemeDef, mode: Mode) -> (Tokens, Vec<craft_theme::Co
     if t.playlist_bg != table.playlist_bg {
         t.playlist_alt = selected_lane(t.playlist_bg, t.text, mode);
     }
-    // Text on the accent has no token the look sets, so on a custom accent it is black or white where SoundCraft's own
+    // Text on the accent has no token the look sets, so on a custom accent it is black or white where SnipeSound's own
     // colour stops reading. A see-through accent shows what is behind it: the panel, or the window's own fill, so the
     // text is measured against the accent over both and has to read on the worse of the two.
     let fills = [composite(t.accent, t.panel_bg), composite(t.accent, t.panel_bg2)];
@@ -853,7 +853,7 @@ fn resolve_palette(theme: &ThemeDef, mode: Mode) -> (Tokens, Vec<craft_theme::Co
 const SELECTED_LANE_STEP: f32 = 1.25;
 
 /// A selected track's lane for a custom lane colour, which no theme token carries: `lane` moved just far enough to
-/// tell the two apart. It moves as SoundCraft's own lanes do, lighter in Dark and darker in Light, unless `text`
+/// tell the two apart. It moves as SnipeSound's own lanes do, lighter in Dark and darker in Light, unless `text`
 /// would stop reading on it or there is no room that way; then it moves the other way.
 fn selected_lane(lane: Color32, text: Color32, mode: Mode) -> Color32 {
     let toward =
@@ -1040,14 +1040,14 @@ fn visuals(t: &Tokens, light: bool) -> egui::Visuals {
     v
 }
 
-/// egui's visuals in SoundCraft's own colours for `mode`; see [`builtin_tokens`].
+/// egui's visuals in SnipeSound's own colours for `mode`; see [`builtin_tokens`].
 pub(crate) fn builtin_visuals(mode: Mode) -> egui::Visuals {
     visuals(&builtin_tokens(mode), mode == Mode::Light)
 }
 
 /// The outline of a control at rest, and a slider's rail: the panel mixed toward the text just far enough to stand
 /// out (3:1) from the panels and from the control's own fill. Taken from the visuals in force, so it also fits a
-/// window that keeps SoundCraft's own colours. When custom colours leave the text too close to the panels, it mixes
+/// window that keeps SnipeSound's own colours. When custom colours leave the text too close to the panels, it mixes
 /// toward the gray that stands out most instead: black or white, or one in between where some panels are light and
 /// others dark.
 pub(crate) fn control_edge(v: &egui::Visuals) -> Color32 {
@@ -1250,11 +1250,11 @@ mod tests {
     }
 
     #[test]
-    fn craft_ui_widgets_draw_with_soundcrafts_colours() {
-        // The hand-off under test: the root SoundCraft gives the craft-ui runtime carries SoundCraft's theme, so a
-        // craft-ui check box paints its label, its checked fill and its empty well with SoundCraft's text, accent and
-        // well colours in each mode. The label and well colours are SoundCraft's own; the accent is the one craft-theme's
-        // suite theme already gives SoundCraft, so the label and well checks are the ones that catch a lost hand-off.
+    fn craft_ui_widgets_draw_with_snipesounds_colours() {
+        // The hand-off under test: the root SnipeSound gives the craft-ui runtime carries SnipeSound's theme, so a
+        // craft-ui check box paints its label, its checked fill and its empty well with SnipeSound's text, accent and
+        // well colours in each mode. The label and well colours are SnipeSound's own; the accent is the one craft-theme's
+        // suite theme already gives SnipeSound, so the label and well checks are the ones that catch a lost hand-off.
         use craft_ui::contract::{Bind, Props as _, Show as _};
         fn collect(shape: &egui::Shape, out: &mut Vec<Color32>) {
             match shape {
@@ -1278,7 +1278,7 @@ mod tests {
         let _palette = lock_test_palette();
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         // What one box paints, alone in the window, a frame at a time as the app runs: the root, then `logic`.
         let paint = |app: &mut SoundApp, on: bool| {
             let mut painted = Vec::new();
@@ -1305,21 +1305,21 @@ mod tests {
             let t = Tokens::current();
             assert_eq!(is_light(), mode == ThemeMode::Light);
             for (what, painted) in [("checked", &checked), ("empty", &empty)] {
-                assert!(painted.contains(&t.text), "the {what} box's label must be SoundCraft's text ({mode:?}); painted {painted:?}");
+                assert!(painted.contains(&t.text), "the {what} box's label must be SnipeSound's text ({mode:?}); painted {painted:?}");
             }
-            assert!(checked.contains(&t.accent), "the checked box must fill with SoundCraft's accent ({mode:?}); painted {checked:?}");
+            assert!(checked.contains(&t.accent), "the checked box must fill with SnipeSound's accent ({mode:?}); painted {checked:?}");
             assert!(!checked.contains(&t.slot_bg), "the checked box must not show the empty well ({mode:?}); painted {checked:?}");
-            assert!(empty.contains(&t.slot_bg), "the empty box must show SoundCraft's well ({mode:?}); painted {empty:?}");
+            assert!(empty.contains(&t.slot_bg), "the empty box must show SnipeSound's well ({mode:?}); painted {empty:?}");
             assert!(!empty.contains(&t.accent), "the empty box must not fill with the accent ({mode:?}); painted {empty:?}");
         }
     }
 
     #[test]
     fn craft_ui_accent_ink_reads_as_it_did_in_the_suite_theme() {
-        // Before SoundCraft gave craft-ui its own theme, the runtime resolved the suite theme with SoundCraft's entry in
-        // it. Accent-coloured text and the text on an accent fill must read the same with SoundCraft's own theme.
+        // Before SnipeSound gave craft-ui its own theme, the runtime resolved the suite theme with SnipeSound's entry in
+        // it. Accent-coloured text and the text on an accent fill must read the same with SnipeSound's own theme.
         let suite = craft_theme::builtins().iter().find(|t| t.id.as_str() == "craft.artcraft").expect("the suite theme is built in");
-        let app = craft_theme::AppId::parse("soundcraft").unwrap();
+        let app = craft_theme::AppId::parse("snipesound").unwrap();
         let ours = builtin_theme();
         for mode in [Mode::Dark, Mode::Light] {
             let appearance =
@@ -1333,13 +1333,13 @@ mod tests {
     }
 
     #[test]
-    fn craft_ui_chrome_switches_mode_in_the_frame_soundcrafts_painting_does() {
+    fn craft_ui_chrome_switches_mode_in_the_frame_snipesounds_painting_does() {
         // The root is built in the raw-input hook, before `logic` applies a new palette: it must name the palette that
-        // frame applies, not the last frame's, or craft-ui's chrome lags SoundCraft's own painting by a frame.
+        // frame applies, not the last frame's, or craft-ui's chrome lags SnipeSound's own painting by a frame.
         let _palette = lock_test_palette();
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         let frame = |app: &mut SoundApp| {
             app.before_input(&ctx, &egui::RawInput::default());
             let mut panel = None;
@@ -1357,7 +1357,7 @@ mod tests {
             // As `ui.theme` sets it: the next frame is the first that shows the new mode.
             app.ui.theme = to;
             let panel = frame(&mut app);
-            assert_eq!(panel, Some(to_rgba(Tokens::current().panel_bg)), "craft-ui's panel must switch with SoundCraft's ({from:?} to {to:?})");
+            assert_eq!(panel, Some(to_rgba(Tokens::current().panel_bg)), "craft-ui's panel must switch with SnipeSound's ({from:?} to {to:?})");
             assert_eq!(is_light(), to == ThemeMode::Light);
         }
     }
@@ -1366,11 +1366,11 @@ mod tests {
     fn follow_system_switches_craft_ui_in_the_frame_the_os_theme_changes() {
         // With Follow System the new OS theme arrives in the frame's raw input, which egui stores only when the pass
         // begins: the root, built in the raw-input hook before that, must read it from the input as `logic` will see
-        // it, or the shared controls keep the old mode for a frame while SoundCraft's own painting switches.
+        // it, or the shared controls keep the old mode for a frame while SnipeSound's own painting switches.
         let _palette = lock_test_palette();
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.ui.theme = ThemeMode::System;
         let frame = |app: &mut SoundApp, os: egui::Theme| {
             let raw = egui::RawInput { system_theme: Some(os), ..Default::default() };
@@ -1391,7 +1391,7 @@ mod tests {
             // The first frame whose input reports the new OS theme.
             let seen = frame(&mut app, to);
             let light = to == egui::Theme::Light;
-            assert_eq!(is_light(), light, "SoundCraft's palette must follow the OS ({from:?} to {to:?})");
+            assert_eq!(is_light(), light, "SnipeSound's palette must follow the OS ({from:?} to {to:?})");
             let (shared, dark_mode) = seen.expect("the pass ran");
             assert_eq!(dark_mode, !light, "egui's own controls must follow the OS in that frame ({from:?} to {to:?})");
             assert_eq!(shared, to_rgba(Tokens::current().panel_bg), "craft-ui's panel must follow the OS in that frame ({from:?} to {to:?})");
@@ -1402,11 +1402,11 @@ mod tests {
     fn follow_system_reads_the_desktop_setting_once_per_frame() {
         // No OS theme in the input (Linux): Follow System falls back to the desktop's setting, which can change between
         // two reads. The root (built before the pass) and `logic` must use one reading, or craft-ui's controls and
-        // SoundCraft's own painting show different modes in that frame.
+        // SnipeSound's own painting show different modes in that frame.
         let _palette = lock_test_palette();
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.ui.theme = ThemeMode::System;
         let reads = std::rc::Rc::new(std::cell::Cell::new(0u32));
         let counted = std::rc::Rc::clone(&reads);
@@ -1426,8 +1426,8 @@ mod tests {
             });
             output.textures_delta.clear();
             let (shared, dark_mode) = seen.expect("the pass ran");
-            assert_eq!(dark_mode, !is_light(), "frame {n}: egui's controls and SoundCraft's palette disagree");
-            assert_eq!(shared, to_rgba(Tokens::current().panel_bg), "frame {n}: craft-ui's panel and SoundCraft's palette disagree");
+            assert_eq!(dark_mode, !is_light(), "frame {n}: egui's controls and SnipeSound's palette disagree");
+            assert_eq!(shared, to_rgba(Tokens::current().panel_bg), "frame {n}: craft-ui's panel and SnipeSound's palette disagree");
         }
         assert!(reads.get() >= 2, "the desktop's setting was not read");
         crate::appearance::tests::set_desktop(None);
@@ -1722,7 +1722,7 @@ mod tests {
         apply(&egui::Context::default(), false);
     }
 
-    /// Text and the faces SoundCraft paints under it, in both palettes. A face with light from above is measured at
+    /// Text and the faces SnipeSound paints under it, in both palettes. A face with light from above is measured at
     /// its middle, where the text sits.
     #[test]
     fn small_text_reads_on_the_faces_it_is_painted_on() {
@@ -1756,7 +1756,7 @@ mod tests {
     #[test]
     fn text_on_a_custom_accent_reads() {
         for (mode, own) in [(Mode::Dark, Tokens::DARK), (Mode::Light, Tokens::LIGHT)] {
-            assert_eq!(resolve_palette(&builtin_theme(), mode).0.on_selection, own.on_selection, "SoundCraft's own accent keeps its text");
+            assert_eq!(resolve_palette(&builtin_theme(), mode).0.on_selection, own.on_selection, "SnipeSound's own accent keeps its text");
             for accent in [[0, 0, 0], [255, 255, 255], [192, 64, 0], [250, 220, 60], [40, 20, 90], [119, 119, 119]].map(rgb) {
                 let mut look = crate::look::CustomLook::default();
                 look.set(mode, ColorToken::AccentSolid, Some(accent));

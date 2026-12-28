@@ -1,5 +1,5 @@
 use super::{SoundApp, Tokens, Ui, json, mono};
-use soundcraft_model::TrackId;
+use snipesound_model::TrackId;
 use std::io::Write as _;
 
 #[derive(Clone, Default)]
@@ -10,8 +10,8 @@ struct Scrub {
 
 /// What a plugin window shows of its insert: everything but the hosted plugin's saved state, which
 /// can be large and which the window never reads, so drawing doesn't copy it every frame.
-fn window_view(ins: &soundcraft_model::Insert) -> soundcraft_model::Insert {
-    soundcraft_model::Insert {
+fn window_view(ins: &snipesound_model::Insert) -> snipesound_model::Insert {
+    snipesound_model::Insert {
         plugin: ins.plugin.clone(),
         params: ins.params.clone(),
         bypass: ins.bypass,
@@ -48,7 +48,7 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
     let mut gone = Vec::new();
     let mut closed = Vec::new();
     // Each window's open Presets menu: its popup layer, which isn't the window's.
-    let mut popups: Vec<(egui::LayerId, (soundcraft_model::TrackId, usize))> = Vec::new();
+    let mut popups: Vec<(egui::LayerId, (snipesound_model::TrackId, usize))> = Vec::new();
     // By index: a window's controls may open another window, which joins the end of the list.
     let mut i = 0;
     while let Some(&at) = app.ui.plugin_windows.get(i) {
@@ -73,7 +73,7 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
         let focus_into = app.ui.plugin_window_focus.into == Some(at);
         let mut open = true;
         let width = match info.view() {
-            Some(soundcraft_dsp::PluginView::CleanQ) => super::cleanq_editor::SIZE.x + 20.0,
+            Some(snipesound_dsp::PluginView::CleanQ) => super::cleanq_editor::SIZE.x + 20.0,
             Some(_) => 560.0,
             None => 340.0,
         };
@@ -126,7 +126,7 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                     return;
                 }
                 // The response with a node per band; the parameter list stays below it.
-                Some(soundcraft_dsp::PluginView::Eq(view)) if !instrument && !soundcraft_mix::is_third_party(&ins.plugin) => {
+                Some(snipesound_dsp::PluginView::Eq(view)) if !instrument && !snipesound_mix::is_third_party(&ins.plugin) => {
                     super::plugin_view::eq_view(app, ui, tid, slot, info, view, &ins);
                     ui.add_space(4.0);
                 }
@@ -224,10 +224,10 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                             if instrument && crate::sampler_window::whole_number(&ins.plugin, p.id) {
                                 sl = sl.integer();
                             }
-                            if p.taper == soundcraft_dsp::Taper::Log && p.min > 0.0 {
+                            if p.taper == snipesound_dsp::Taper::Log && p.min > 0.0 {
                                 sl = sl.logarithmic(true);
                             }
-                            if matches!(p.taper, soundcraft_dsp::Taper::Curve(_)) {
+                            if matches!(p.taper, snipesound_dsp::Taper::Curve(_)) {
                                 sl = sl.curve(p);
                             }
                             let r = sl.show(ui);
@@ -241,7 +241,7 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                         // plugin's keeps the plugin's own readout, and so does a whole-number one
                         // (the sampler's notes, read by name, and velocities), which takes no fraction.
                         let whole = instrument && crate::sampler_window::whole_number(&ins.plugin, p.id);
-                        let typed = p.choices.is_empty() && p.unit != soundcraft_dsp::Unit::Toggle && localize_params && !whole;
+                        let typed = p.choices.is_empty() && p.unit != snipesound_dsp::Unit::Toggle && localize_params && !whole;
                         let x = edit_param(app, ui, &at_param, p, label_text, [v, x], typed.then_some(None));
                         if typed {
                             // The field beside the slider writes the region's decimal mark, so the slider says it too.
@@ -346,7 +346,7 @@ pub(super) fn edit_param(
     app: &mut SoundApp,
     ui: &mut Ui,
     at: &ParamAt<'_>,
-    p: &soundcraft_dsp::ParamInfo,
+    p: &snipesound_dsp::ParamInfo,
     name: &str,
     [v, mut x]: [f32; 2],
     field: Option<Option<egui::Rect>>,
@@ -437,7 +437,7 @@ pub(super) fn edit_param(
     }
     // A drag's frames move by more than a rounding error; a typed value moves however it was typed.
     // Near the foot of a hosted plugin's curve a step may be smaller than that, and is still a step.
-    let curve = matches!(p.taper, soundcraft_dsp::Taper::Curve(_));
+    let curve = matches!(p.taper, snipesound_dsp::Taper::Curve(_));
     let moved = fence || (x - v).abs() > f32::EPSILON || (curve && x != v);
     if moved {
         let applied = if instrument {
@@ -502,9 +502,9 @@ struct Edges {
 /// A parameter's value as a field that takes typed text, with or without its unit ("-6 dB", "2.5k"):
 /// Enter applies it and Escape leaves the value as it was. Text that is no value, blank text
 /// included, is refused and said so through the live region.
-fn value_field(ui: &mut Ui, name: &str, p: &soundcraft_dsp::ParamInfo, x: f32, rect: Option<egui::Rect>) -> (Entry, Edges) {
+fn value_field(ui: &mut Ui, name: &str, p: &snipesound_dsp::ParamInfo, x: f32, rect: Option<egui::Rect>) -> (Entry, Edges) {
     use craft_ui::contract::{Bind, Show as _};
-    use soundcraft_dsp::Unit;
+    use snipesound_dsp::Unit;
     let (unit, most, least) = match p.unit {
         Unit::Db => (Some("dB"), 1, 1),
         Unit::Hz => (Some("Hz"), 1, 0),
@@ -582,10 +582,10 @@ fn refused(ui: &Ui, name: &str) -> Entry {
 /// which are left out. A setting it lacks goes to its default in a built-in plugin: left as it is, the insert's own would
 /// change how the preset sounds. A CLAP, VST3 or Audio Unit plugin keeps what it has for one, as it may hold it itself.
 pub(crate) fn recallable(
-    info: &soundcraft_dsp::PluginInfo,
+    info: &snipesound_dsp::PluginInfo,
     params: &serde_json::Map<String, serde_json::Value>,
 ) -> serde_json::Map<String, serde_json::Value> {
-    let hosted = soundcraft_mix::is_third_party(info.id);
+    let hosted = snipesound_mix::is_third_party(info.id);
     info.params
         .iter()
         .filter_map(|p| {
@@ -612,7 +612,7 @@ pub(crate) fn preset_folder_ok(dir: &std::path::Path, write: bool) -> std::io::R
     if !meta.file_type().is_dir() {
         return Err(std::io::Error::other("the preset folder is not a directory"));
     }
-    let allowed = if write { soundcraft_engine::file_access::check_write(dir) } else { soundcraft_engine::file_access::check_read(dir) };
+    let allowed = if write { snipesound_engine::file_access::check_write(dir) } else { snipesound_engine::file_access::check_read(dir) };
     allowed.map_err(std::io::Error::other)
 }
 
@@ -648,7 +648,7 @@ fn save_preset(dir: &std::path::Path, name: &str, body: &serde_json::Value, repl
     match std::fs::symlink_metadata(dir) {
         Ok(_) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            soundcraft_engine::file_access::check_write(dir).map_err(std::io::Error::other)?;
+            snipesound_engine::file_access::check_write(dir).map_err(std::io::Error::other)?;
             std::fs::create_dir_all(dir)?;
         }
         Err(error) => return Err(error),
@@ -659,7 +659,7 @@ fn save_preset(dir: &std::path::Path, name: &str, body: &serde_json::Value, repl
         return Err(std::io::Error::other("the preset is not a regular file"));
     }
     let ending = format!(".json.{}.tmp", std::process::id());
-    let staged = dir.join(format!("{}{ending}", soundcraft_engine::io::fit_name(&format!(".{name}"), &ending)));
+    let staged = dir.join(format!("{}{ending}", snipesound_engine::io::fit_name(&format!(".{name}"), &ending)));
     let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&staged)?;
     // On the disk before it takes the old preset's place, so a power cut can't leave an empty one.
     if let Err(error) = file.write_all(body.to_string().as_bytes()).and_then(|()| file.sync_all()) {
@@ -678,7 +678,7 @@ fn save_preset(dir: &std::path::Path, name: &str, body: &serde_json::Value, repl
 /// `typed` as the name of a preset's file, without its `.json`. A name that was cut doesn't end in the space that was in
 /// its middle: typed again, it would lose it and be another preset's.
 pub(crate) fn preset_name(typed: &str) -> String {
-    soundcraft_engine::io::fit_name(&soundcraft_engine::io::sanitize_name(typed), ".json").trim_end().to_owned()
+    snipesound_engine::io::fit_name(&snipesound_engine::io::sanitize_name(typed), ".json").trim_end().to_owned()
 }
 
 /// The [`preset_name`] a plugin's preset typed as `typed` gets. Nothing typed is refused: every such preset would be
@@ -697,7 +697,7 @@ pub(crate) fn save_preset_as(dir: &std::path::Path, typed: &str, body: &serde_js
     let name = typed_preset_name(typed)?;
     // Each character is kept or replaced by one, so a name with fewer was cut.
     let cut = name.chars().count() < typed.trim().trim_start_matches('.').chars().count();
-    let own = !cut && name == soundcraft_engine::io::name_part(typed);
+    let own = !cut && name == snipesound_engine::io::name_part(typed);
     match save_preset(dir, &name, body, own) {
         Ok(()) => Ok(name),
         Err(e) if !own && e.kind() == std::io::ErrorKind::AlreadyExists => Err(crate::localized_format!("{preset} already exists", preset = name)),
@@ -752,10 +752,10 @@ fn copy_to_new(
 }
 
 /// Loads a preset file of a VST3 or Audio Unit plugin (`.vstpreset`, `.aupreset`).
-fn preset_file_button(app: &mut SoundApp, ui: &mut Ui, tid: soundcraft_model::TrackId, slot: usize, plugin: &str) {
-    let extension = if plugin.starts_with(soundcraft_vst3_host::ID_PREFIX) {
+fn preset_file_button(app: &mut SoundApp, ui: &mut Ui, tid: snipesound_model::TrackId, slot: usize, plugin: &str) {
+    let extension = if plugin.starts_with(snipesound_vst3_host::ID_PREFIX) {
         "vstpreset"
-    } else if plugin.starts_with(soundcraft_au_host::ID_PREFIX) {
+    } else if plugin.starts_with(snipesound_au_host::ID_PREFIX) {
         "aupreset"
     } else {
         return;
@@ -879,7 +879,7 @@ mod tests {
     /// A preset saved before its plugin gained a setting loads the same whatever the insert was set to.
     #[test]
     fn an_older_preset_puts_the_settings_it_lacks_at_their_defaults() {
-        let info = soundcraft_dsp::plugin_info("eq_7band").unwrap();
+        let info = snipesound_dsp::plugin_info("eq_7band").unwrap();
         let saved = serde_json::json!({"mid_gain": 6.0, "gone": 1.0, "mid_freq": "loud"});
         let applied = super::recallable(info, saved.as_object().unwrap());
         assert_eq!(applied["mid_gain"], 6.0);
@@ -888,7 +888,7 @@ mod tests {
             assert_eq!(applied[p.id].as_f64(), Some(f64::from(p.default)), "{}", p.id);
         }
         // A hosted plugin gets only what its preset has.
-        let hosted = soundcraft_dsp::PluginInfo { id: "clap:test", ..*info };
+        let hosted = snipesound_dsp::PluginInfo { id: "clap:test", ..*info };
         let applied = super::recallable(&hosted, saved.as_object().unwrap());
         assert_eq!(applied.keys().collect::<Vec<_>>(), ["mid_gain"]);
     }

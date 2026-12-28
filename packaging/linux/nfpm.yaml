@@ -98,7 +98,7 @@ contents:
   - src: ${STAGE}/usr/share/doc/${NFPM_NAME}/
     dst: /usr/share/doc/${NFPM_NAME}/
     type: tree
-  # cli-docs:begin. soundcraft-cli's man pages and completions (the nightly's are renamed for its
+  # cli-docs:begin. snipesound-cli's man pages and completions (the nightly's are renamed for its
   # command). When package.sh leaves them out it deletes this block, through the end marker below:
   # nfpm refuses an entry whose file is missing.
   - src: ${STAGE}/usr/share/man/man1/${NFPM_CLI}*.1

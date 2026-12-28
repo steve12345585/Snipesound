@@ -2,12 +2,12 @@
 //! the session, so a crash brings them back: with a real hosted plugin, read as Recover reads it.
 
 use serde_json::json;
-use soundcraft_dsp::PluginEditor;
-use soundcraft_engine::Engine;
-use soundcraft_engine::autosave::{leftovers, recover};
-use soundcraft_model::{TrackId, b64};
-use soundcraft_playback::Player;
-use soundcraft_ui_egui::{Services, SoundApp};
+use snipesound_dsp::PluginEditor;
+use snipesound_engine::Engine;
+use snipesound_engine::autosave::{leftovers, recover};
+use snipesound_model::{TrackId, b64};
+use snipesound_playback::Player;
+use snipesound_ui_egui::{Services, SoundApp};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -58,13 +58,13 @@ struct Song {
 impl Song {
     fn new(name: &str) -> Song {
         crate::track_preset_state::install_clap_fixture();
-        let dir = std::env::temp_dir().join(format!("soundcraft-own-window-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-own-window-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let mut e = Engine::default();
         for (id, p) in [
             ("track.new", json!({"name": "Vox", "format": "stereo"})),
-            ("mix.insert", json!({"track": "Vox", "slot": "a", "plugin": "clap:org.soundcraft.test.gain"})),
+            ("mix.insert", json!({"track": "Vox", "slot": "a", "plugin": "clap:org.snipesound.test.gain"})),
             ("mix.insert_state", json!({"track": "Vox", "slot": "a", "state": b64::encode(&state(OLD))})),
             ("session.save_as", json!({"path": dir.join("song.scraft").to_string_lossy()})),
         ] {

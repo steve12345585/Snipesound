@@ -8,10 +8,10 @@ mod preset;
 use craft_audio::AudioBuffer;
 use preset::vst3_preset;
 use serde_json::{Value, json};
-use soundcraft_engine::Engine;
-use soundcraft_engine::file_access::{AutomationRoots, confine};
-use soundcraft_model::{ChannelFormat, Clip, SourceAudio, SourceId, TrackKind};
-use soundcraft_time::Range;
+use snipesound_engine::Engine;
+use snipesound_engine::file_access::{AutomationRoots, confine};
+use snipesound_model::{ChannelFormat, Clip, SourceAudio, SourceId, TrackKind};
+use snipesound_time::Range;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -29,7 +29,7 @@ fn engine_with(plugin: &str, hz: f32) -> Engine {
 }
 
 fn peak(e: &Engine) -> f32 {
-    soundcraft_mix::render_range(e.session(), Range::new(0, 9600), 512)[0][4800..].iter().fold(0.0, |m, x| x.abs().max(m))
+    snipesound_mix::render_range(e.session(), Range::new(0, 9600), 512)[0][4800..].iter().fold(0.0, |m, x| x.abs().max(m))
 }
 
 fn run(e: &mut Engine, id: &str, mut params: Value) -> Result<Value, String> {
@@ -40,7 +40,7 @@ fn run(e: &mut Engine, id: &str, mut params: Value) -> Result<Value, String> {
 
 fn class_of(name: &str) -> String {
     fixture::fixture_dir();
-    soundcraft_vst3_host::scan().into_iter().find(|d| d.name == name).unwrap().class_id
+    snipesound_vst3_host::scan().into_iter().find(|d| d.name == name).unwrap().class_id
 }
 
 #[test]
@@ -118,7 +118,7 @@ fn an_audio_unit_preset_changes_the_sound() {
             code(b"aufx"),
             code(subtype),
             code(b"appl"),
-            soundcraft_model::b64::encode(&data)
+            snipesound_model::b64::encode(&data)
         )
     };
     let dir = tempfile::tempdir().unwrap();
@@ -168,20 +168,20 @@ fn a_linked_folder_is_named_among_the_skipped() {
 }
 
 /// An engine that plays the live instance of the one hosted plugin in `e`, as the app does, its editor and its state.
-fn live(e: &Engine) -> (soundcraft_mix::MixEngine, Box<dyn soundcraft_dsp::PluginEditor>, Box<dyn soundcraft_dsp::PluginStateReader>) {
-    let spec = soundcraft_mix::instance_specs(e.session()).remove(0);
-    let mut plugin = soundcraft_mix::create_spec_instance(&spec, e.session(), 48_000.0, 512).unwrap().plugin;
+fn live(e: &Engine) -> (snipesound_mix::MixEngine, Box<dyn snipesound_dsp::PluginEditor>, Box<dyn snipesound_dsp::PluginStateReader>) {
+    let spec = snipesound_mix::instance_specs(e.session()).remove(0);
+    let mut plugin = snipesound_mix::create_spec_instance(&spec, e.session(), 48_000.0, 512).unwrap().plugin;
     let (editor, state) = (plugin.editor().unwrap(), plugin.state_reader().unwrap());
-    let mut mix = soundcraft_mix::MixEngine::new(48_000.0, 512);
+    let mut mix = snipesound_mix::MixEngine::new(48_000.0, 512);
     mix.set_external_instances(true);
-    mix.adopt(vec![soundcraft_mix::PreparedInstance { track: spec.track, slot: spec.slot, id: spec.id, ch: spec.ch, plugin }]);
+    mix.adopt(vec![snipesound_mix::PreparedInstance { track: spec.track, slot: spec.slot, id: spec.id, ch: spec.ch, plugin }]);
     (mix, editor, state)
 }
 
 /// Play from the top: the peak heard.
-fn play(mix: &mut soundcraft_mix::MixEngine, e: &Engine) -> f32 {
+fn play(mix: &mut snipesound_mix::MixEngine, e: &Engine) -> f32 {
     mix.reset();
-    let mut out = vec![vec![0.0f32; 512]; soundcraft_mix::main_channels(e.session())];
+    let mut out = vec![vec![0.0f32; 512]; snipesound_mix::main_channels(e.session())];
     (0..8).fold(0.0, |peak, b| {
         mix.render(e.session(), b * 512, 512, &mut out);
         if b < 4 { peak } else { out[0].iter().fold(peak, |m: f32, x| m.max(x.abs())) }
@@ -209,7 +209,7 @@ fn an_edit_in_a_stopped_vst3_instruments_own_window_is_in_its_state() {
     let mut e = Engine::default();
     let plugin = format!("vst3:{}", class_of("Fixture Gain"));
     let t = e.session_mut().add_track(TrackKind::Instrument, ChannelFormat::Stereo, None);
-    e.session_mut().track_mut(t).unwrap().instrument = Some(soundcraft_model::Insert::new(&plugin));
+    e.session_mut().track_mut(t).unwrap().instrument = Some(snipesound_model::Insert::new(&plugin));
     let (mut mix, mut editor, mut state) = live(&e);
     play(&mut mix, &e);
     mix.monitor_only = true;
@@ -217,7 +217,7 @@ fn an_edit_in_a_stopped_vst3_instruments_own_window_is_in_its_state() {
     // The session doesn't store it, so the app passes it on.
     editor.pass_on("7", 1.8);
     mix.render(e.session(), 0, 512, &mut vec![vec![0.0; 512]; 2]);
-    let mut reopened = soundcraft_mix::create_instance(&plugin, state.save_state().as_deref(), 48_000.0, 512, 2).unwrap().plugin;
+    let mut reopened = snipesound_mix::create_instance(&plugin, state.save_state().as_deref(), 48_000.0, 512, 2).unwrap().plugin;
     let mut io = vec![vec![0.25f32; 512]; 2];
     reopened.process(&mut io, 512);
     assert_eq!(io[0][400], 0.25 * 1.8);

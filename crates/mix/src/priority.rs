@@ -18,7 +18,7 @@ impl std::fmt::Display for PriorityRefused {
         match self {
             PriorityRefused::NotAllowed => write!(f, "this user may not use it (set \"rtprio\" in /etc/security/limits.d to allow it)"),
             PriorityRefused::Capped(us) => {
-                write!(f, "Linux would end SoundCraft if a block took over {} ms (RLIMIT_RTTIME, set by what started SoundCraft)", us / 1000)
+                write!(f, "Linux would end SnipeSound if a block took over {} ms (RLIMIT_RTTIME, set by what started SnipeSound)", us / 1000)
             }
             PriorityRefused::Failed(code) => write!(f, "error {code}"),
         }

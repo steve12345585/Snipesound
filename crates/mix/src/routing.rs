@@ -1,6 +1,6 @@
 use super::{AutoParam, BusId, Range, Route, Session, Track, TrackId, TrackKind, send_automation, strip};
 use crate::automation::{Level, ever_opens, trim_level, volume_level};
-use soundcraft_model::SendSlot;
+use snipesound_model::SendSlot;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 

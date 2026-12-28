@@ -50,7 +50,7 @@ pub fn specs() -> Vec<CommandSpec> {
 fn templates(folder: &std::path::Path) -> crate::Result<Vec<Value>> {
     let mut files: Vec<(String, String)> = crate::io::folder_files(folder)?
         .into_iter()
-        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case(soundcraft_model::SESSION_EXTENSION)))
+        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case(snipesound_model::SESSION_EXTENSION)))
         .filter_map(|p| Some((p.file_stem()?.to_str()?.to_owned(), p.to_str()?.to_owned())))
         .filter(|(name, _)| !name.starts_with('.'))
         .collect();
@@ -62,7 +62,7 @@ fn templates(folder: &std::path::Path) -> crate::Result<Vec<Value>> {
 /// What the template at `path` starts, as [`templates`] lists it.
 fn template_summary(name: String, path: String) -> Value {
     let read = crate::io::read_session_text(&path)
-        .and_then(|text| soundcraft_model::Session::from_json(&text).map_err(|err| crate::EngineError::Io(err.to_string())));
+        .and_then(|text| snipesound_model::Session::from_json(&text).map_err(|err| crate::EngineError::Io(err.to_string())));
     let s = match read {
         Ok(s) => s,
         Err(err) => return json!({"path": path, "name": name, "error": err.to_string()}),
@@ -71,7 +71,7 @@ fn template_summary(name: String, path: String) -> Value {
     let tracks: Vec<Value> = s
         .tracks
         .iter()
-        .filter(|t| t.kind != soundcraft_model::TrackKind::Master)
+        .filter(|t| t.kind != snipesound_model::TrackKind::Master)
         .map(|t| json!({"name": t.name, "kind": t.kind, "instrument": t.instrument.as_ref().map(|i| &i.plugin)}))
         .collect();
     json!({

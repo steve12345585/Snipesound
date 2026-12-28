@@ -107,7 +107,7 @@ fn document_command_status_clears_only_when_the_replacement_commits() {
 fn localized_duplicate_track_rename_status_clears_on_committed_new() {
     let mut h = harness();
     let track = h.state().engine.session().track_by_name("Kick").unwrap().id;
-    h.state_mut().ui.language = soundcraft_ui_egui::localization::Language::Spanish;
+    h.state_mut().ui.language = snipesound_ui_egui::localization::Language::Spanish;
     h.state_mut().dialogs.open_rename_track(track, "Kick");
     steps(&mut h);
     h.event(egui::Event::Text("Keys".into()));
@@ -130,7 +130,7 @@ fn localized_duplicate_track_rename_status_clears_on_committed_new() {
 fn localized_empty_clip_rename_status_clears_on_committed_new() {
     let mut h = harness();
     let clip = h.state().engine.session().track_by_name("Kick").unwrap().clips()[0].id;
-    h.state_mut().ui.language = soundcraft_ui_egui::localization::Language::Spanish;
+    h.state_mut().ui.language = snipesound_ui_egui::localization::Language::Spanish;
     h.state_mut().dialogs.open_rename_clip(clip, "");
     steps(&mut h);
     h.key_press(egui::Key::Enter);
@@ -196,7 +196,7 @@ fn save_in_the_question_saves_before_closing() {
 
 #[test]
 fn dont_save_lets_open_session_replace_the_modified_one() {
-    let dir = std::env::temp_dir().join(format!("soundcraft-save-changes-open-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipesound-save-changes-open-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let path = dir.join("Song.scraft").to_string_lossy().into_owned();
 
@@ -301,14 +301,14 @@ fn the_question_names_a_recording_the_saved_session_does_not_hold() {
     assert!(h.query_by_label(LOST).is_none(), "only a fader move is unsaved");
     click(&mut h, "Cancel");
 
-    let dir = std::env::temp_dir().join(format!("soundcraft-save-changes-take-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipesound-save-changes-take-{}", std::process::id()));
     let take = dir.join("Kick_01.wav");
     std::fs::create_dir_all(&dir).unwrap();
     let mut wav = craft_audio::wav_float_header(48_000, 1, 4_800).unwrap();
     wav.extend((0..4_800).flat_map(|_| 0.25_f32.to_le_bytes()));
     std::fs::write(&take, wav).unwrap();
     let kick = h.state().engine.session().track_by_name("Kick").unwrap().id;
-    let clips = soundcraft_engine::io::add_recording(&mut h.state_mut().engine, 0, vec![(kick, take)], None);
+    let clips = snipesound_engine::io::add_recording(&mut h.state_mut().engine, 0, vec![(kick, take)], None);
     assert_eq!(clips.len(), 1);
     close_session(&mut h);
     assert!(h.query_by_label(LOST).is_some());
@@ -348,8 +348,8 @@ fn close_and_quit_keep_a_song_whose_save_failed() {
         let quit = leave == "app.quit";
         assert_eq!(h.state().quit_requested, quit, "{leave}: a save that worked lets it go");
         assert!(quit || h.state().engine.session().tracks.is_empty(), "{leave}: the song is closed");
-        let mut e = soundcraft_engine::Engine::default();
-        soundcraft_engine::io::open_session(&mut e, &path).unwrap();
+        let mut e = snipesound_engine::Engine::default();
+        snipesound_engine::io::open_session(&mut e, &path).unwrap();
         let s = e.session();
         assert!(s.sources.iter().all(|src| s.pool.get(src.id).is_some()), "{leave}: all audio is in the saved song");
     }

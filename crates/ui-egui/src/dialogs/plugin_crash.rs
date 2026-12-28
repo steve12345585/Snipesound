@@ -3,7 +3,7 @@
 use crate::SoundApp;
 use crate::theme::bold;
 use egui::{Align2, vec2};
-use soundcraft_dsp::plugin_activity::{Action, Note};
+use snipesound_dsp::plugin_activity::{Action, Note};
 
 /// Show the notices of the last crash, one at a time, then open the files that waited for them.
 /// `esc_taken` when a dialog, Preferences or Search was open in this pass: an Esc then closes that one.
@@ -15,8 +15,8 @@ pub fn show(app: &mut SoundApp, ctx: &egui::Context, esc_taken: bool) {
     let mut open = true;
     // Taken, so the question a waiting session may ask in this pass doesn't get the same Escape.
     let mut seen = !esc_taken && crate::framework::take_escape(ctx);
-    egui::Window::new(egui::RichText::new(crate::localization::text("SoundCraft Closed Unexpectedly")).font(bold(13.0)))
-        .id(egui::Id::unique("SoundCraft Closed Unexpectedly"))
+    egui::Window::new(egui::RichText::new(crate::localization::text("SnipeSound Closed Unexpectedly")).font(bold(13.0)))
+        .id(egui::Id::unique("SnipeSound Closed Unexpectedly"))
         .open(&mut open)
         .collapsible(false)
         .resizable(false)
@@ -50,9 +50,9 @@ fn open_waiting(app: &mut SoundApp) {
     }
     let files = std::mem::take(&mut app.open_after_crash_notice);
     // Each is opened as it was given, whoever closed the notice.
-    soundcraft_engine::file_access::unconfined(|| {
+    snipesound_engine::file_access::unconfined(|| {
         for (path, roots) in files {
-            soundcraft_engine::file_access::confine(roots.as_ref(), || super::open_path(app, &path));
+            snipesound_engine::file_access::confine(roots.as_ref(), || super::open_path(app, &path));
         }
     });
 }
@@ -61,28 +61,28 @@ fn open_waiting(app: &mut SoundApp) {
 fn what_happened(Note { plugin, format, action }: &Note) -> String {
     match action {
         Action::Load => {
-            crate::localized_format!("SoundCraft closed unexpectedly while loading “{plugin}” ({format}).", plugin = plugin, format = format)
+            crate::localized_format!("SnipeSound closed unexpectedly while loading “{plugin}” ({format}).", plugin = plugin, format = format)
         }
         Action::SetUp => {
-            crate::localized_format!("SoundCraft closed unexpectedly while starting “{plugin}” ({format}).", plugin = plugin, format = format)
+            crate::localized_format!("SnipeSound closed unexpectedly while starting “{plugin}” ({format}).", plugin = plugin, format = format)
         }
         Action::RestoreState => crate::localized_format!(
-            "SoundCraft closed unexpectedly while restoring the settings of “{plugin}” ({format}).",
+            "SnipeSound closed unexpectedly while restoring the settings of “{plugin}” ({format}).",
             plugin = plugin,
             format = format
         ),
         Action::SaveState => crate::localized_format!(
-            "SoundCraft closed unexpectedly while reading the settings of “{plugin}” ({format}).",
+            "SnipeSound closed unexpectedly while reading the settings of “{plugin}” ({format}).",
             plugin = plugin,
             format = format
         ),
         Action::OpenWindow => crate::localized_format!(
-            "SoundCraft closed unexpectedly while opening the window of “{plugin}” ({format}).",
+            "SnipeSound closed unexpectedly while opening the window of “{plugin}” ({format}).",
             plugin = plugin,
             format = format
         ),
         Action::CloseWindow => crate::localized_format!(
-            "SoundCraft closed unexpectedly while closing the window of “{plugin}” ({format}).",
+            "SnipeSound closed unexpectedly while closing the window of “{plugin}” ({format}).",
             plugin = plugin,
             format = format
         ),

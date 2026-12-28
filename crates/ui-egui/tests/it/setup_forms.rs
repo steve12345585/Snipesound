@@ -7,17 +7,17 @@ use egui::accesskit::{Live, Role, Toggled};
 use egui::{Event, Key, Modifiers, vec2};
 use egui_kittest::{Harness, kittest::NodeT, kittest::Queryable};
 use serde_json::{Value, json};
-use soundcraft_time::TimeFormat;
-use soundcraft_ui_egui::dialogs::Dialog;
-use soundcraft_ui_egui::{Services, SoundApp, menus};
+use snipesound_time::TimeFormat;
+use snipesound_ui_egui::dialogs::Dialog;
+use snipesound_ui_egui::{Services, SoundApp, menus};
 
 type AppHarness = Harness<'static, SoundApp>;
 
 fn harness(open: impl FnOnce(&mut SoundApp)) -> AppHarness {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     open(&mut app);
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

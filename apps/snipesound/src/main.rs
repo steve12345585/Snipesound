@@ -78,7 +78,7 @@ fn set_title(ctx: &egui::Context, title: String) {
 #[cfg(windows)]
 fn watch(overdue: Option<&overdue::Overdue>, on: bool) {
     if let Some(overdue) = overdue {
-        soundcraft_vst3_host::Repainter::allow(on);
+        snipesound_vst3_host::Repainter::allow(on);
         overdue.watch(on);
     }
 }
@@ -87,13 +87,13 @@ fn watch(overdue: Option<&overdue::Overdue>, on: bool) {
 #[cfg(windows)]
 fn watch_for_overdue_frames(app: &SoundApp, overdue: &mut Option<overdue::Overdue>, ctx: &egui::Context, frame: &eframe::Frame) {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    let open = app.player().is_some_and(soundcraft_playback::Player::any_editor_open);
+    let open = app.player().is_some_and(snipesound_playback::Player::any_editor_open);
     if open
         && overdue.is_none()
         && let Ok(RawWindowHandle::Win32(window)) = frame.window_handle().map(|h| h.as_raw())
     {
         let (ctx, hwnd) = (ctx.clone(), window.hwnd.get());
-        let Some(painter) = soundcraft_vst3_host::Repainter::new(hwnd) else { return };
+        let Some(painter) = snipesound_vst3_host::Repainter::new(hwnd) else { return };
         *overdue = overdue::Overdue::new(move || {
             // A hidden window isn't painted, but its work goes on when a repaint is asked for.
             ctx.request_repaint();
@@ -279,11 +279,11 @@ fn open_dialog(name: &str, extensions: &[&str]) -> rfd::FileDialog {
 /// (`exts`, the caller's, for a plugin preset: they depend on the plugin's format).
 fn open_filter<'a>(purpose: &str, exts: &'a [&'a str]) -> (&'static str, &'a [&'a str]) {
     match purpose {
-        "session.open" | "session.new" | "file.import_session_data" => ("SoundCraft Session", &["scraft"]),
+        "session.open" | "session.new" | "file.import_session_data" => ("SnipeSound Session", &["scraft"]),
         "file.import_aaf" => ("Session data (AAF, OMF)", &["aaf", "omf"]),
         "file.import_midi" => ("MIDI", &["mid", "midi", "smf"]),
         "file.import_video" => ("Video", &["mp4", "mov", "m4v", "mkv", "webm"]),
-        "file.import_clip_groups" => ("Clip Groups", &[soundcraft_engine::clip_group_file::EXTENSION]),
+        "file.import_clip_groups" => ("Clip Groups", &[snipesound_engine::clip_group_file::EXTENSION]),
         "ui.theme.import" => ("Theme", &["json"]),
         "mix.load_plugin_preset" => ("Plugin Preset", exts),
         _ => ("Audio", craft_audio::DECODE_EXTENSIONS),
@@ -460,15 +460,15 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
 
 fn main() -> eframe::Result {
     // A plugin-scan helper, started by the app itself to load one plugin file out of process
-    // (`soundcraft_vst3_host::isolated`): answer and exit before anything else, so it never opens
+    // (`snipesound_vst3_host::isolated`): answer and exit before anything else, so it never opens
     // a window, the user's log file or a launch profile.
     let helper_args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     if let Some(code) =
-        soundcraft_vst3_host::isolated::worker_main(&helper_args).or_else(|| soundcraft_clap_host::isolated::worker_main(&helper_args))
+        snipesound_vst3_host::isolated::worker_main(&helper_args).or_else(|| snipesound_clap_host::isolated::worker_main(&helper_args))
     {
         std::process::exit(code);
     }
-    soundcraft_engine::register_plugin_ui_thread();
+    snipesound_engine::register_plugin_ui_thread();
     let Some(arguments) = prepare_launch() else { return Ok(()) };
     // The compiled identity, so About and diagnostics report the Nightly feed version verbatim.
     snipesound_ui_egui::set_build_version(env!("SNIPESOUND_BUILT_VERSION").to_owned());
@@ -651,9 +651,9 @@ fn main() -> eframe::Result {
         }
         #[cfg(target_os = "windows")]
         if software_notice.get() {
-            let _language = soundcraft_ui_egui::localization::enter(app.ui.language);
-            let notice = soundcraft_ui_egui::localization::text(
-                "Windows is drawing SoundCraft on the CPU, which is slow and keeps the processor busy. Updating the graphics driver should fix this.",
+            let _language = snipesound_ui_egui::localization::enter(app.ui.language);
+            let notice = snipesound_ui_egui::localization::text(
+                "Windows is drawing SnipeSound on the CPU, which is slow and keeps the processor busy. Updating the graphics driver should fix this.",
             );
             app.ui.status = if app.ui.status.is_empty() { notice.to_owned() } else { format!("{} {notice}", app.ui.status) };
         }
@@ -698,12 +698,12 @@ fn main() -> eframe::Result {
             options,
             Box::new(|cc| match create_app.borrow_mut().take() {
                 Some(create_app) => create_app(cc),
-                None => Err("SoundCraft's window was already created".into()),
+                None => Err("SnipeSound's window was already created".into()),
             }),
         )
     };
     let result = open_window(options);
-    // OpenGL failed before SoundCraft was created (for example, when only Windows' own OpenGL 1.1
+    // OpenGL failed before SnipeSound was created (for example, when only Windows' own OpenGL 1.1
     // is there): open the window again on DirectX 12, which then draws on Windows' software
     // renderer, and say so once.
     #[cfg(target_os = "windows")]
@@ -771,7 +771,7 @@ mod tests {
 
     #[test]
     fn window_size_without_position_survives_preferences_reload() -> Result<(), Box<dyn std::error::Error>> {
-        let directory = TempDir::new("soundcraft-window-size");
+        let directory = TempDir::new("snipesound-window-size");
         let path = directory.path().join("ui.json");
         std::fs::write(&path, br#"{"window_size":[1700,950],"preferences_window_pos":[40,80]}"#)?;
         let mut prefs = config::load_ui(&path).map_err(|error| error.to_string())?.ok_or("legacy preferences missing")?;
@@ -836,7 +836,7 @@ mod tests {
     /// Browse in File > Import offers what the command reads: only Audio… reads any audio file (#728).
     #[test]
     fn each_import_offers_the_files_it_reads() {
-        let imports: Vec<_> = soundcraft_engine::command_specs().iter().filter(|c| c.menu == ["File", "Import"]).map(|c| c.id).collect();
+        let imports: Vec<_> = snipesound_engine::command_specs().iter().filter(|c| c.menu == ["File", "Import"]).map(|c| c.id).collect();
         for (id, ext) in [
             ("file.import_audio", "wav"),
             ("file.import_aaf", "omf"),
@@ -879,18 +879,18 @@ mod tests {
     /// notice is kept until it has been opened too, as its status line replaces the settings notice.
     #[test]
     fn a_file_waiting_for_the_crash_notice_keeps_the_settings_notice_pending() {
-        use soundcraft_dsp::plugin_activity::{Action, Note};
-        let mut app = soundcraft_ui_egui::SoundApp::new(soundcraft_engine::demo::demo_engine(), None, super::Services::default());
+        use snipesound_dsp::plugin_activity::{Action, Note};
+        let mut app = snipesound_ui_egui::SoundApp::new(snipesound_engine::demo::demo_engine(), None, super::Services::default());
         assert!(!super::launch_files_busy(&app));
         app.plugin_crash_notices = vec![Note { plugin: "Bad Reverb".into(), format: "VST3".into(), action: Action::SetUp }];
-        soundcraft_ui_egui::dialogs::open_path(&mut app, std::path::Path::new("Launch.scraft"));
+        snipesound_ui_egui::dialogs::open_path(&mut app, std::path::Path::new("Launch.scraft"));
         assert!(super::launch_files_busy(&app));
     }
 
     /// The save dialog keeps the extension of the name its command suggests: a filter for other files would replace it.
     #[test]
     fn each_save_dialog_offers_the_kind_of_file_its_command_writes() {
-        let mut app = soundcraft_ui_egui::SoundApp::new(soundcraft_engine::demo::demo_engine(), None, super::Services::default());
+        let mut app = snipesound_ui_egui::SoundApp::new(snipesound_engine::demo::demo_engine(), None, super::Services::default());
         for id in [
             "session.save_as",
             "session.save_copy",
@@ -903,7 +903,7 @@ mod tests {
             "track.save_preset",
         ] {
             assert!(app.dialogs.open_for_command(&app.engine, id), "{id}");
-            let Some(soundcraft_ui_egui::dialogs::Dialog::PathPrompt { path, .. }) = &app.dialogs.open else {
+            let Some(snipesound_ui_egui::dialogs::Dialog::PathPrompt { path, .. }) = &app.dialogs.open else {
                 panic!("{id}: {:?}", app.dialogs.open)
             };
             let suggested = std::path::Path::new(path).extension().and_then(std::ffi::OsStr::to_str);

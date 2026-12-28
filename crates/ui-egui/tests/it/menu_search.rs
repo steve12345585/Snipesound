@@ -161,12 +161,12 @@ fn an_instrument_menu_searches_as_soon_as_it_opens() {
 #[test]
 fn an_insert_search_on_an_instrument_track_picks_one_row() {
     install_clap_fixture();
-    let query = "soundcraft tests";
+    let query = "snipesound tests";
     let rows = search_rows(query);
-    let hosted_instrument = rows.iter().position(|r| r.id == "clap:org.soundcraft.test.synth").expect("the fixture instrument is a row");
+    let hosted_instrument = rows.iter().position(|r| r.id == "clap:org.snipesound.test.synth").expect("the fixture instrument is a row");
     let first_effect = rows.iter().position(|r| !r.instrument).expect("the query matches fixture effects");
     assert!(hosted_instrument < first_effect, "the hosted instrument row comes before the effects");
-    let mut engine = soundcraft_engine::Engine::default();
+    let mut engine = snipesound_engine::Engine::default();
     engine.execute("track.new", &json!({"kind": "instrument", "name": "Keys"})).unwrap();
     let mut h = harness(engine);
     open_quick(&mut h, "Insert A for Keys");
@@ -190,13 +190,13 @@ fn an_insert_search_on_an_instrument_track_picks_one_row() {
 #[test]
 fn a_favorite_effect_leads_a_mixed_insert_search() {
     install_clap_fixture();
-    let gain = "clap:org.soundcraft.test.gain";
-    let mut engine = soundcraft_engine::Engine::default();
+    let gain = "clap:org.snipesound.test.gain";
+    let mut engine = snipesound_engine::Engine::default();
     engine.execute("track.new", &json!({"kind": "instrument", "name": "Keys"})).unwrap();
     engine.execute("plugins.set_favorite", &json!({"plugin": gain, "value": true})).unwrap();
     let mut h = harness(engine);
     open_quick(&mut h, "Insert A for Keys");
-    type_text(&mut h, "soundcraft tests");
+    type_text(&mut h, "snipesound tests");
     press(&mut h, Key::Enter);
     let track = &h.state().engine.session().tracks[0];
     assert_eq!(track.mixer.inserts[0].as_ref().map(|i| i.plugin.as_str()), Some(gain));
@@ -212,11 +212,11 @@ fn a_search_with_no_effect_matches_still_moves_the_highlight() {
     let query = "menu search isolation";
     let rows = search_rows(query);
     assert!(rows.len() >= 2, "the test needs two instrument rows");
-    for id in ["clap:org.soundcraft.test.menu_isolation_a", "clap:org.soundcraft.test.menu_isolation_b"] {
+    for id in ["clap:org.snipesound.test.menu_isolation_a", "clap:org.snipesound.test.menu_isolation_b"] {
         assert!(rows.iter().any(|r| r.id == id), "the controlled fixture instrument {id} is a row");
     }
     assert!(rows.iter().all(|r| r.instrument), "the query must not match any effect rows: {:?}", rows.iter().map(|r| &r.label).collect::<Vec<_>>());
-    let mut engine = soundcraft_engine::Engine::default();
+    let mut engine = snipesound_engine::Engine::default();
     engine.execute("track.new", &json!({"kind": "instrument", "name": "Keys"})).unwrap();
     let mut h = harness(engine);
     open_quick(&mut h, "Insert A for Keys");
@@ -417,7 +417,7 @@ fn a_hardware_input_row_is_not_taken_by_a_bus_of_the_same_name() {
 /// The MIDI input menu lists no busses, so a bus named like a device and channel does not take its rows.
 #[test]
 fn a_midi_channel_row_is_not_taken_by_a_bus_of_the_same_name() {
-    let mut engine = soundcraft_engine::Engine::default();
+    let mut engine = snipesound_engine::Engine::default();
     engine.execute("track.new", &json!({"name": "Synth", "kind": "instrument"})).unwrap();
     engine.execute("setup.io", &json!({"action": "create_bus", "name": "MIDI:2:*"})).unwrap();
     let mut h = harness(engine);
@@ -448,7 +448,7 @@ fn in_use<'a>(h: &Harness<SoundApp>, rows: &[&'a str]) -> Vec<&'a str> {
 /// A menu in which two tracks could be given one input or output unnoticed shows which ones other tracks have (#1920).
 #[test]
 fn a_path_another_track_uses_is_bold_in_the_io_menus() {
-    let mut engine = soundcraft_engine::Engine::default();
+    let mut engine = snipesound_engine::Engine::default();
     for (name, format, input, output) in [("Vox", "mono", "In 3", "Verb"), ("Drums", "stereo", "In 5-6", "main"), ("Keys", "mono", "In 1", "Delay")] {
         let track = engine.execute("track.new", &json!({"name": name, "format": format})).unwrap()["tracks"][0].clone();
         engine.execute("track.input", &json!({"tracks": [track], "input": input})).unwrap();
@@ -486,7 +486,7 @@ fn a_path_another_track_uses_is_bold_in_the_io_menus() {
 /// A bus can have the name of a hardware input. They are two paths.
 #[test]
 fn a_used_input_and_a_bus_of_its_name_are_told_apart_in_the_input_menu() {
-    let mut engine = soundcraft_engine::Engine::default();
+    let mut engine = snipesound_engine::Engine::default();
     for name in ["Vox", "Drums", "Keys"] {
         engine.execute("track.new", &json!({"name": name, "format": "mono"})).unwrap();
     }

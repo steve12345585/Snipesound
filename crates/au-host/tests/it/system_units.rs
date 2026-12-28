@@ -108,7 +108,7 @@ fn parameter_text_round_trips_through_an_apple_unit() {
     if !available(DELAY) {
         return;
     }
-    let mut p = soundcraft_au_host::create(DELAY).unwrap();
+    let mut p = snipesound_au_host::create(DELAY).unwrap();
     let candidates: Vec<_> = p.info().params.iter().map(|param| (param.id, param.default, param.min, param.max)).collect();
     let Some((id, value, min, max, text)) =
         candidates.into_iter().find_map(|(id, value, min, max)| p.value_text(id, value).map(|text| (id, value, min, max, text)))
@@ -171,12 +171,12 @@ fn an_editor_takes_the_values_of_the_host_and_says_so() {
     if !available(DELAY) {
         return;
     }
-    let mut p = soundcraft_au_host::instantiate(DELAY).unwrap();
+    let mut p = snipesound_au_host::instantiate(DELAY).unwrap();
     let mut editor = p.editor().expect("AUDelay has a view");
     let mix = p.info().params.first().unwrap();
     editor.set_param(mix.id, 25.0);
     assert!(editor.idle().is_empty(), "a value of the host is not reported back as an edit");
-    let mut copy = soundcraft_au_host::create(DELAY).unwrap();
+    let mut copy = snipesound_au_host::create(DELAY).unwrap();
     assert!(copy.load_state(&p.save_state().unwrap()));
     assert_eq!(copy.param(mix.id), Some(25.0), "the unit has the value");
     assert!(editor.shows_host_values());
@@ -276,8 +276,8 @@ fn dls_synth_plays_a_note() {
     assert!(full > 1e-3 && muted < full * 0.01, "volume 127: {full}, volume 0: {muted}");
 }
 
-fn attack_time() -> &'static soundcraft_dsp::ParamInfo {
-    let info = soundcraft_au_host::plugin_info(LIMITER).unwrap();
+fn attack_time() -> &'static snipesound_dsp::ParamInfo {
+    let info = snipesound_au_host::plugin_info(LIMITER).unwrap();
     info.params.iter().find(|q| q.name.to_lowercase().contains("attack")).expect("AUPeakLimiter has an attack time")
 }
 
@@ -303,7 +303,7 @@ fn a_latency_that_follows_a_setting_is_read_again_between_blocks() {
         return;
     }
     let attack = attack_time();
-    let mut p = soundcraft_au_host::create(LIMITER).unwrap();
+    let mut p = snipesound_au_host::create(LIMITER).unwrap();
     p.prepare(48_000.0, 512, 2);
     let short = p.latency();
     assert_eq!(click_delay(p.as_mut()), short);
@@ -324,7 +324,7 @@ fn the_editor_handle_brings_a_new_latency_to_the_playing_instance() {
         return;
     }
     let attack = attack_time();
-    let mut p = soundcraft_au_host::create(LIMITER).unwrap();
+    let mut p = snipesound_au_host::create(LIMITER).unwrap();
     p.prepare(48_000.0, 512, 2);
     let mut ed = p.editor().expect("handle");
     let short = p.latency();

@@ -437,7 +437,7 @@ impl PluginEditor for AuEditor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soundcraft_dsp::{Category, ParamInfo, Taper, Unit};
+    use snipesound_dsp::{Category, ParamInfo, Taper, Unit};
 
     /// A parameter the unit can't report, also once initialized, is not sent its reported default
     /// by `prepare`; once the session sets it, it is.

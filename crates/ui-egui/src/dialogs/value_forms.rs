@@ -36,7 +36,7 @@ fn command(d: &Dialog) -> &str {
 /// The form's rows. Labels and units are English keys, shown in the interface language.
 fn params(d: &Dialog, reader: &craft_behavior::Reader) -> Vec<Param> {
     let text = |s: &str| crate::localization::text(s).to_owned();
-    // A typed `+3` is the number 3, as in SoundCraft's own fields, not 3 added to the shown value.
+    // A typed `+3` is the number 3, as in SnipeSound's own fields, not 3 added to the shown value.
     let absolute = |decimals: usize| craft_behavior::NumberCodec::new(reader.clone().leading_plus_absolute(true), decimals);
     match d {
         Dialog::Number { cmd, key, value, suffix, .. } => {
@@ -59,7 +59,7 @@ fn params(d: &Dialog, reader: &craft_behavior::Reader) -> Vec<Param> {
             ]
         }
         Dialog::Fades { shape } => {
-            let options = soundcraft_model::FadeShape::ALL.iter().map(|s| (s.label().to_lowercase(), text(s.label()).into())).collect();
+            let options = snipesound_model::FadeShape::ALL.iter().map(|s| (s.label().to_lowercase(), text(s.label()).into())).collect();
             vec![Param::new("shape", text("Shape"), ParamKind::radio(options, Some(shape.clone())))]
         }
         // The range `clip.elastic_properties` keeps its ratio in, with the decimals a frame rate change needs (25/24).
@@ -145,10 +145,10 @@ pub(super) fn show(ui: &mut egui::Ui, d: &mut Dialog, title: &str) -> Outcome {
         .opened(Bind::bound(&mut open))
         .radios(RadioLayout::Column)
         .field_refusals(refusals(d))
-        // SoundCraft's own words, so the footer follows its interface language rather than craft-ui's catalog.
+        // SnipeSound's own words, so the footer follows its interface language rather than craft-ui's catalog.
         .ok_label(crate::localization::text("OK").to_owned().into())
         .cancel_label(crate::localization::text("Cancel").to_owned().into())
-        // Alt does not turn Cancel into Reset: SoundCraft's dialogs never had it, and Alt-click must still cancel.
+        // Alt does not turn Cancel into Reset: SnipeSound's dialogs never had it, and Alt-click must still cancel.
         .alt_resets(false)
         .show(ui);
     store(d, &values);

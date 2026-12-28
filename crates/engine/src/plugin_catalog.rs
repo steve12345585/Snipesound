@@ -2,7 +2,7 @@
 //! and the user's own marks on it (favorites, hidden), which are kept per user in
 //! `plugins.json` in the settings folder, never in the session.
 use serde::{Deserialize, Serialize};
-use soundcraft_dsp::Category;
+use snipesound_dsp::Category;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -122,12 +122,12 @@ pub fn entries_with(scan: bool, every: bool, on: impl Fn(Format) -> bool) -> Vec
     let scan_clap = scan && on(Format::Clap);
     let scan_vst3 = scan && on(Format::Vst3);
     let kind = |instrument: bool| if instrument { Kind::Instrument } else { Kind::Effect };
-    let mut out: Vec<PluginEntry> = soundcraft_dsp::plugins()
+    let mut out: Vec<PluginEntry> = snipesound_dsp::plugins()
         .iter()
         .map(|p| PluginEntry {
             id: p.id.to_string(),
             name: p.name.to_string(),
-            vendor: "SoundCraft".to_string(),
+            vendor: "SnipeSound".to_string(),
             format: Format::Builtin,
             kind: kind(p.is_instrument),
             category: category_id(p.category),
@@ -138,7 +138,7 @@ pub fn entries_with(scan: bool, every: bool, on: impl Fn(Format) -> bool) -> Vec
     if scan_clap || scan_vst3 {
         guard_hosts();
     }
-    let clap = if scan_clap { soundcraft_clap_host::scan_new() } else { soundcraft_clap_host::cached().unwrap_or_default() };
+    let clap = if scan_clap { snipesound_clap_host::scan_new() } else { snipesound_clap_host::cached().unwrap_or_default() };
     out.extend(clap.into_iter().map(|d| PluginEntry {
         id: d.id,
         name: d.name,
@@ -149,7 +149,7 @@ pub fn entries_with(scan: bool, every: bool, on: impl Fn(Format) -> bool) -> Vec
         version: d.version,
         path: Some(d.path.display().to_string()),
     }));
-    let vst3 = if scan_vst3 { soundcraft_vst3_host::scan_new() } else { soundcraft_vst3_host::cached().unwrap_or_default() };
+    let vst3 = if scan_vst3 { snipesound_vst3_host::scan_new() } else { snipesound_vst3_host::cached().unwrap_or_default() };
     out.extend(vst3.into_iter().map(|d| PluginEntry {
         id: d.id,
         name: d.name,
@@ -163,9 +163,9 @@ pub fn entries_with(scan: bool, every: bool, on: impl Fn(Format) -> bool) -> Vec
     // Listing Audio Units only reads the system's component list; no plugin code is loaded. Not read while the format
     // is switched off, unless the caller lists switched-off formats too.
     let au = if scan && on(Format::Au) {
-        soundcraft_au_host::rescan()
+        snipesound_au_host::rescan()
     } else if every || on(Format::Au) {
-        soundcraft_au_host::scan()
+        snipesound_au_host::scan()
     } else {
         Vec::new()
     };
@@ -1239,16 +1239,16 @@ impl SaveLock {
 /// Gives the CLAP and VST3 hosts the folders the user added. Nothing is scanned or loaded: the next scan reads them.
 pub fn sync_hosts(marks: &SavedMarks) {
     guard_hosts();
-    soundcraft_clap_host::set_search_dirs(marks.folders(Format::Clap));
-    soundcraft_vst3_host::set_search_dirs(marks.folders(Format::Vst3));
+    snipesound_clap_host::set_search_dirs(marks.folders(Format::Clap));
+    snipesound_vst3_host::set_search_dirs(marks.folders(Format::Vst3));
 }
 
 /// Has the hosts' scans of the user's folders (and of each plugin file in them, links followed) take the automation
 /// roots in force on the scanning thread: an agent's scan never walks or loads one outside them. The standard plugin
 /// folders are fixed locations, not agent paths, and stay unchecked.
 pub fn guard_hosts() {
-    soundcraft_clap_host::set_user_path_check(|p| crate::file_access::check_read(p).is_ok());
-    soundcraft_vst3_host::set_user_path_check(|p| crate::file_access::check_read(p).is_ok());
+    snipesound_clap_host::set_user_path_check(|p| crate::file_access::check_read(p).is_ok());
+    snipesound_vst3_host::set_user_path_check(|p| crate::file_access::check_read(p).is_ok());
 }
 
 /// How sure the catalog is of a plugin id.
@@ -1279,8 +1279,8 @@ impl KnownIds {
     /// The CLAP and VST3 ids the hosts' last scans listed (`None`: not scanned yet).
     pub fn now() -> Self {
         Self {
-            clap: soundcraft_clap_host::cached().map(|l| l.into_iter().map(|d| d.id).collect()),
-            vst3: soundcraft_vst3_host::cached().map(|l| l.into_iter().map(|d| d.id).collect()),
+            clap: snipesound_clap_host::cached().map(|l| l.into_iter().map(|d| d.id).collect()),
+            vst3: snipesound_vst3_host::cached().map(|l| l.into_iter().map(|d| d.id).collect()),
         }
     }
 
@@ -1303,7 +1303,7 @@ fn classify(id: &str, in_clap: Option<bool>, in_vst3: Option<bool>) -> Known {
         Some(true) => Known::Listed,
         Some(false) => Known::Unknown,
     };
-    if soundcraft_dsp::plugin_info(id).is_some() {
+    if snipesound_dsp::plugin_info(id).is_some() {
         Known::Listed
     } else if id.starts_with("clap:") {
         in_scan(in_clap)
@@ -1323,7 +1323,7 @@ mod retry_order_tests {
     fn settings_dir(name: &str) -> PathBuf {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let path = std::env::temp_dir().join(format!(
-            "soundcraft-plugin-mark-{name}-{}-{}",
+            "snipesound-plugin-mark-{name}-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));

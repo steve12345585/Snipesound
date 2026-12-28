@@ -104,7 +104,7 @@ fn process(e: &mut Engine, p: &Value) -> Result<Value> {
             continue;
         }
         // A generator doesn't use the clip's audio.
-        if !soundcraft_dsp::is_generator(&name) {
+        if !snipesound_dsp::is_generator(&name) {
             crate::io::refuse_missing_clip(e.session(), "audiosuite.process", clip)?;
         }
         let channels = e.session().track(track).map_or(1, |t| t.channels()).max(1);
@@ -275,7 +275,7 @@ mod tests {
     #[test]
     fn a_clip_on_the_bar_of_a_change_takes_the_new_tempo_and_meter() {
         let mut s = Session::default();
-        let bar = 4 * soundcraft_time::TICKS_PER_QUARTER;
+        let bar = 4 * snipesound_time::TICKS_PER_QUARTER;
         s.tempo.set_tempo(0, 130.0).unwrap();
         s.tempo.set_tempo(bar, 95.0).unwrap();
         s.tempo.set_meter(bar, 3, 4).unwrap();
@@ -324,7 +324,7 @@ mod tests {
             [("gain", json!({"db": 0.0})), ("time_stretch", json!({"ratio": 1.0})), ("varispeed", json!({"speed": 1.0})), ("eq_7band", json!({}))]
         {
             let (mut e, id) = gained_clip();
-            let heard = |e: &crate::Engine| soundcraft_mix::render_clips(e.session(), e.session().tracks[0].id, Range::new(0, 64)).remove(0);
+            let heard = |e: &crate::Engine| snipesound_mix::render_clips(e.session(), e.session().tracks[0].id, Range::new(0, 64)).remove(0);
             let before = heard(&e);
             assert!(before[0] < 0.3 && before[40] < 0.1, "the gain and its envelope are heard: {} {}", before[0], before[40]);
             e.execute("audiosuite.process", &json!({"process": process, "params": params, "clips": [id.0]})).unwrap();
@@ -461,7 +461,7 @@ mod tests {
             let id = s.new_clip_id();
             crate::edit::place_clip(&mut s, t, Clip::audio(id, "pad", src, 0, 0, 96_000));
             let mut e = Engine::new(s);
-            let play = |e: &Engine| soundcraft_mix::render_range(e.session(), Range::new(0, 96_000), 512);
+            let play = |e: &Engine| snipesound_mix::render_range(e.session(), Range::new(0, 96_000), 512);
             let params = json!({"link_tempo": link});
             e.execute("mix.insert", &json!({"track": t.0, "slot": 0, "plugin": "auto_pan", "params": params})).unwrap();
             let inserted = play(&e);

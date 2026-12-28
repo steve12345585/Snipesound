@@ -1,9 +1,9 @@
 //! Draws the window when its own repaint doesn't come (Windows).
 //!
-//! Open plugin windows get their timers and messages through SoundCraft's message loop. Windows sends
+//! Open plugin windows get their timers and messages through SnipeSound's message loop. Windows sends
 //! a repaint only once no message is waiting, and the loop looks at the time of the next one only
 //! then too. Plugins whose timers take longer than their period, or that keep posting messages, never
-//! leave such a moment, and SoundCraft, which does its work while it draws, would stand still. So a
+//! leave such a moment, and SnipeSound, which does its work while it draws, would stand still. So a
 //! message asks for the repaint, which gets its turn among theirs.
 
 use std::sync::mpsc::{RecvTimeoutError, Sender, channel};

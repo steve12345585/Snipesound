@@ -51,7 +51,7 @@ track doesn't look right at the start of a test, undo until the old take is whol
 
 Keep this take, because the next tests record over it. They call it the *old take*.
 
-**Waits on [#1736](https://github.com/storytold/soundcraft/pull/1736)**, for ASIO too: until then your
+**Waits on [#1736](https://github.com/steve12345585/Snipesound/pull/1736)**, for ASIO too: until then your
 voice can play back a little after the click. Write down whether it sounds late.
 
 ## 2. Punch into a selection
@@ -74,7 +74,7 @@ voice can play back a little after the click. Write down whether it sounds late.
 | 4. Stop, click at bar 1, play to the end, and stop. | "New" is heard only where you punched in. The old take is untouched before and after. |
 | 5. Undo once. | The whole old take is back. |
 
-**Waits on [#2829](https://github.com/storytold/soundcraft/pull/2829)**: until then the new clip can sit
+**Waits on [#2829](https://github.com/steve12345585/Snipesound/pull/2829)**: until then the new clip can sit
 a tiny bit early.
 
 ## 4. Pre-roll and post-roll
@@ -92,7 +92,7 @@ them, open **Window › Transport** and turn on **View › Transport › Expande
 **From a cursor.** Click at bar 4, so nothing is selected. Press Record, stop at about bar 6, and
 look at the track. The new clip should start at bar 4, and bar 3 should still hold the old take. Undo.
 
-**Waits on [#2456](https://github.com/storytold/soundcraft/pull/2456)**: until then the new clip starts
+**Waits on [#2456](https://github.com/steve12345585/Snipesound/pull/2456)**: until then the new clip starts
 at bar 3 and replaces the old take there.
 
 Turn **Pre/Post-Roll** off.
@@ -113,7 +113,7 @@ Turn on **Options › Loop Record**.
 the right of the track's name for its list of playlists. The first round is on the one you recorded
 on, and each later round has its own. Pick a playlist, click at bar 4, play, and stop.
 
-After [#1939](https://github.com/storytold/soundcraft/pull/1939), the last round is on the track and
+After [#1939](https://github.com/steve12345585/Snipesound/pull/1939), the last round is on the track and
 there are no new playlists. Every round is in the **Clips** list on the right, so check that all three
 are there, play the one on the track, and stop. You should hear only "third". To hear the first two,
 drag each from the **Clips** list onto the track at an empty bar after the old take, and play it: one
@@ -132,7 +132,7 @@ Select bars 4 and 5 again, as in step 1 of the table. The recording steps are al
 | 2. Stop after the third round starts, but before its first beat (before half a second into it). | "Loop-recorded 2 take(s)". The third round is too short to be kept. |
 | 3. Play the rounds as above. | The first holds only "first" and the second only "second". Neither holds the pre-roll bar. |
 
-**Waits on [#1770](https://github.com/storytold/soundcraft/pull/1770)**: until then the pre-roll doesn't
+**Waits on [#1770](https://github.com/steve12345585/Snipesound/pull/1770)**: until then the pre-roll doesn't
 play, and the loop starts at bar 4. Stopping before the first beat of the third round still gives 2
 take(s) on both builds. A later stop gives 3 take(s) until then, because the last round is kept once it
 holds an eighth of the loop.
@@ -141,7 +141,7 @@ Undo until the old take is whole again, and turn **Loop Record** and **Pre/Post-
 
 ## 6. Count-off
 
-**The whole test waits on [#1936](https://github.com/storytold/soundcraft/pull/1936)**: until then
+**The whole test waits on [#1936](https://github.com/steve12345585/Snipesound/pull/1936)**: until then
 **Count Off** lights up, but recording starts at once. Skip this test if your build doesn't have it.
 
 Click **Count Off** in the toolbar so it lights up. It says "2 bars" next to it.
@@ -157,7 +157,7 @@ Turn **Count Off** off.
 
 ## 7. Record over a locked clip
 
-**Both parts wait on [#2457](https://github.com/storytold/soundcraft/pull/2457)**: until then the new
+**Both parts wait on [#2457](https://github.com/steve12345585/Snipesound/pull/2457)**: until then the new
 take lies on top of the locked clip, and you hear both at once. Skip this test if your build doesn't
 have it.
 
@@ -185,7 +185,7 @@ Undo once, double-click the old take, and unlock it with the same menu item.
 Copy this into a comment on the issue or PR you're testing for:
 
 ```
-SoundCraft version:
+SnipeSound version:
 System (for example Windows 11, macOS 26.1):
 Audio system and device:
 Sample rate and buffer size:

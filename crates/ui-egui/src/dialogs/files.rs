@@ -79,7 +79,7 @@ pub fn open_path(app: &mut SoundApp, path: &std::path::Path) {
         return;
     }
     if !app.plugin_crash_notices.is_empty() {
-        app.open_after_crash_notice.push((path.to_path_buf(), soundcraft_engine::file_access::current()));
+        app.open_after_crash_notice.push((path.to_path_buf(), snipesound_engine::file_access::current()));
         return;
     }
     let p = match unicode(path) {
@@ -211,8 +211,8 @@ pub(super) fn path_dialog(id: &str, home: &str, name: &str) -> Option<Dialog> {
 pub(super) fn templates_folder(dir: &std::path::Path) -> Option<String> {
     // Before making it: a folder whose name isn't Unicode would be made and then not used.
     let text = dir.to_str()?.to_owned();
-    if !soundcraft_engine::io::folder_found(dir) {
-        soundcraft_engine::file_access::check_write(dir).ok()?;
+    if !snipesound_engine::io::folder_found(dir) {
+        snipesound_engine::file_access::check_write(dir).ok()?;
         std::fs::create_dir_all(dir).ok()?;
     }
     Some(text)

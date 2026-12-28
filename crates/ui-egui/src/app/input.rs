@@ -7,7 +7,7 @@ impl SoundApp {
         self.editor_poll_due = true;
         // Here rather than in the player: the one that let go of them may be gone itself. Not with the editor polls, which
         // a command can ask for in the middle of a frame: this counts the frames.
-        soundcraft_engine::release_dropped_plugins();
+        snipesound_engine::release_dropped_plugins();
         self.note_host_geometry(ctx, raw);
         // Expire before injecting: a gesture that can no longer reach a UI pass must not put one
         // last copy of its events into this pass after its request was already canceled.
@@ -276,7 +276,7 @@ impl SoundApp {
 
     /// Makes the dropped file at `path` the response of the IR Reverb in `slot` of `track`, as one
     /// undo step; a refusal goes to the status line.
-    fn drop_response(&mut self, track: soundcraft_model::TrackId, slot: usize, path: &std::path::Path) {
+    fn drop_response(&mut self, track: snipesound_model::TrackId, slot: usize, path: &std::path::Path) {
         match crate::dialogs::unicode(path) {
             Ok(path) => {
                 let _ = self.run("mix.impulse_load", json!({"track": track.0, "slot": slot, "path": path}));

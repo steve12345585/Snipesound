@@ -14,12 +14,12 @@ pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     name: "SnipeSound",
     tagline: "Recording, editing and mixing audio",
     repo: "steve12345585/Snipesound",
-    former_ids: &["soundcraft"],
-    former_names: &["SoundCraft"],
+    former_ids: &["snipesound"],
+    former_names: &["SnipeSound"],
     developer: "Snipe Group Limited",
     bundle_id_override: Some("com.snipebrowser.snipesound"),
 
-    ..craft_update::suite::SOUNDCRAFT
+    ..craft_update::suite::SNIPESOUND
 };
 
 pub mod aaf_import;
@@ -105,7 +105,7 @@ pub use services::Services;
 pub use state::{DragSource, InsertDrag, InstrumentDrag, MainWindow, SendDrag};
 pub use track_reorder::DROP_MARKER_WIDTH;
 
-pub(crate) use soundcraft_engine::RECORD_OFFSET_LIMIT;
+pub(crate) use snipesound_engine::RECORD_OFFSET_LIMIT;
 
 /// The version line this build reports: the app binary sets the compiled identity once at start-up
 /// (a Nightly build's exact feed version), so About and diagnostics never guess it.
@@ -238,7 +238,7 @@ pub struct UiState {
     pub sends_default: preferences::SendsDefault,
     /// This computer's Media Folders (Preferences › Operation).
     #[cfg(any(unix, windows))]
-    pub media_catalog: soundcraft_engine::managed::Settings,
+    pub media_catalog: snipesound_engine::managed::Settings,
     /// The audio device choice (Setup › Playback Engine), kept with the preferences: per machine.
     pub audio: snipesound_playback::AudioConfig,
     /// The Mix window lives in its own native window (Window › Mix in Separate Window); the main
@@ -282,7 +282,7 @@ pub struct UiState {
     pub language: localization::Language,
     /// Appearance (`ui.theme`): dark by default, light or follow the system on request.
     pub theme: theme::ThemeMode,
-    /// The user's own colours over SoundCraft's theme (`ui.theme.color`, Window › UI Customization).
+    /// The user's own colours over SnipeSound's theme (`ui.theme.color`, Window › UI Customization).
     pub custom_look: look::CustomLook,
     /// The main window's size (logical points) and maximized state, and the interface scale, as
     /// the desktop app last saw them; it restores them at launch.
@@ -470,20 +470,20 @@ impl MeterDisplay {
 #[derive(Default)]
 pub(crate) struct WritePass {
     /// Lanes being written now, by track and lane id, with the curve they had before.
-    pub(crate) writing: std::collections::HashMap<(TrackId, String), soundcraft_model::AutomationLane>,
+    pub(crate) writing: std::collections::HashMap<(TrackId, String), snipesound_model::AutomationLane>,
     /// Each track's fader and send levels when the pass started: what a lane with no points played.
     pub(crate) levels: std::collections::HashMap<(TrackId, String), f32>,
     /// Where each lane being written started: its pin to the old curve sits one sample before.
-    pub(crate) began: std::collections::HashMap<(TrackId, String), soundcraft_time::Samples>,
+    pub(crate) began: std::collections::HashMap<(TrackId, String), snipesound_time::Samples>,
     /// Where the newest point of each lane being written sits. The player's copy of the lane ends there, also when the
     /// track's sound has become more or less late since.
-    pub(crate) newest: std::collections::HashMap<(TrackId, String), soundcraft_time::Samples>,
+    pub(crate) newest: std::collections::HashMap<(TrackId, String), snipesound_time::Samples>,
     /// A fader still held when the loop wrapped writes nothing until it is let go and grabbed again.
     pub(crate) held_over_wrap: bool,
     /// Lanes let go of in Touch this round: the curve they had before, and where their glide back
     /// to it ends. Stop or the loop end cuts a glide still running, and a lane grabbed again
     /// returns to that same curve.
-    pub(crate) returning: Vec<((TrackId, String), soundcraft_model::AutomationLane, soundcraft_time::Samples)>,
+    pub(crate) returning: Vec<((TrackId, String), snipesound_model::AutomationLane, snipesound_time::Samples)>,
     /// Each send slot's `Engine::send_generation` as the pass last saw a send in it: a different one is another send.
     pub(crate) send_gens: std::collections::HashMap<(TrackId, usize), u64>,
     /// What the pass held for a send that another send took the slot of, by track, slot and the generation the send
@@ -497,10 +497,10 @@ pub(crate) struct WritePass {
 /// What an automation pass holds for one send: its entries in [`WritePass`] and whether Latch has it touched.
 #[derive(Default)]
 pub(crate) struct SendPass {
-    pub(crate) writing: Option<soundcraft_model::AutomationLane>,
+    pub(crate) writing: Option<snipesound_model::AutomationLane>,
     pub(crate) level: Option<f32>,
-    pub(crate) began: Option<soundcraft_time::Samples>,
-    pub(crate) returning: Vec<(soundcraft_model::AutomationLane, soundcraft_time::Samples)>,
+    pub(crate) began: Option<snipesound_time::Samples>,
+    pub(crate) returning: Vec<(snipesound_model::AutomationLane, snipesound_time::Samples)>,
     pub(crate) touched: bool,
 }
 
@@ -524,7 +524,7 @@ pub enum Gesture {
         /// Tracks a Shift-press drag keeps selected besides the rows it spans.
         kept: Vec<TrackId>,
         /// A range a Shift-press inside the selection keeps: the drag only grows it.
-        hold: Option<soundcraft_time::Range>,
+        hold: Option<snipesound_time::Range>,
     },
     /// A range dragged out on an alternate playlist's lane, which the main playlist takes on release.
     Comp {
@@ -532,7 +532,7 @@ pub enum Gesture {
         /// The main playlist's index, and the take's index and clips, as the drag began: a command may change them.
         main: usize,
         playlist: usize,
-        clips: Vec<soundcraft_model::ClipId>,
+        clips: Vec<snipesound_model::ClipId>,
         /// Where the press was on the screen, until the pointer has gone too far to the side of it for a click.
         from_x: Option<f32>,
         /// Where the press was in the song. That near to it there is no range.
@@ -650,7 +650,7 @@ pub(crate) struct QueuedInstrumentParam {
 /// is replaced, or the slot is given another state (an Undo, another move onto it), it is dropped.
 pub(crate) struct DeferredOpen {
     pub(crate) key: (TrackId, usize),
-    /// Whether the SoundCraft window opens (a kept one when `kept`), or only the plugin's own
+    /// Whether the SnipeSound window opens (a kept one when `kept`), or only the plugin's own
     /// editor, which was open without a window.
     pub(crate) window: bool,
     pub(crate) kept: bool,
@@ -755,7 +755,7 @@ pub struct SoundApp {
     /// No frame has looked for the output device's answer yet: the status line may hold notices
     /// from before the first frame.
     before_first_frame: bool,
-    /// What SoundCraft measured about the input's signal (see `SoundApp::watch_signal`).
+    /// What SnipeSound measured about the input's signal (see `SoundApp::watch_signal`).
     signal: app::SignalWatch,
     /// MIDI device input, opened on the first frame of an app that has an audio engine.
     pub midi_inputs: Option<snipesound_playback::midi::MidiInputs>,
@@ -846,7 +846,7 @@ pub struct SoundApp {
     pending_send_pre_fader: HashMap<(TrackId, usize), bool>,
     /// The document a Move Song Start that lost changes left behind: its changes-lost warning on the status line tells
     /// the user Undo brings them back, which holds only while that move is still the next Undo.
-    song_start_warning_doc: Option<std::sync::Arc<soundcraft_model::Session>>,
+    song_start_warning_doc: Option<std::sync::Arc<snipesound_model::Session>>,
     /// Scroll Into View: the track each window brings to its top (Edit) or left (Mix) when it
     /// next draws, so a window not on screen catches up when it is shown. A window has a request only for a track
     /// it has a row or strip for, and a replaced session drops both.
@@ -1029,7 +1029,7 @@ pub struct SoundApp {
     history_moves: Vec<app::HistoryMove>,
     /// The turn of a plugin's knob that its newest undo step holds.
     plugin_turn: Option<app::PluginTurn>,
-    /// The instrument last set in its own panel in SoundCraft, with the undo step that edit is in.
+    /// The instrument last set in its own panel in SnipeSound, with the undo step that edit is in.
     instrument_panel_step: Option<(TrackId, u64)>,
     /// Source controls updated by the panel since the last editor poll.
     panel_corrections: std::collections::HashSet<(TrackId, usize, String)>,
@@ -1080,7 +1080,7 @@ pub struct SoundApp {
     #[cfg(test)]
     _palette_lock: theme::TestPaletteGuard,
     #[cfg(test)]
-    captured_states_for_test: Option<soundcraft_playback::PluginStates>,
+    captured_states_for_test: Option<snipesound_playback::PluginStates>,
     #[cfg(test)]
     captured_generation_for_test: Option<(TrackId, usize, u64)>,
     /// Test-only count of synthetic batches acknowledged by a pass that received their events.

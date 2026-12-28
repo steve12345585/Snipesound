@@ -38,7 +38,7 @@ pub fn specs() -> Vec<CommandSpec> {
         option!(unused "options.midi_live_mode", "MIDI Live Mode", "options.midi_live_mode"),
         option!("options.low_latency_monitoring", "Low Latency Monitoring", "options.low_latency_monitoring"),
         // Off by default: arming a track does not feed its input to the outputs (#42). The flag is
-        // `soundcraft_mix::MONITOR_ARMED_INPUT`.
+        // `snipesound_mix::MONITOR_ARMED_INPUT`.
         option!("options.monitor_record_enabled_input", "Monitor Input on Record-Enabled Tracks", "options.monitor_record_enabled_input"),
         cmd!(
             "options.prepare_dpe_tracks",
@@ -323,7 +323,7 @@ fn io_state(s: &Session) -> Value {
 
 /// Disconnect every track input, output and send that used bus `bid`. Returns the send slots it emptied, for the caller
 /// to mark with [`Engine::replace_send`].
-fn unroute_bus(s: &mut Session, bid: BusId) -> Vec<(soundcraft_model::TrackId, usize)> {
+fn unroute_bus(s: &mut Session, bid: BusId) -> Vec<(snipesound_model::TrackId, usize)> {
     let mut emptied = Vec::new();
     for t in &mut s.tracks {
         if t.mixer.input == Route::Bus(bid) {
@@ -349,7 +349,7 @@ fn io_setup(e: &mut Engine, p: &Value) -> Result<Value> {
         return Ok(io_state(e.session()));
     }
     if action == "default_outputs" {
-        let channels = usize::try_from(i64_or(p, "channels", 0).clamp(0, soundcraft_mix::MAX_HARDWARE_CHANNELS as i64)).unwrap_or(0);
+        let channels = usize::try_from(i64_or(p, "channels", 0).clamp(0, snipesound_mix::MAX_HARDWARE_CHANNELS as i64)).unwrap_or(0);
         default_outputs(e.session_mut(), channels);
         return Ok(io_state(e.session()));
     }
@@ -574,8 +574,8 @@ fn check_name_free_of_outputs(s: &Session, name: &str) -> Result<()> {
 fn output_first_channel(first: i64, format: ChannelFormat) -> Result<u16> {
     let width = format.channels();
     if first < 0
-        || first.saturating_add(width as i64) > soundcraft_mix::MAX_HARDWARE_CHANNELS as i64
-        || !(1..=soundcraft_mix::MAX_CHANNELS).contains(&width)
+        || first.saturating_add(width as i64) > snipesound_mix::MAX_HARDWARE_CHANNELS as i64
+        || !(1..=snipesound_mix::MAX_CHANNELS).contains(&width)
     {
         return Err(bad("setup.io", "output path is outside the supported channel range"));
     }
@@ -655,7 +655,7 @@ fn click_countoff(e: &mut Engine, p: &Value) -> Result<Value> {
         Some(value) => {
             let denominator = value
                 .as_f64()
-                .filter(|value| soundcraft_mix::CLICK_NOTE_DENOMINATORS.contains(value))
+                .filter(|value| snipesound_mix::CLICK_NOTE_DENOMINATORS.contains(value))
                 .ok_or_else(|| bad("setup.click_countoff", "`note_value` must be 1, 2, 4, 8, 16, 32, 64 or null"))?;
             Some(Some(denominator))
         }
@@ -727,7 +727,7 @@ fn click_countoff(e: &mut Engine, p: &Value) -> Result<Value> {
         "normal_note": s.edit.value("click.normal_note", NORMAL_NOTE),
         "accent_velocity": s.edit.value("click.accent_velocity", ACCENT_VELOCITY),
         "normal_velocity": s.edit.value("click.normal_velocity", NORMAL_VELOCITY),
-        "note_value": s.edit.values.get("click.note_value").copied().filter(|value| soundcraft_mix::CLICK_NOTE_DENOMINATORS.contains(value)),
+        "note_value": s.edit.values.get("click.note_value").copied().filter(|value| snipesound_mix::CLICK_NOTE_DENOMINATORS.contains(value)),
         "dotted": s.edit.flag("click.dotted"),
         "countoff": s.edit.countoff,
         "countoff_bars": s.edit.countoff_bars,
@@ -1022,7 +1022,7 @@ fn import_movies(
     s: &mut Session,
     donor: &mut Session,
     path: &Path,
-    tracks: &[soundcraft_model::Track],
+    tracks: &[snipesound_model::Track],
 ) -> (std::collections::BTreeMap<u64, SourceId>, Vec<String>) {
     let shown: Vec<SourceId> =
         tracks.iter().flat_map(|t| t.playlists.iter().flat_map(|pl| pl.clips.iter().filter_map(|c| c.video_source()))).collect();
@@ -1517,7 +1517,7 @@ mod tests {
     /// Such a label would leave the insertion point reading another timecode than the one asked for.
     #[test]
     fn current_timecode_refuses_a_label_the_rate_does_not_have() {
-        use soundcraft_time::FrameRate;
+        use snipesound_time::FrameRate;
         for (rate, wrong, right) in [
             (FrameRate::Fps24, "01:00:00:24", "01:00:00:23"),
             (FrameRate::Fps24, "01:60:00:00", "01:59:00:00"),
@@ -1606,7 +1606,7 @@ mod tests {
         assert_eq!(configured["note_value"].as_f64(), Some(4.0));
         assert_eq!(configured["dotted"], true);
         let saved = e.session().to_json().unwrap();
-        let mut restored = Engine::new(soundcraft_model::Session::from_json(&saved).unwrap());
+        let mut restored = Engine::new(snipesound_model::Session::from_json(&saved).unwrap());
         let readback = restored.execute("setup.click_countoff", &json!({})).unwrap();
         assert_eq!(readback["note_value"].as_f64(), Some(4.0));
         assert_eq!(readback["dotted"], true);
@@ -1637,11 +1637,11 @@ mod tests {
 
     #[test]
     fn click_countoff_reports_the_meter_fallback_for_an_unsupported_saved_note_value() {
-        let mut session = soundcraft_model::Session::default();
+        let mut session = snipesound_model::Session::default();
         session.edit.values.insert("click.note_value".into(), 3.0);
         session.edit.set_flag("click.dotted", true);
         let serialized = session.to_json().unwrap();
-        let mut e = Engine::new(soundcraft_model::Session::from_json(&serialized).unwrap());
+        let mut e = Engine::new(snipesound_model::Session::from_json(&serialized).unwrap());
         let before = e.session_arc();
         let revision = e.revision;
         let settings = e.execute("setup.click_countoff", &json!({})).unwrap();
@@ -1932,7 +1932,7 @@ mod tests {
         // The files named by the import, and by opening the session it went into, which is saved in a folder of its own.
         let named = |folder: &str, rate: u32| {
             let mut e = Engine::default();
-            e.session_mut().sample_rate = soundcraft_time::SampleRate::new(rate).unwrap();
+            e.session_mut().sample_rate = snipesound_time::SampleRate::new(rate).unwrap();
             let missing = e.execute("file.import_session_data", &json!({"path": path, "tracks": ["Kick", "take"]})).unwrap()["missing"].clone();
             let saved = dir.join(format!("{folder} {rate}/Song.scraft")).to_string_lossy().into_owned();
             crate::io::save_session(&mut e, &saved).unwrap();
@@ -1964,7 +1964,7 @@ mod tests {
         crate::io::save_session(&mut donor, &path).unwrap();
 
         let mut e = Engine::default();
-        e.session_mut().sample_rate = soundcraft_time::SampleRate::new(96_000).unwrap();
+        e.session_mut().sample_rate = snipesound_time::SampleRate::new(96_000).unwrap();
         let reply = e.execute("file.import_session_data", &json!({"path": path})).unwrap();
         assert_eq!(reply["missing"].as_array().unwrap().len(), 1, "{reply}");
         let saved = dir.join("Mix/Song.scraft").to_string_lossy().into_owned();
@@ -2001,7 +2001,7 @@ mod tests {
     /// points of a step in automation or clip gain stay a sample apart.
     #[test]
     fn import_session_data_keeps_every_time_of_a_session_at_another_sample_rate() {
-        use soundcraft_model::{AutoParam, Clip, FileFormat};
+        use snipesound_model::{AutoParam, Clip, FileFormat};
         let dir = std::env::temp_dir().join(format!("sc-import-rate-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("donor.scraft").to_string_lossy().into_owned();
@@ -2038,7 +2038,7 @@ mod tests {
     /// The Original Time Stamp of a clip is the same timecode here, so Spot sends the clip where it was recorded.
     #[test]
     fn import_session_data_keeps_the_time_stamps_of_a_session_at_another_sample_rate() {
-        use soundcraft_time::{SampleRate, TimeFormat};
+        use snipesound_time::{SampleRate, TimeFormat};
         let dir = std::env::temp_dir().join(format!("sc-import-stamp-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         for (from, to) in [(96_000, 48_000), (44_100, 48_000), (48_000, 96_000)] {
@@ -2047,9 +2047,9 @@ mod tests {
             let s = donor.session_mut();
             let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Vox"));
             let audio = craft_audio::AudioBuffer { sample_rate: from, channels: vec![vec![0.5; 4_800]] };
-            let source = crate::io::add_source(s, "vox", audio, None, soundcraft_model::FileFormat::Wav);
+            let source = crate::io::add_source(s, "vox", audio, None, snipesound_model::FileFormat::Wav);
             s.sources[0].time_reference = 3_605 * u64::from(from);
-            let clip = soundcraft_model::Clip::audio(s.new_clip_id(), "vox", source, 0, 0, 4_800);
+            let clip = snipesound_model::Clip::audio(s.new_clip_id(), "vox", source, 0, 0, 4_800);
             s.track_mut(t).unwrap().playlist_mut().unwrap().clips = vec![clip];
             crate::io::save_session(&mut donor, &path).unwrap();
 
@@ -2073,8 +2073,8 @@ mod tests {
         let s = donor.session_mut();
         let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Vox"));
         let audio = craft_audio::AudioBuffer { sample_rate: 44_100, channels: vec![vec![0.5; 16]] };
-        let source = crate::io::add_source(s, "vox", audio, None, soundcraft_model::FileFormat::Wav);
-        let clip = soundcraft_model::Clip::audio(s.new_clip_id(), "a", source, 0, 1, 16);
+        let source = crate::io::add_source(s, "vox", audio, None, snipesound_model::FileFormat::Wav);
+        let clip = snipesound_model::Clip::audio(s.new_clip_id(), "a", source, 0, 1, 16);
         crate::edit::place_clip(s, t, clip);
         crate::io::save_session(&mut donor, &path).unwrap();
 

@@ -291,7 +291,7 @@ impl NativeMenu {
             // After its entry, leaf or submenu (`File > Open` is a submenu), as the egui menu bar
             // places it. Filled on the first `sync`.
             for (index, d) in dynamic::SUBMENUS.iter().enumerate().filter(|(_, d)| d.after == child.path) {
-                let dynamic = Submenu::new(soundcraft_ui_egui::localization::text(d.label), false);
+                let dynamic = Submenu::new(snipesound_ui_egui::localization::text(d.label), false);
                 submenu.append(&dynamic)?;
                 self.dynamic.push(Dynamic { index, submenu: dynamic, shown: None, actions: Vec::new() });
             }
@@ -426,7 +426,7 @@ impl NativeMenu {
         self.label_selected = label_selected;
         self.label_copy = false;
         // `logic` has left its frame's language by now; the labels need it too.
-        let _language = soundcraft_ui_egui::localization::enter(app.ui.language);
+        let _language = snipesound_ui_egui::localization::enter(app.ui.language);
         for entry in &mut self.entries {
             let (mut enabled, checked) = menus::item_state(app, &entry.path, entry.command.as_deref());
             // A focused text field undoes, cuts, copies, pastes and selects its own text, and moves
@@ -437,7 +437,7 @@ impl NativeMenu {
             enabled |= entry.chord.is_some_and(|(modifiers, key)| shortcuts::midi_editor_takes_chord(app, key, modifiers, true));
             // Preferences picks a page with ⌘1 to ⌘9: Window › Transport (⌘1) and the like are disabled
             // while it is open, and AppKit would take those keys.
-            enabled |= entry.chord.is_some_and(|(modifiers, key)| soundcraft_ui_egui::preferences::takes_page_chord(app, key, modifiers, true));
+            enabled |= entry.chord.is_some_and(|(modifiers, key)| snipesound_ui_egui::preferences::takes_page_chord(app, key, modifiers, true));
             // Keyboard Shortcuts takes any key as a new shortcut, also that of an item disabled now.
             enabled |= app.ui.show_shortcuts && entry.chord.is_some();
             // (a click on it is ⌘C, so not once a person gave that to another command)
@@ -447,8 +447,8 @@ impl NativeMenu {
             }
             // A focused text field's Undo and Redo are its own, not the session's last edit.
             let label = match entry.command.as_deref() {
-                Some("edit.undo") if text_focused => Some(soundcraft_ui_egui::localization::text("Undo").to_owned()),
-                Some("edit.redo") if text_focused => Some(soundcraft_ui_egui::localization::text("Redo").to_owned()),
+                Some("edit.undo") if text_focused => Some(snipesound_ui_egui::localization::text("Undo").to_owned()),
+                Some("edit.redo") if text_focused => Some(snipesound_ui_egui::localization::text("Redo").to_owned()),
                 command => menus::live_label(app, command),
             };
             if let Some(label) = label

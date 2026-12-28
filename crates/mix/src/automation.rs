@@ -135,7 +135,7 @@ pub(crate) fn trim_level(t: &Track) -> Level<'_> {
 /// points and flat outside them, so the sum is highest at a point of one of them or an end of the range.
 pub(crate) fn ever_opens(levels: &[Level<'_>], range: Range) -> bool {
     let points = levels.iter().flat_map(|l| if let Level::Lane(l, _) = l { l.points.as_slice() } else { &[] });
-    let open = |at: Samples| soundcraft_dsp::db_to_gain(levels.iter().map(|l| l.at(0, at)).sum()) > 0.0;
+    let open = |at: Samples| snipesound_dsp::db_to_gain(levels.iter().map(|l| l.at(0, at)).sum()) > 0.0;
     let last = range.end.saturating_sub(1).max(range.start);
     open(range.start) || open(last) || points.map(|p| p.at).filter(|at| range.start < *at && *at < last).any(open)
 }
@@ -375,7 +375,7 @@ fn send_level_ramp(t: &Track, i: usize, clock: Clock, span: std::ops::Range<usiz
     let (from, to) = (lane.points.partition_point(|p| p.at <= first), lane.points.partition_point(|p| p.at <= last));
     // The level as [`send_level`] holds it: a lane below the silent floor or above the fader's top
     // is one gain, wherever it goes there.
-    let held_at = |db: f32| db.clamp(soundcraft_dsp::MIN_DB, crate::SEND_LEVEL_MAX_DB);
+    let held_at = |db: f32| db.clamp(snipesound_dsp::MIN_DB, crate::SEND_LEVEL_MAX_DB);
     let start = held_at(level.at(0, first));
     // A recorded fader leaves many breakpoints on one value.
     let held = lane.points.get(from..to).unwrap_or_default().iter().all(|p| held_at(p.value) == start);

@@ -3,18 +3,18 @@ use egui::accesskit::Role;
 use egui::{Key, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
-use soundcraft_ui_egui::dialogs::Dialog;
-use soundcraft_ui_egui::{Services, SoundApp};
+use snipesound_ui_egui::dialogs::Dialog;
+use snipesound_ui_egui::{Services, SoundApp};
 
 /// The demo session with one clip selected, raised far over full scale.
 fn harness() -> Harness<'static, SoundApp> {
-    let mut e = soundcraft_engine::demo::demo_engine();
+    let mut e = snipesound_engine::demo::demo_engine();
     let id = e.session().tracks.iter().find_map(|t| t.clips().iter().find(|c| c.is_audio()).map(|c| c.id)).unwrap();
     e.execute("clip.gain", &json!({"clips": [id.0], "db": 36.0})).unwrap();
     e.session_mut().edit.selected_clips = vec![id];
     let app = SoundApp::new(e, None, Services::default());
     let mut h = Harness::builder()
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .with_size(vec2(1400.0, 900.0))
         .with_max_steps(1_000)
         .build_ui_state(

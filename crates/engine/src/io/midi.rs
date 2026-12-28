@@ -125,16 +125,16 @@ pub fn import_midi_bytes(e: &mut Engine, bytes: &[u8], at: Samples, tempo_map: b
 
 /// Lets go of a sustain pedal still held at `end`, where the last clip of a track ends. Between clips it stays as it is,
 /// as when the track plays.
-fn release_sustain(ctrls: &mut Vec<soundcraft_midi::CtrlEvent>, end: i64) {
-    let mut pedals: Vec<_> = ctrls.iter().filter(|c| c.kind == soundcraft_midi::CtrlKind::Cc(64) && c.tick < end).copied().collect();
+fn release_sustain(ctrls: &mut Vec<snipesound_midi::CtrlEvent>, end: i64) {
+    let mut pedals: Vec<_> = ctrls.iter().filter(|c| c.kind == snipesound_midi::CtrlKind::Cc(64) && c.tick < end).copied().collect();
     pedals.sort_by_key(|c| c.tick);
     let last: std::collections::BTreeMap<_, _> = pedals.into_iter().map(|c| (c.channel, c)).collect();
-    ctrls.extend(last.into_values().filter(|c| c.value >= 64).map(|c| soundcraft_midi::CtrlEvent { tick: end, value: 0, ..c }));
+    ctrls.extend(last.into_values().filter(|c| c.value >= 64).map(|c| snipesound_midi::CtrlEvent { tick: end, value: 0, ..c }));
 }
 
 /// Of notes that start together on one pitch and channel the last is the one a synth plays, and a file keeps only one of
 /// them: gives them all its velocity. `notes` are in order by start and pitch.
-fn play_as_the_last(notes: &mut [soundcraft_midi::Note]) {
+fn play_as_the_last(notes: &mut [snipesound_midi::Note]) {
     for together in notes.chunk_by_mut(|a, b| (a.start, a.pitch) == (b.start, b.pitch)) {
         let mut last = [None; 16];
         for n in together.iter_mut().rev() {

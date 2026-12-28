@@ -381,7 +381,7 @@ impl Location {
             // Enter in Comments starts a new line, so it does not press OK.
             Param::new("comments", text("Comments"), ParamKind::text(self.comments.clone()))
                 .multiline(3)
-                .max_chars(soundcraft_model::MAX_COMMENT_CHARS),
+                .max_chars(snipesound_model::MAX_COMMENT_CHARS),
         ]
     }
 
@@ -440,7 +440,7 @@ impl Location {
     /// can hold and no more, so a pasted text can lose its end there: a full box says so under the rows too. Returns
     /// that line when this pass found the box newly full, for the status line.
     pub(super) fn sync(&mut self, s: &Session, form: &mut HostedParamDialog) -> Option<String> {
-        let max = soundcraft_model::MAX_COMMENT_CHARS;
+        let max = snipesound_model::MAX_COMMENT_CHARS;
         let was_full = self.comments_full.unwrap_or_else(|| self.comments.chars().count() >= max);
         let fields = form.fields().clone();
         if self.refused.as_ref().is_some_and(|r| r.0 != snapshot(&fields)) {

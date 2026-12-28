@@ -2,15 +2,15 @@
 //! Only captures for the current live slot generation are carried into an export.
 use crate::SoundApp;
 use serde_json::{Map, Value, json};
-use soundcraft_engine::{Engine, io::BOUNCE_STEMS_ID};
-use soundcraft_model::TrackId;
+use snipesound_engine::{Engine, io::BOUNCE_STEMS_ID};
+use snipesound_model::TrackId;
 
 pub(crate) fn is_detached(id: &str) -> bool {
     matches!(id, "file.bounce_mix" | BOUNCE_STEMS_ID | "session.save_copy")
 }
 
 pub(crate) struct PendingEdit {
-    edit: soundcraft_playback::EditorEdit,
+    edit: snipesound_playback::EditorEdit,
     generation: u64,
     held: Option<f32>,
 }
@@ -26,12 +26,12 @@ impl PendingEdit {
 
 fn held_value(engine: &Engine, track: TrackId, slot: usize, param: &str) -> Option<f32> {
     let tr = engine.session().track(track)?;
-    let insert = if slot == soundcraft_mix::INSTRUMENT_SLOT { tr.instrument.as_ref()? } else { tr.mixer.inserts.get(slot)?.as_ref()? };
+    let insert = if slot == snipesound_mix::INSTRUMENT_SLOT { tr.instrument.as_ref()? } else { tr.mixer.inserts.get(slot)?.as_ref()? };
     insert.params.get(param).copied()
 }
 
 impl SoundApp {
-    fn editor_reports_for_export(&mut self) -> Vec<soundcraft_playback::EditorEdit> {
+    fn editor_reports_for_export(&mut self) -> Vec<snipesound_playback::EditorEdit> {
         #[cfg(test)]
         if let Some(poll) = self.editor_poll_fixture.as_mut() {
             return poll(&mut Vec::new()).0;
@@ -58,7 +58,7 @@ impl SoundApp {
         }
     }
 
-    pub(crate) fn take_export_edits(&mut self) -> Vec<soundcraft_playback::EditorEdit> {
+    pub(crate) fn take_export_edits(&mut self) -> Vec<snipesound_playback::EditorEdit> {
         std::mem::take(&mut self.export_edits).into_iter().filter(|e| e.current(self)).map(|e| e.edit).collect()
     }
 
@@ -75,7 +75,7 @@ impl SoundApp {
         let mut instruments = Vec::new();
         for report in self.export_edits.iter().filter(|e| e.current(self)) {
             let (track, slot, ref param, value) = report.edit;
-            if slot == soundcraft_mix::INSTRUMENT_SLOT {
+            if slot == snipesound_mix::INSTRUMENT_SLOT {
                 instruments.extend(self.editor_instrument_param(track, param.clone(), value));
             } else if held_value(&copy, track, slot, param) != Some(value)
                 && !self.linked_echoes.is_echo(&(track, slot, param.clone()), value)
@@ -117,7 +117,7 @@ impl SoundApp {
     }
 
     /// The live plugins' states, and the slots whose instance failed to give one.
-    fn export_states(&self) -> (soundcraft_playback::PluginStates, Vec<(TrackId, usize)>) {
+    fn export_states(&self) -> (snipesound_playback::PluginStates, Vec<(TrackId, usize)>) {
         #[cfg(test)]
         if let Some(states) = &self.captured_states_for_test {
             let states = current_states(&self.engine, states.clone(), |track, slot| {
@@ -138,7 +138,7 @@ impl SoundApp {
         exporter.keep_saved_copy();
         let mut result = exporter.execute(id, params).map_err(|error| error.to_string());
         // A copy that failed can have written audio too.
-        soundcraft_engine::io::follow_saved_copy(&mut self.engine, &mut exporter);
+        snipesound_engine::io::follow_saved_copy(&mut self.engine, &mut exporter);
         match &mut result {
             Ok(reply) => {
                 // (a copy that had to link an import's lost original says so)
@@ -158,9 +158,9 @@ impl SoundApp {
 // Compare against the open engine: the detached copy starts with fresh generations.
 fn current_states(
     engine: &Engine,
-    mut states: soundcraft_playback::PluginStates,
+    mut states: snipesound_playback::PluginStates,
     generation: impl Fn(TrackId, usize) -> Option<u64>,
-) -> soundcraft_playback::PluginStates {
+) -> snipesound_playback::PluginStates {
     states.retain(|&(track, slot, _)| generation(track, slot).is_none_or(|g| g == engine.state_generation(track, slot)));
     states
 }
@@ -177,14 +177,14 @@ fn detached_engine(original: &Engine, states: Vec<(TrackId, usize, Vec<u8>)>) ->
         copy.defer_catalog = original.defer_catalog;
     }
     for (track, slot, bytes) in states {
-        if bytes.len() > soundcraft_model::b64::MAX_DECODED_BYTES {
+        if bytes.len() > snipesound_model::b64::MAX_DECODED_BYTES {
             log::warn!("export: oversized live plug-in state skipped; retaining saved state");
             refused.push((track, slot));
             continue;
         }
         let key = (track, slot);
-        let slot = if slot == soundcraft_mix::INSTRUMENT_SLOT { json!("instrument") } else { json!(slot) };
-        if let Err(error) = copy.execute("mix.insert_state", &json!({"track": track.0, "slot": slot, "state": soundcraft_model::b64::encode(&bytes)}))
+        let slot = if slot == snipesound_mix::INSTRUMENT_SLOT { json!("instrument") } else { json!(slot) };
+        if let Err(error) = copy.execute("mix.insert_state", &json!({"track": track.0, "slot": slot, "state": snipesound_model::b64::encode(&bytes)}))
         {
             log::warn!("export: live plug-in state skipped; retaining saved state: {error}");
             refused.push(key);

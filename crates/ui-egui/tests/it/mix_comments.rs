@@ -210,7 +210,7 @@ fn a_text_pasted_into_the_comments_box_ends_where_a_comment_does_and_the_status_
     h.event(egui::Event::Paste(text.clone()));
     h.run_steps(2);
     let keys = h.state().engine.session().tracks.iter().find(|t| t.name == "Keys").map(|t| t.comments.clone()).unwrap();
-    assert_eq!(keys.chars().count(), soundcraft_model::MAX_COMMENT_CHARS);
+    assert_eq!(keys.chars().count(), snipesound_model::MAX_COMMENT_CHARS);
     assert!(text.starts_with(&keys));
     assert!(h.query_by_role_and_label(Role::Status, "Comments can hold 4096 characters").is_some());
 }
@@ -221,7 +221,7 @@ fn a_key_typed_into_a_full_comments_box_is_not_an_edit() {
     let mut h = mix(Views::Comments);
     h.get_by_label("Comments for Keys").focus();
     h.run_steps(2);
-    h.event(egui::Event::Paste("é".repeat(soundcraft_model::MAX_COMMENT_CHARS)));
+    h.event(egui::Event::Paste("é".repeat(snipesound_model::MAX_COMMENT_CHARS)));
     h.run_steps(2);
     let app = h.state_mut();
     app.run("track.rename", json!({"track": "Kick", "name": "Kick In"})).unwrap();

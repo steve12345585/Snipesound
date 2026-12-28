@@ -149,7 +149,7 @@ fn the_edit_windows_inserts_column_opens_it_too() {
 }
 
 /// #1979: a filled insert with `first` in slot A, its first parameter moved off its default.
-fn filled_with_a_tweak(first: &soundcraft_dsp::PluginInfo) -> (soundcraft_engine::Engine, String, f32) {
+fn filled_with_a_tweak(first: &snipesound_dsp::PluginInfo) -> (snipesound_engine::Engine, String, f32) {
     let mut engine = vox();
     let track = engine.session().tracks[0].id;
     engine.execute("mix.insert", &json!({"track": track.0, "slot": 0, "plugin": first.id})).unwrap();
@@ -317,8 +317,8 @@ fn the_hosted_format_submenus_open_on_hover() {
         h.get_by_label(format).hover();
         h.run_steps(3);
         let vendors = match format {
-            "CLAP" => effect_vendors(soundcraft_clap_host::cached().map(|l| l.into_iter().map(|d| (d.vendor, d.is_instrument)).collect())),
-            _ => effect_vendors(soundcraft_vst3_host::cached().map(|l| l.into_iter().map(|d| (d.vendor, d.is_instrument)).collect())),
+            "CLAP" => effect_vendors(snipesound_clap_host::cached().map(|l| l.into_iter().map(|d| (d.vendor, d.is_instrument)).collect())),
+            _ => effect_vendors(snipesound_vst3_host::cached().map(|l| l.into_iter().map(|d| (d.vendor, d.is_instrument)).collect())),
         };
         let scan = format!("Scan {format}");
         let shown = h.query_by_label(&scan).is_some()

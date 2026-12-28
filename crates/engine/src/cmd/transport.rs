@@ -4,7 +4,7 @@ use super::{CommandSpec, always, bad, bool_or, f64_or, position_param};
 
 use crate::{Engine, EngineError, Result, TransportRequest, cmd};
 use serde_json::{Value, json};
-use soundcraft_time::{MAX_POSITION, TempoMap, TimeFormat};
+use snipesound_time::{MAX_POSITION, TempoMap, TimeFormat};
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -89,7 +89,7 @@ fn step(e: &mut Engine, params: &Value, forward: bool) -> Result<Value> {
     Ok(result)
 }
 
-fn adjacent_bar(session: &soundcraft_model::Session, position: i64, forward: bool) -> i64 {
+fn adjacent_bar(session: &snipesound_model::Session, position: i64, forward: bool) -> i64 {
     let tempo = &session.tempo;
     let rate = session.sample_rate;
     // As for the musical grid, correct the inverse in sample space: a bar can round to this
@@ -152,7 +152,7 @@ fn move_to(e: &mut Engine, at: i64, request: TransportRequest) -> Result<Value> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soundcraft_time::{FrameRate, Range};
+    use snipesound_time::{FrameRate, Range};
 
     fn assert_step(e: &mut Engine, from: i64, command: &str, params: Value, to: i64) {
         e.execute("transport.locate", &json!({"at": from})).unwrap();

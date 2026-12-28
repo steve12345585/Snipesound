@@ -30,7 +30,7 @@ fn config_dir_with(platform: Platform, env: impl Fn(&str) -> Option<OsString>, e
 
 /// What a start works with: the settings, a note for the status line, and whether this run may save settings.
 pub struct Start {
-    pub ui: soundcraft_ui_egui::UiState,
+    pub ui: snipesound_ui_egui::UiState,
     pub notice: Option<String>,
     pub save: bool,
 }
@@ -44,7 +44,7 @@ impl Default for Start {
 /// The settings for a start. A file that can't be used is moved aside, never deleted, so what the user sets from here
 /// on is saved again. A file that can't be read right now may be fine: it stays, and this run doesn't write over it.
 pub fn start_ui(path: &Path) -> Start {
-    use soundcraft_ui_egui::{UiState, localization::text, localized_format};
+    use snipesound_ui_egui::{UiState, localization::text, localized_format};
     let error = match load_ui(path) {
         Ok(ui) => return Start { ui: ui.unwrap_or_default(), ..Default::default() },
         Err(error) => error,
@@ -60,12 +60,12 @@ pub fn start_ui(path: &Path) -> Start {
             log::warn!("The settings file is kept as {}", kept.display());
             let name = kept.file_name().unwrap_or_default().to_string_lossy().into_owned();
             localized_format!(
-                "Your settings file was damaged, so SoundCraft started with default settings. The old file is kept as {name}.",
+                "Your settings file was damaged, so SnipeSound started with default settings. The old file is kept as {name}.",
                 name = name
             )
         }
         None => {
-            text("Your settings could not be read, so SoundCraft started with default settings. Settings you change now are not saved.").to_owned()
+            text("Your settings could not be read, so SnipeSound started with default settings. Settings you change now are not saved.").to_owned()
         }
     };
     Start { ui: UiState::default(), notice: Some(notice), save }
@@ -174,11 +174,11 @@ mod config_tests {
     /// keeps the shortcuts Cancel goes back to.
     #[test]
     fn shortcuts_changed_in_the_open_dialog_are_not_saved_until_accepted() {
-        use soundcraft_ui_egui::{Services, SoundApp};
-        let directory = std::env::temp_dir().join(format!("soundcraft-shortcut-prefs-{}", std::process::id()));
+        use snipesound_ui_egui::{Services, SoundApp};
+        let directory = std::env::temp_dir().join(format!("snipesound-shortcut-prefs-{}", std::process::id()));
         let path = directory.join("ui.json");
         let _ = std::fs::remove_dir_all(&directory);
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.ui.shortcuts.set("session.save", Some("Cmd+Alt+F9")).unwrap();
         let accepted = app.ui.shortcuts.clone();
         app.ui.shortcut_edit = Some(accepted.clone());
@@ -199,9 +199,9 @@ mod config_tests {
     fn settings_another_program_holds_for_a_moment_are_still_saved() {
         use std::os::windows::fs::OpenOptionsExt;
         const FILE_SHARE_READ: u32 = 1;
-        let directory = std::env::temp_dir().join(format!("soundcraft-held-prefs-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("snipesound-held-prefs-{}", std::process::id()));
         let path = directory.join("ui.json");
-        save_ui(&path, &soundcraft_ui_egui::UiState::default()).unwrap();
+        save_ui(&path, &snipesound_ui_egui::UiState::default()).unwrap();
         // Stable's writer, then Nightly's.
         for follow_links in [true, false] {
             let held = std::fs::OpenOptions::new().read(true).share_mode(FILE_SHARE_READ).open(&path).unwrap();
@@ -209,7 +209,7 @@ mod config_tests {
                 std::thread::sleep(std::time::Duration::from_millis(60));
                 drop(held);
             });
-            let saved = save_ui_with(&path, &soundcraft_ui_egui::UiState::default(), follow_links);
+            let saved = save_ui_with(&path, &snipesound_ui_egui::UiState::default(), follow_links);
             release.join().unwrap();
             assert_eq!(saved, Ok(()));
         }
@@ -220,13 +220,13 @@ mod config_tests {
     #[cfg(unix)]
     #[test]
     fn settings_behind_a_link_are_saved_in_the_linked_file() {
-        let directory = std::env::temp_dir().join(format!("soundcraft-linked-prefs-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("snipesound-linked-prefs-{}", std::process::id()));
         std::fs::create_dir_all(&directory).unwrap();
         let (kept, path) = (directory.join("kept.json"), directory.join("ui.json"));
-        save_ui(&kept, &soundcraft_ui_egui::UiState::default()).unwrap();
+        save_ui(&kept, &snipesound_ui_egui::UiState::default()).unwrap();
         std::os::unix::fs::symlink("kept.json", &path).unwrap();
         std::fs::write(&kept, "{}").unwrap();
-        save_ui(&path, &soundcraft_ui_egui::UiState::default()).unwrap();
+        save_ui(&path, &snipesound_ui_egui::UiState::default()).unwrap();
         assert!(path.symlink_metadata().unwrap().file_type().is_symlink());
         assert_ne!(std::fs::read(&kept).unwrap(), b"{}");
         std::fs::remove_dir_all(directory).unwrap();
@@ -243,14 +243,14 @@ mod config_tests {
         fn link(target: &Path, path: &Path) -> std::io::Result<()> {
             std::os::windows::fs::symlink_file(target, path)
         }
-        let directory = std::env::temp_dir().join(format!("soundcraft-nightly-linked-prefs-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("snipesound-nightly-linked-prefs-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&directory);
         let (profile, stable) = (directory.join("nightly"), directory.join("stable.json"));
         std::fs::create_dir_all(&profile).unwrap();
-        save_ui_with(&stable, &soundcraft_ui_egui::UiState::default(), true).unwrap();
+        save_ui_with(&stable, &snipesound_ui_egui::UiState::default(), true).unwrap();
         let before = std::fs::read(&stable).unwrap();
         let path = profile.join("ui.json");
-        let ui = soundcraft_ui_egui::UiState { narrow_mix: true, ..Default::default() };
+        let ui = snipesound_ui_egui::UiState { narrow_mix: true, ..Default::default() };
         // A link to a valid settings file, then a dangling one.
         for target in [stable.clone(), directory.join("missing.json")] {
             if let Err(error) = link(&target, &path) {
@@ -379,8 +379,8 @@ mod config_tests {
     /// Changes made after a start with a damaged file must still be there at the next start.
     #[test]
     fn settings_changed_after_a_damaged_file_are_kept_and_so_is_the_file() {
-        use soundcraft_ui_egui::theme::ThemeMode;
-        let directory = std::env::temp_dir().join(format!("soundcraft-aside-prefs-{}", std::process::id()));
+        use snipesound_ui_egui::theme::ThemeMode;
+        let directory = std::env::temp_dir().join(format!("snipesound-aside-prefs-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&directory);
         std::fs::create_dir_all(&directory).unwrap();
         let path = directory.join("ui.json");
@@ -402,7 +402,7 @@ mod config_tests {
     /// A folder in the file's place stands for any file that doesn't open or read: its settings may be fine.
     #[test]
     fn settings_that_cannot_be_read_right_now_stay_and_are_not_written_over() {
-        let directory = std::env::temp_dir().join(format!("soundcraft-busy-prefs-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("snipesound-busy-prefs-{}", std::process::id()));
         let path = directory.join("ui.json");
         std::fs::create_dir_all(&path).unwrap();
         let start = start_ui(&path);

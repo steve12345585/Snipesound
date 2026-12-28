@@ -70,7 +70,7 @@ pub struct Media {
     /// The file package and source slot of an MXF recording, which is linked and may be offline.
     /// `path` is then only where to look first, and may be empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub file_reference: Option<soundcraft_model::MediaIdentity>,
+    pub file_reference: Option<snipesound_model::MediaIdentity>,
     pub key: String,
     pub name: String,
     pub path: String,
@@ -127,7 +127,7 @@ fn name(s: &str) -> Result<()> {
 pub fn shorten_name(name: &mut String) -> bool {
     let long = name.chars().nth(MAX_NAME_CHARS).is_some();
     if long {
-        soundcraft_model::truncate_chars(name, MAX_NAME_CHARS);
+        snipesound_model::truncate_chars(name, MAX_NAME_CHARS);
     }
     long
 }
@@ -248,7 +248,7 @@ pub fn build_session(plan: Plan) -> Result<Imported> {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use soundcraft_time::{TimeFormat, Timecode};
+    use snipesound_time::{TimeFormat, Timecode};
     fn plan() -> Plan {
         Plan {
             schema_version: 1,

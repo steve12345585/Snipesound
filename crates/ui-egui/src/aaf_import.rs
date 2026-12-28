@@ -78,7 +78,7 @@ impl ImportState {
         json!({"open":self.open,"path":self.path,"media_dir":self.media_dir,"busy":self.busy.is_some(),"preview":self.preview,"selected":self.selected,"markers":self.markers,"error":self.error,"report":self.report})
     }
     #[cfg(not(target_arch = "wasm32"))]
-    fn analyze(&mut self, ctx: &egui::Context, engine: &soundcraft_engine::Engine) {
+    fn analyze(&mut self, ctx: &egui::Context, engine: &snipesound_engine::Engine) {
         if self.busy.is_some() {
             return;
         }
@@ -103,7 +103,7 @@ impl ImportState {
         });
     }
     #[cfg(target_arch = "wasm32")]
-    fn analyze(&mut self, _: &egui::Context, _: &soundcraft_engine::Engine) {
+    fn analyze(&mut self, _: &egui::Context, _: &snipesound_engine::Engine) {
         self.error = Some("AAF import needs the desktop app: its media files are read from a local folder".into());
     }
 }
@@ -415,7 +415,7 @@ mod tests {
     /// The list of compositions shows only for a file with several, and has its name as the window's other inputs do.
     #[test]
     fn every_input_of_the_window_has_a_name_with_several_compositions_too() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         app.aaf_import.open = true;
         app.aaf_import.compositions = ["Reel 1", "Alt cut"].map(|name| (name.to_string(), format!("urn:smpte:umid:{name}"))).to_vec();
         let mut h = egui_kittest::Harness::builder()
@@ -452,7 +452,7 @@ mod tests {
     #[test]
     fn markers_are_offered_when_the_aaf_has_some() {
         use egui_kittest::kittest::Queryable;
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         app.aaf_import.open = true;
         app.aaf_import.preview = Some(json!({"plan": {"embedded_aaf": {}}, "markers": 0}));
         let mut h = egui_kittest::Harness::builder()

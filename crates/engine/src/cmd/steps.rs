@@ -5,9 +5,9 @@ use super::{CommandSpec, always, bad, clip_id};
 
 use crate::{Engine, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_midi::Note;
-use soundcraft_model::ClipId;
-use soundcraft_time::TICKS_PER_QUARTER;
+use snipesound_midi::Note;
+use snipesound_model::ClipId;
+use snipesound_time::TICKS_PER_QUARTER;
 use std::collections::BTreeMap;
 
 pub fn specs() -> Vec<CommandSpec> {

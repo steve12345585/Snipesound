@@ -96,7 +96,7 @@ fn header_keys_freeze_silence_and_show_automation() {
 fn the_track_view_menu_offers_a_lane_for_each_panner() {
     // The mix doesn't pan a master fader or a VCA.
     for (kind, format, stereo) in [("audio", "mono", false), ("audio", "stereo", true), ("master", "stereo", false), ("vca", "stereo", false)] {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
         app.run("track.new", json!({"name": "Pad", "kind": kind, "format": format})).unwrap();
         let (mut h, _, _) = header_harness(app, "Pad", "medium", "view.edit_io");
         let selector = h.get_by_label("Track view for Pad").rect().center();
@@ -138,7 +138,7 @@ fn edit_window_insert_slots_open_change_and_add_plugins() {
     h.state_mut().ui.show_plugin_slot = false;
     step(&mut h);
 
-    let plugin = soundcraft_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap();
+    let plugin = snipesound_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap();
     press(&mut h, slot(2), PointerButton::Secondary, Modifiers::NONE);
     let category = h.get_by_label(&format!("{:?}", plugin.category)).rect().center();
     h.state_mut().synthetic.push(Event::PointerMoved(category));
@@ -190,7 +190,7 @@ fn picking_an_instrument_from_a_filled_insert_slot_keeps_the_insert() {
     let (mut h, _, _) = harness("Kick", "medium", "view.edit_inserts_ae");
     h.state_mut().run("track.new", json!({"kind": "instrument", "name": "VI"})).unwrap();
     let id = h.state().engine.session().track_by_name("VI").unwrap().id;
-    let effect = soundcraft_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap();
+    let effect = snipesound_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap();
     h.state_mut().run("mix.insert", json!({"track": id.0, "slot": 0, "plugin": effect.id})).unwrap();
     h.state_mut().run("track.height", json!({"tracks": ["VI"], "height": "medium"})).unwrap();
     h.state_mut().run("view.scroll_into_view", json!({"track": "VI"})).unwrap();
@@ -274,11 +274,11 @@ fn short_tracks_show_insert_slots_as_squares() {
 #[test]
 fn a_long_param_submenu_scrolls_to_its_last_item() {
     let size = vec2(1600.0, 420.0);
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.run("view.edit_inserts_ae", json!({})).unwrap();
     app.run("track.height", json!({"tracks": ["Kick"], "height": "medium"})).unwrap();
     let id = app.engine.session().track_by_name("Kick").unwrap().id;
-    let mut h = Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(size).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(size).build_ui_state(
         |ui, app: &mut SoundApp| {
             let ctx = ui.ctx().clone();
             app.logic(&ctx);
@@ -290,7 +290,7 @@ fn a_long_param_submenu_scrolls_to_its_last_item() {
         step(&mut h);
     }
     let row = h.state().edit_layout.rows.iter().find(|(t, _)| *t == id.0).map(|(_, r)| *r).unwrap();
-    let last = soundcraft_dsp::plugin_info("eq_7band").unwrap().params.last().unwrap().name;
+    let last = snipesound_dsp::plugin_info("eq_7band").unwrap().params.last().unwrap().name;
 
     click(&mut h, pos2(row[0] + 69.5, row[1] + 47.5));
     let item = h.get_by_label("EQ 7-Band").rect().center();
@@ -322,14 +322,14 @@ fn a_long_param_submenu_scrolls_to_its_last_item() {
 
     let at = h.get_by_label(last).rect().center();
     click(&mut h, at);
-    assert_eq!(kick(&h).view, format!("plugin:a:{}", soundcraft_dsp::plugin_info("eq_7band").unwrap().params.last().unwrap().id));
+    assert_eq!(kick(&h).view, format!("plugin:a:{}", snipesound_dsp::plugin_info("eq_7band").unwrap().params.last().unwrap().id));
 }
 
 #[test]
 fn hosted_param_menu_lists_only_automatable_params() {
     crate::track_preset_state::install_clap_fixture();
     let (mut h, kick_id, row) = harness("Kick", "medium", "view.edit_inserts_ae");
-    h.state_mut().engine.session_mut().track_mut(kick_id).unwrap().mixer.inserts[0] = Some(Insert::new("clap:org.soundcraft.test.gain"));
+    h.state_mut().engine.session_mut().track_mut(kick_id).unwrap().mixer.inserts[0] = Some(Insert::new("clap:org.snipesound.test.gain"));
     for _ in 0..6 {
         step(&mut h);
     }
@@ -448,7 +448,7 @@ fn small_edit_io_keeps_routes_and_readouts_usable() {
 
 #[test]
 fn fractional_scroll_keeps_the_small_track_readouts() {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     app.run("track.new", json!({"name": "Lead-in"})).unwrap();
     app.run("track.new", json!({"name": "Witness"})).unwrap();
     app.run("track.new", json!({"name": "Filler", "count": 24})).unwrap();
@@ -492,7 +492,7 @@ fn fractional_scroll_keeps_the_small_track_readouts() {
 
 #[test]
 fn small_edit_io_paints_default_route_names_in_full() {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     let cases = [("Stereo", "audio", "In 1-2"), ("Return", "aux", "no input"), ("Keys", "midi", "All MIDI")];
     for (name, kind, _) in cases {
         app.run("track.new", json!({"name": name, "kind": kind, "format": "stereo"})).unwrap();
@@ -523,7 +523,7 @@ fn small_edit_io_paints_default_route_names_in_full() {
 
     // Longer routes can be elided in the split row, but both common names remain available to
     // assistive technology and on hover without taking the separate Output window button.
-    h.state_mut().engine.session_mut().add_bus("Drum Bus", soundcraft_model::ChannelFormat::Stereo);
+    h.state_mut().engine.session_mut().add_bus("Drum Bus", snipesound_model::ChannelFormat::Stereo);
     for route in ["no output", "Drum Bus"] {
         h.state_mut().run("track.output", json!({"track": id.0, "output": route})).unwrap();
         h.hover_at(pos2(800.0, 990.0));
@@ -548,7 +548,7 @@ fn small_edit_io_paints_default_route_names_in_full() {
 
 #[test]
 fn edit_io_preserves_small_master_and_mini_audio_controls() {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     app.run("track.new", json!({"kind": "master", "name": "Main"})).unwrap();
     let (mut h, master, _) = header_harness(app, "Main", "small", "view.edit_io");
     assert!(h.query_by_label("Input for Main").is_none());
@@ -818,14 +818,14 @@ fn a_track_on_a_surround_output_keeps_a_text_only_pan() {
 /// instrument of its own there too, and one held by an insert shows as that insert.
 #[test]
 fn the_instruments_column_has_a_slot_on_every_track_that_can_have_an_instrument() {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     for (name, kind) in [("Keys", "instrument"), ("Seq", "midi"), ("Bass", "midi"), ("Vox", "audio")] {
         app.run("track.new", json!({"name": name, "kind": kind})).unwrap();
     }
     let bass = app.engine.session().track_by_name("Bass").unwrap().id;
-    let instrument = soundcraft_dsp::plugins().iter().find(|p| p.is_instrument).unwrap();
+    let instrument = snipesound_dsp::plugins().iter().find(|p| p.is_instrument).unwrap();
     // `mix.insert` refuses an instrument now; a session saved before it did can still hold one.
-    app.engine.session_mut().track_mut(bass).unwrap().mixer.inserts[0] = Some(soundcraft_model::Insert::new(instrument.id));
+    app.engine.session_mut().track_mut(bass).unwrap().mixer.inserts[0] = Some(snipesound_model::Insert::new(instrument.id));
     let (h, ..) = header_harness(app, "Keys", "medium", "view.edit_instruments");
     let slots = ["Instrument for Keys", "Instrument for Seq", "Instrument for Bass", "Insert A for Bass", "Instrument for Vox", "Insert A for Vox"];
     // A filled slot's name starts with its plugin's name, so the slots are found by the end of it.
@@ -842,8 +842,8 @@ fn a_tracks_midi_input_is_picked_in_the_instruments_column() {
 }
 
 fn picks_the_midi_input(kind: &str) {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
-    app.midi_inputs = Some(soundcraft_playback::midi::MidiInputs::with_port_names(Vec::new(), vec!["Pad".into()]));
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
+    app.midi_inputs = Some(snipesound_playback::midi::MidiInputs::with_port_names(Vec::new(), vec!["Pad".into()]));
     for (name, kind) in [("Keys", kind), ("Vox", "audio")] {
         app.run("track.new", json!({"name": name, "kind": kind})).unwrap();
     }

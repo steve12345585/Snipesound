@@ -20,8 +20,8 @@ fn install_fixture() {
 
 fn install_fixture_now() {
     // The scans read only the fixture folder, never the machine's installed plugins.
-    soundcraft_clap_host::set_system_folders(false);
-    soundcraft_vst3_host::set_system_folders(false);
+    snipesound_clap_host::set_system_folders(false);
+    snipesound_vst3_host::set_system_folders(false);
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("../clap-host/tests/fixture/Cargo.toml");
     let target = Path::new(env!("CARGO_TARGET_TMPDIR")).join("clap-fixture-target");
     let lib = if cfg!(target_os = "macos") {
@@ -67,14 +67,14 @@ fn clap_insert_renders_through_the_mix() {
     let stored = e.session().track(t).and_then(|tr| tr.mixer.inserts[0].as_ref()).and_then(|ins| ins.params.get("7").copied());
     assert_eq!(stored, Some(1.0));
     assert!(e.session().track(t).and_then(|tr| tr.mixer.inserts[0].as_ref()).is_some_and(|ins| !ins.params.contains_key("Gain")));
-    let unity = soundcraft_mix::render_range(e.session(), Range::new(0, 4800), 512)[0][2000];
+    let unity = snipesound_mix::render_range(e.session(), Range::new(0, 4800), 512)[0][2000];
     assert!((unity - dry).abs() < 1e-4, "dry {dry} unity {unity}");
 }
 
 #[test]
 fn non_automatable_clap_params_are_not_automation_targets() {
     install_fixture();
-    let gain = "clap:org.soundcraft.test.gain";
+    let gain = "clap:org.snipesound.test.gain";
     let mut e = Engine::default();
     let s = e.session_mut();
     let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
@@ -100,7 +100,7 @@ fn non_automatable_clap_params_are_not_automation_targets() {
 #[test]
 fn non_automatable_clap_params_are_not_written_by_the_other_lane_commands() {
     install_fixture();
-    let gain = "clap:org.soundcraft.test.gain";
+    let gain = "clap:org.snipesound.test.gain";
     let mut e = Engine::default();
     let t = e.session_mut().add_track(TrackKind::Audio, ChannelFormat::Mono, None);
     e.execute("mix.insert", &json!({"track": t.0, "plugin": gain})).unwrap();
@@ -127,7 +127,7 @@ fn non_automatable_clap_params_are_not_written_by_the_other_lane_commands() {
 
 /// Two audio tracks with Automation Follows Edit on. The first has a clip from 0 to 1000 and automation for the parameters
 /// 3 and 7 of a plugin in slot A that isn't there; the second holds the fixture, which automates 7 (Gain) but not 3 (Mode).
-fn a_clip_with_plugin_automation_beside_the_fixture() -> (Engine, [soundcraft_model::TrackId; 2], soundcraft_model::ClipId) {
+fn a_clip_with_plugin_automation_beside_the_fixture() -> (Engine, [snipesound_model::TrackId; 2], snipesound_model::ClipId) {
     install_fixture();
     let mut e = Engine::default();
     let s = e.session_mut();
@@ -135,7 +135,7 @@ fn a_clip_with_plugin_automation_beside_the_fixture() -> (Engine, [soundcraft_mo
     let clip = s.new_clip_id();
     s.track_mut(from).unwrap().playlist_mut().unwrap().clips.push(Clip::audio(clip, "dc", SourceId(77), 0, 0, 1000));
     e.execute("options.automation_follows_edit", &json!({"value": true})).unwrap();
-    e.execute("mix.insert", &json!({"track": to.0, "plugin": "clap:org.soundcraft.test.gain"})).unwrap();
+    e.execute("mix.insert", &json!({"track": to.0, "plugin": "clap:org.snipesound.test.gain"})).unwrap();
     for param in ["plugin:a:3", "plugin:a:7"] {
         e.execute("automation.set_point", &json!({"track": from.0, "param": param, "at": 500, "value": 1.0})).unwrap();
     }
@@ -143,12 +143,12 @@ fn a_clip_with_plugin_automation_beside_the_fixture() -> (Engine, [soundcraft_mo
 }
 
 /// How many breakpoints the parameters 3 and 7 of the plugin in `slot` have.
-fn mode_and_gain_points(e: &Engine, track: soundcraft_model::TrackId, slot: u8) -> [Option<usize>; 2] {
+fn mode_and_gain_points(e: &Engine, track: snipesound_model::TrackId, slot: u8) -> [Option<usize>; 2] {
     ["3", "7"].map(|id| e.session().track(track).unwrap().lane(&AutoParam::Plugin { slot, param: id.into() }).map(|l| l.points.len()))
 }
 
 /// Gain has points on `track` and Mode has none. How many depends on the edit: outside Shuffle a curve also gets its edges.
-fn assert_only_gain_came_along(e: &Engine, track: soundcraft_model::TrackId, slot: u8, what: &str) {
+fn assert_only_gain_came_along(e: &Engine, track: snipesound_model::TrackId, slot: u8, what: &str) {
     let [mode, gain] = mode_and_gain_points(e, track, slot);
     assert!(mode.is_none() && gain > Some(0), "{what}: {mode:?}, {gain:?}");
 }
@@ -186,11 +186,11 @@ fn a_paste_leaves_out_automation_of_a_parameter_the_instrument_there_does_not_au
     s.track_mut(to).unwrap().instrument = s.track_mut(to).unwrap().mixer.inserts[0].take();
     for lane in &mut s.track_mut(from).unwrap().automation {
         let AutoParam::Plugin { slot, .. } = &mut lane.param else { continue };
-        *slot = soundcraft_model::INSTRUMENT_AUTO_SLOT;
+        *slot = snipesound_model::INSTRUMENT_AUTO_SLOT;
     }
     e.execute("edit.copy", &json!({"tracks": [from.0], "start": 0, "end": 1000})).unwrap();
     let r = e.execute("edit.paste", &json!({"tracks": [to.0], "at": 2000})).unwrap();
-    assert_only_gain_came_along(&e, to, soundcraft_model::INSTRUMENT_AUTO_SLOT, "paste");
+    assert_only_gain_came_along(&e, to, snipesound_model::INSTRUMENT_AUTO_SLOT, "paste");
     assert_eq!(r["skipped_lanes"], 1);
 }
 
@@ -268,7 +268,7 @@ fn a_clip_shuffled_along_its_track_keeps_automation_of_a_parameter_the_plugin_th
     let s = e.session_mut();
     let next = s.new_clip_id();
     s.track_mut(track).unwrap().playlist_mut().unwrap().clips.push(Clip::audio(next, "dc", SourceId(77), 0, 1000, 1000));
-    e.execute("mix.insert", &json!({"track": track.0, "plugin": "clap:org.soundcraft.test.gain"})).unwrap();
+    e.execute("mix.insert", &json!({"track": track.0, "plugin": "clap:org.snipesound.test.gain"})).unwrap();
     e.execute("edit.mode", &json!({"mode": "shuffle"})).unwrap();
     let r = e.execute("edit.move_clips", &json!({"clips": [clip.0], "by": 1000})).unwrap();
     assert_eq!((&r["moved"], &r["skipped_lanes"]), (&json!(1), &json!(0)));
@@ -347,8 +347,8 @@ fn a_hosted_plugin_keeps_its_own_state_when_chosen() {
     install_fixture();
     let mut e = Engine::default();
     let fx = e.session_mut().add_track(TrackKind::Audio, ChannelFormat::Stereo, None);
-    e.execute("mix.insert", &json!({"track": fx.0, "plugin": "clap:org.soundcraft.test.gain"})).unwrap();
-    e.execute("mix.insert", &json!({"track": fx.0, "plugin": "clap:org.soundcraft.test.gain", "params": {"7": 0.5}})).unwrap();
+    e.execute("mix.insert", &json!({"track": fx.0, "plugin": "clap:org.snipesound.test.gain"})).unwrap();
+    e.execute("mix.insert", &json!({"track": fx.0, "plugin": "clap:org.snipesound.test.gain", "params": {"7": 0.5}})).unwrap();
     e.execute("mix.insert", &json!({"track": fx.0, "plugin": "eq_1band"})).unwrap();
     let inserts = &e.session().track(fx).unwrap().mixer.inserts;
     let params = |slot: usize| inserts[slot].as_ref().unwrap().params.clone();
@@ -357,9 +357,9 @@ fn a_hosted_plugin_keeps_its_own_state_when_chosen() {
     assert!(!params(2).is_empty(), "a built-in plugin still gets its defaults");
 
     let inst = e.session_mut().add_track(TrackKind::Instrument, ChannelFormat::Stereo, None);
-    e.execute("mix.instrument", &json!({"track": inst.0, "plugin": "clap:org.soundcraft.test.synth"})).unwrap();
+    e.execute("mix.instrument", &json!({"track": inst.0, "plugin": "clap:org.snipesound.test.synth"})).unwrap();
     let ins = e.session().track(inst).unwrap().instrument.clone().unwrap();
-    assert_eq!(ins.plugin, "clap:org.soundcraft.test.synth");
+    assert_eq!(ins.plugin, "clap:org.snipesound.test.synth");
     assert!(ins.params.is_empty(), "{:?}", ins.params);
 }
 
@@ -374,9 +374,9 @@ fn a_lane_on_an_unstored_hosted_param_is_heard() {
     s.pool.insert(SourceId(79), Arc::new(SourceAudio::new(AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; 4800]] })));
     let id = s.new_clip_id();
     s.track_mut(t).unwrap().playlist_mut().unwrap().clips.push(Clip::audio(id, "dc", SourceId(79), 0, 0, 4800));
-    let at = |s: &soundcraft_model::Session| soundcraft_mix::render_range(s, Range::new(0, 4800), 512)[0][2000];
+    let at = |s: &snipesound_model::Session| snipesound_mix::render_range(s, Range::new(0, 4800), 512)[0][2000];
     let dry = at(e.session());
-    e.execute("mix.insert", &json!({"track": t.0, "plugin": "clap:org.soundcraft.test.gain"})).unwrap();
+    e.execute("mix.insert", &json!({"track": t.0, "plugin": "clap:org.snipesound.test.gain"})).unwrap();
     let own = at(e.session());
     e.execute("automation.set_point", &json!({"track": t.0, "param": "plugin:a:7", "at": 0, "value": 0.5})).unwrap();
     let followed = at(e.session());
@@ -386,8 +386,8 @@ fn a_lane_on_an_unstored_hosted_param_is_heard() {
 }
 
 /// The late sample of one reused engine, past the fixture's latency, while the clip is DC.
-fn live_tail(eng: &mut soundcraft_mix::MixEngine, session: &soundcraft_model::Session) -> f32 {
-    let nch = soundcraft_mix::main_channels(session);
+fn live_tail(eng: &mut snipesound_mix::MixEngine, session: &snipesound_model::Session) -> f32 {
+    let nch = snipesound_mix::main_channels(session);
     let mut out = vec![vec![0.0f32; 512]; nch];
     let mut sample = 0.0;
     for block in 0..8 {
@@ -408,9 +408,9 @@ fn undoing_the_first_param_edit_is_heard_on_the_same_engine() {
     s.pool.insert(SourceId(80), Arc::new(SourceAudio::new(AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; 8192]] })));
     let id = s.new_clip_id();
     s.track_mut(t).unwrap().playlist_mut().unwrap().clips.push(Clip::audio(id, "dc", SourceId(80), 0, 0, 8192));
-    e.execute("mix.insert", &json!({"track": t.0, "plugin": "clap:org.soundcraft.test.gain"})).unwrap();
+    e.execute("mix.insert", &json!({"track": t.0, "plugin": "clap:org.snipesound.test.gain"})).unwrap();
     let sr = e.session().sample_rate.as_f64() as f32;
-    let mut eng = soundcraft_mix::MixEngine::new(sr, 512);
+    let mut eng = snipesound_mix::MixEngine::new(sr, 512);
     let factory = live_tail(&mut eng, e.session());
     assert!(factory.abs() > 1e-3, "factory {factory}");
     e.execute("mix.insert_param", &json!({"track": t.0, "slot": 0, "param": "7", "value": 0.0})).unwrap();
@@ -436,8 +436,8 @@ fn a_lane_by_name_automates_a_hosted_insert() {
     s.pool.insert(SourceId(78), Arc::new(SourceAudio::new(AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; LEN as usize]] })));
     let id = s.new_clip_id();
     s.track_mut(t).unwrap().playlist_mut().unwrap().clips.push(Clip::audio(id, "dc", SourceId(78), 0, 0, LEN));
-    e.execute("mix.insert", &json!({"track": t.0, "plugin": "clap:org.soundcraft.test.gain"})).unwrap();
-    let at = |s: &soundcraft_model::Session, block: usize, i: i64| soundcraft_mix::render_range(s, Range::new(0, LEN), block)[0][i as usize];
+    e.execute("mix.insert", &json!({"track": t.0, "plugin": "clap:org.snipesound.test.gain"})).unwrap();
+    let at = |s: &snipesound_model::Session, block: usize, i: i64| snipesound_mix::render_range(s, Range::new(0, LEN), block)[0][i as usize];
     let unity = at(e.session(), 512, HALF);
     assert!(unity.abs() > 0.01);
 
@@ -445,7 +445,7 @@ fn a_lane_by_name_automates_a_hosted_insert() {
     for (at_frame, value) in [(0, 0.5), (HALF - 1, 0.5), (HALF, 2.0)] {
         e.execute("automation.set_point", &json!({"track": t.0, "param": "plugin:a:Gain", "at": at_frame, "value": value})).unwrap();
     }
-    let lanes: Vec<String> = e.session().track(t).unwrap().automation.iter().map(|l| soundcraft_model::auto_param_label(&l.param)).collect();
+    let lanes: Vec<String> = e.session().track(t).unwrap().automation.iter().map(|l| snipesound_model::auto_param_label(&l.param)).collect();
     assert_eq!(lanes.len(), 1, "one lane, whatever the key: {lanes:?}");
 
     for block in [64, 512, 1000] {
@@ -463,20 +463,20 @@ fn a_lane_by_name_automates_a_hosted_insert() {
 /// `plugin:instrument:<name>` lane drives its Volume while a MIDI note plays.
 #[test]
 fn a_lane_by_name_automates_a_hosted_instrument() {
-    use soundcraft_midi::{Note, Sequence};
+    use snipesound_midi::{Note, Sequence};
     install_fixture();
     const LEN: i64 = 9600;
     const HALF: i64 = LEN / 2;
     let mut e = Engine::default();
     e.execute("track.new", &json!({"kind": "instrument"})).unwrap();
     let t = e.session().tracks[0].id;
-    e.execute("mix.instrument", &json!({"track": t.0, "plugin": "clap:org.soundcraft.test.synth"})).unwrap();
+    e.execute("mix.instrument", &json!({"track": t.0, "plugin": "clap:org.snipesound.test.synth"})).unwrap();
     let mut seq = Sequence::default();
     seq.notes.push(Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start: 0, length: 960 * 16 });
     let s = e.session_mut();
     let cid = s.new_clip_id();
     s.track_mut(t).unwrap().playlist_mut().unwrap().clips.push(Clip::midi(cid, "n", 0, LEN, seq));
-    let at = |s: &soundcraft_model::Session, block: usize, i: i64| soundcraft_mix::render_range(s, Range::new(0, LEN), block)[0][i as usize];
+    let at = |s: &snipesound_model::Session, block: usize, i: i64| snipesound_mix::render_range(s, Range::new(0, LEN), block)[0][i as usize];
     let unity = at(e.session(), 512, HALF);
     assert!(unity.abs() > 0.01, "the note sounds through the hosted synth: {unity}");
 
@@ -511,20 +511,20 @@ fn rescanning_one_plugin_of_a_format_switched_off_is_refused() {
     let mut e = Engine::default();
     e.set_settings_dir(&dir);
     e.execute("plugins.set_format", &json!({"format": "clap", "on": false})).unwrap();
-    let err = e.execute("plugins.scan", &json!({"plugin": "clap:org.soundcraft.test.gain"})).unwrap_err();
+    let err = e.execute("plugins.scan", &json!({"plugin": "clap:org.snipesound.test.gain"})).unwrap_err();
     assert!(err.to_string().contains("off"), "{err}");
     // A call whose roots leave the settings out still can't rescan it, and isn't told the switch it can't read.
     let elsewhere = std::env::temp_dir().join(format!("sc-clap-off-rescan-roots-{}", std::process::id()));
     std::fs::create_dir_all(&elsewhere).unwrap();
-    let roots = soundcraft_engine::file_access::AutomationRoots::new(&[elsewhere.as_path()], &[elsewhere.as_path()]).unwrap().unwrap();
+    let roots = snipesound_engine::file_access::AutomationRoots::new(&[elsewhere.as_path()], &[elsewhere.as_path()]).unwrap().unwrap();
     let err =
-        soundcraft_engine::file_access::confine(Some(&roots), || e.execute("plugins.scan", &json!({"plugin": "clap:org.soundcraft.test.gain"})))
+        snipesound_engine::file_access::confine(Some(&roots), || e.execute("plugins.scan", &json!({"plugin": "clap:org.snipesound.test.gain"})))
             .unwrap_err()
             .to_string();
     assert!(!err.contains("off") && err.contains("isn't available"), "{err}");
     let _ = std::fs::remove_dir_all(&elsewhere);
     e.execute("plugins.set_format", &json!({"format": "clap", "on": true})).unwrap();
-    let v = e.execute("plugins.scan", &json!({"plugin": "clap:org.soundcraft.test.gain"})).expect("with the format on it scans");
+    let v = e.execute("plugins.scan", &json!({"plugin": "clap:org.snipesound.test.gain"})).expect("with the format on it scans");
     assert!(v["scanned"].as_u64().unwrap_or(0) > 0 && v["failures"] == 0, "and reads the fixture: {v}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -539,7 +539,7 @@ fn folder_with_junk(name: &str) -> std::path::PathBuf {
 }
 
 fn walked(dir: &Path) -> bool {
-    soundcraft_clap_host::scan_failures().iter().any(|(p, _)| p.starts_with(dir))
+    snipesound_clap_host::scan_failures().iter().any(|(p, _)| p.starts_with(dir))
 }
 
 /// Reading or setting marks never scans: a folder the settings name (saved by another window) is only read by the
@@ -548,7 +548,7 @@ fn walked(dir: &Path) -> bool {
 fn marks_and_settings_commands_never_scan_the_saved_folders() {
     let _catalog = own_catalog();
     install_fixture();
-    soundcraft_clap_host::scan();
+    snipesound_clap_host::scan();
     let settings = std::env::temp_dir().join(format!("sc-clap-no-scan-settings-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&settings);
     std::fs::create_dir_all(&settings).unwrap();
@@ -561,7 +561,7 @@ fn marks_and_settings_commands_never_scan_the_saved_folders() {
     let mut e = Engine::default();
     e.set_settings_dir(&settings);
     e.execute("plugins.settings", &json!({})).unwrap();
-    e.execute("plugins.set_favorite", &json!({"plugin": "clap:org.soundcraft.test.gain", "value": true})).unwrap();
+    e.execute("plugins.set_favorite", &json!({"plugin": "clap:org.snipesound.test.gain", "value": true})).unwrap();
     assert!(!walked(&saved), "the saved folder isn't scanned by reading the marks");
     let _ = std::fs::remove_dir_all(&saved);
     let _ = std::fs::remove_dir_all(&settings);
@@ -573,7 +573,7 @@ fn marks_and_settings_commands_never_scan_the_saved_folders() {
 fn folder_settings_read_no_plugin_file() {
     let _catalog = own_catalog();
     install_fixture();
-    soundcraft_clap_host::scan();
+    snipesound_clap_host::scan();
     let settings = std::env::temp_dir().join(format!("sc-clap-folder-no-read-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&settings);
     std::fs::create_dir_all(&settings).unwrap();
@@ -598,7 +598,7 @@ fn folder_settings_read_no_plugin_file() {
 fn an_agents_scan_skips_saved_folders_outside_its_roots() {
     let _catalog = own_catalog();
     install_fixture();
-    soundcraft_clap_host::scan();
+    snipesound_clap_host::scan();
     let settings = std::env::temp_dir().join(format!("sc-clap-roots-settings-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&settings);
     std::fs::create_dir_all(&settings).unwrap();
@@ -608,8 +608,8 @@ fn an_agents_scan_skips_saved_folders_outside_its_roots() {
     e.execute("plugins.set_format", &json!({"format": "clap", "on": false})).unwrap();
     e.execute("plugins.add_folder", &json!({"format": "clap", "path": outside.display().to_string()})).unwrap();
     e.execute("plugins.set_format", &json!({"format": "clap", "on": true})).unwrap();
-    let roots = soundcraft_engine::file_access::AutomationRoots::new(&[settings.as_path()], &[settings.as_path()]).unwrap().unwrap();
-    soundcraft_engine::file_access::confine(Some(&roots), || e.execute("plugins.scan", &json!({"mode": "all"}))).unwrap();
+    let roots = snipesound_engine::file_access::AutomationRoots::new(&[settings.as_path()], &[settings.as_path()]).unwrap().unwrap();
+    snipesound_engine::file_access::confine(Some(&roots), || e.execute("plugins.scan", &json!({"mode": "all"}))).unwrap();
     assert!(!walked(&outside), "the folder outside the roots isn't walked");
     let _ = std::fs::remove_dir_all(&outside);
     let _ = std::fs::remove_dir_all(&settings);
@@ -619,7 +619,7 @@ fn an_agents_scan_skips_saved_folders_outside_its_roots() {
 /// still hears both sides of a stereo bus (#1977).
 #[test]
 fn a_mono_in_clap_plugin_makes_a_mono_aux_stereo_and_hears_both_sides() {
-    use soundcraft_model::Route;
+    use snipesound_model::Route;
     install_fixture();
     let mut e = Engine::default();
     let s = e.session_mut();
@@ -633,10 +633,10 @@ fn a_mono_in_clap_plugin_makes_a_mono_aux_stereo_and_hears_both_sides() {
     tr.mixer.output = Route::Bus(bus);
     s.track_mut(aux).unwrap().mixer.input = Route::Bus(bus);
 
-    let r = e.execute("mix.insert", &json!({"track": aux.0, "plugin": "clap:org.soundcraft.test.mono_in"})).unwrap();
+    let r = e.execute("mix.insert", &json!({"track": aux.0, "plugin": "clap:org.snipesound.test.mono_in"})).unwrap();
     assert_eq!(r["widened"], true);
     assert_eq!(e.session().track(aux).unwrap().format, ChannelFormat::Stereo);
-    let out = soundcraft_mix::render_range(e.session(), Range::new(0, 4800), 512);
+    let out = snipesound_mix::render_range(e.session(), Range::new(0, 4800), 512);
     assert!(out[0][2000].abs() > 0.01 && out[1][2000].abs() > 0.01, "the right side of the bus is heard: {} {}", out[0][2000], out[1][2000]);
     assert!(e.undo());
     assert_eq!(e.session().track(aux).unwrap().format, ChannelFormat::Mono);

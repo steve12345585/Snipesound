@@ -380,7 +380,7 @@ fn audiosuite_value_boxes_move_a_tenth_as_far_with_ctrl_held() {
 fn a_slider_follows_the_plugins_own_curve() {
     use egui::accesskit::{Action, ActionData, ActionRequest, TreeId};
     use egui_kittest::kittest::NodeT as _;
-    use soundcraft_dsp::{ParamInfo, Taper, Unit};
+    use snipesound_dsp::{ParamInfo, Taper, Unit};
     let points: Vec<f32> = (0..=128).map(|i| 5000.0 * (i as f32 / 128.0).powi(3)).collect();
     let taper = Taper::Curve(Box::leak(points.into_boxed_slice()));
     let p = ParamInfo { id: "1", name: "Time", min: 0.0, max: 5000.0, default: 0.0, unit: Unit::Ms, taper, choices: &[], automatable: true };
@@ -389,7 +389,7 @@ fn a_slider_follows_the_plugins_own_curve() {
     let counted = changes.clone();
     let mut h = Harness::builder().with_size(egui::vec2(400.0, 100.0)).build_ui_state(
         move |ui, value: &mut f64| {
-            let r = soundcraft_ui_egui::widgets::FineSlider::new(value, 0.0..=5000.0).text("Time").curve(&shown).integer().show(ui);
+            let r = snipesound_ui_egui::widgets::FineSlider::new(value, 0.0..=5000.0).text("Time").curve(&shown).integer().show(ui);
             counted.set(counted.get() + u32::from(r.changed()));
         },
         40.0,
@@ -435,14 +435,14 @@ fn a_slider_follows_the_plugins_own_curve() {
 #[test]
 fn a_curve_overrides_a_logarithmic_rail_and_a_value_box() {
     use egui::accesskit::Role;
-    use soundcraft_dsp::{ParamInfo, Taper, Unit};
+    use snipesound_dsp::{ParamInfo, Taper, Unit};
     let points: Vec<f32> = (0..=128).map(|i| 20.0 + 5000.0 * (i as f32 / 128.0).powi(3)).collect();
     let taper = Taper::Curve(Box::leak(points.into_boxed_slice()));
     let p = ParamInfo { id: "1", name: "Time", min: 20.0, max: 5020.0, default: 20.0, unit: Unit::Ms, taper, choices: &[], automatable: true };
     let shown = p.clone();
     let mut h = Harness::builder().with_size(egui::vec2(400.0, 100.0)).build_ui_state(
         move |ui, value: &mut f64| {
-            soundcraft_ui_egui::widgets::FineSlider::new(value, 20.0..=5020.0).text("Time").curve(&shown).logarithmic(true).show_value(true).show(ui);
+            snipesound_ui_egui::widgets::FineSlider::new(value, 20.0..=5020.0).text("Time").curve(&shown).logarithmic(true).show_value(true).show(ui);
         },
         40.0,
     );

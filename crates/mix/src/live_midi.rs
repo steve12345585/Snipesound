@@ -176,7 +176,7 @@ pub fn midi_thru(t: &Track) -> bool {
 pub const MONITOR_ARMED_INPUT: &str = "options.monitor_record_enabled_input";
 
 /// Whether record-enabled audio tracks hear their input without the input-monitor switch.
-pub fn monitors_armed_input(s: &soundcraft_model::Session) -> bool {
+pub fn monitors_armed_input(s: &snipesound_model::Session) -> bool {
     s.edit.flag(MONITOR_ARMED_INPUT)
 }
 

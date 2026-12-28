@@ -4,8 +4,8 @@
 use crate::SoundApp;
 use crate::theme::{Tokens, bold};
 use serde_json::Value;
-use soundcraft_engine::file_access;
-use soundcraft_engine::io::{BOUNCE_STEMS_ID, Bounce, Bounced, StemBounce};
+use snipesound_engine::file_access;
+use snipesound_engine::io::{BOUNCE_STEMS_ID, Bounce, Bounced, StemBounce};
 
 /// Starts the bounce `file.bounce_mix` runs for `params`; [`step`] renders it. False when something
 /// else has to finish first, so the Bounce dialog can stay open with its settings.
@@ -35,7 +35,7 @@ pub fn start(app: &mut SoundApp, params: &Value) -> bool {
     // without `run`, which does the same for the command).
     app.settle_take_tail();
     app.take_editor_edits_for_export();
-    match soundcraft_engine::cmd::bounce_job(&app.export_engine(), params) {
+    match snipesound_engine::cmd::bounce_job(&app.export_engine(), params) {
         Ok(job) => app.bounce = Some(job.with_background_publication()),
         Err(e) => app.ui.say(crate::localization::error_text(&e.to_string())),
     }
@@ -72,7 +72,7 @@ pub(crate) fn start_stems(app: &mut SoundApp, params: &Value, reply: std::sync::
     // As in [`start`]: a control request comes here without `run`, too.
     app.settle_take_tail();
     app.take_editor_edits_for_export();
-    let first = soundcraft_engine::cmd::stems_job(&app.export_engine(), params).and_then(|mut stems| Ok((stems.next_stem()?, stems)));
+    let first = snipesound_engine::cmd::stems_job(&app.export_engine(), params).and_then(|mut stems| Ok((stems.next_stem()?, stems)));
     match first {
         Ok((Some(job), stems)) => {
             app.bounce = Some(job.with_background_publication());
@@ -156,7 +156,7 @@ pub fn step(app: &mut SoundApp, ctx: &egui::Context) {
             .engine
             .transport_requests
             .iter()
-            .any(|r| matches!(r, soundcraft_engine::TransportRequest::Record | soundcraft_engine::TransportRequest::RecordInto(_)))
+            .any(|r| matches!(r, snipesound_engine::TransportRequest::Record | snipesound_engine::TransportRequest::RecordInto(_)))
     {
         stop(app, "Finish or cancel the bounce before recording");
         return;
@@ -248,7 +248,7 @@ pub(crate) fn defer_close(app: &mut SoundApp) -> bool {
 
 /// Is a desktop publication writing `path`? Another writer onto any other file doesn't meet it.
 pub(crate) fn publishing_to(app: &SoundApp, path: &std::path::Path) -> bool {
-    app.bounce.as_ref().is_some_and(|job| job.is_publishing() && soundcraft_engine::io::same_bounce_file(job.path(), path))
+    app.bounce.as_ref().is_some_and(|job| job.is_publishing() && snipesound_engine::io::same_bounce_file(job.path(), path))
 }
 
 /// Apply the same publication hold to programmatic commands and menu invocations. Stopping
@@ -257,7 +257,7 @@ pub(crate) fn publication_command(app: &mut SoundApp, id: &str) -> Option<Result
     // A Toggle while playing is a Stop: asked as a Toggle, it would start playback again when a Stop
     // already waiting in the transport queue is applied first.
     if id == "transport.toggle" && publishing(app) && app.is_playing() {
-        app.engine.transport_requests.push(soundcraft_engine::TransportRequest::Stop);
+        app.engine.transport_requests.push(snipesound_engine::TransportRequest::Stop);
         return Some(Ok(serde_json::json!({})));
     }
     let stops_playback = matches!(id.strip_prefix("transport."), Some("stop" | "pause" | "cancel_take"));
@@ -304,7 +304,7 @@ fn missing_audio(missing: &[(&str, &str)]) -> Option<String> {
             track = track
         )),
         many => {
-            let named = many.iter().take(soundcraft_engine::io::NAMED_MISSING_AUDIO);
+            let named = many.iter().take(snipesound_engine::io::NAMED_MISSING_AUDIO);
             let names: Vec<String> = named.map(|(name, track)| crate::localized_format!("{name} on {track}", name = name, track = track)).collect();
             let more = many.len().saturating_sub(names.len());
             let mut names = names.join(", ");

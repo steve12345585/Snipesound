@@ -48,7 +48,7 @@ fn add_video(e: &mut Engine) -> TrackId {
     });
     for start in [0, half] {
         let id = s.new_clip_id();
-        soundcraft_engine::edit::place_clip(s, track, Clip::video(id, "picture", source, start, start, half));
+        snipesound_engine::edit::place_clip(s, track, Clip::video(id, "picture", source, start, start, half));
     }
     track
 }
@@ -152,7 +152,7 @@ fn video_only_consolidate_is_a_noop_with_or_without_clips_in_range() {
         assert_eq!(e.revision, revision);
         assert_eq!(e.undo_history().len(), undo_depth);
 
-        assert!(!soundcraft_engine::io::consolidate(&mut e, "edit.consolidate", video, range).unwrap());
+        assert!(!snipesound_engine::io::consolidate(&mut e, "edit.consolidate", video, range).unwrap());
         assert_eq!(e.session(), before.as_ref());
         assert_eq!(e.revision, revision);
     }

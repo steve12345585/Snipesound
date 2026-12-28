@@ -1,5 +1,5 @@
 use super::*;
-use soundcraft_dsp::ParamAdmission;
+use snipesound_dsp::ParamAdmission;
 
 #[path = "../../clap-host/tests/common/mod.rs"]
 mod clap_fixture;
@@ -107,7 +107,7 @@ fn output_config_prefers_format_over_channels_and_needs_stereo_within_the_cap() 
 #[test]
 fn output_config_can_use_the_full_device_width() {
     let configs = [range(2, 48_000, 48_000, cpal::SampleFormat::I32), range(10, 48_000, 48_000, cpal::SampleFormat::I32)];
-    let (config, _, _) = pick_output_config(&configs, &[48_000], soundcraft_mix::MAX_HARDWARE_CHANNELS as u16).unwrap();
+    let (config, _, _) = pick_output_config(&configs, &[48_000], snipesound_mix::MAX_HARDWARE_CHANNELS as u16).unwrap();
     assert_eq!(config.channels, 10);
 }
 
@@ -258,7 +258,7 @@ fn reusable_meter_snapshot_updates_and_drops_stale_tracks() {
     let keep = TrackId(1);
     let stale = TrackId(2);
     let mut source = MeterSnapshot::default();
-    let late = soundcraft_mix::Late { fader: 480, ..Default::default() };
+    let late = snipesound_mix::Late { fader: 480, ..Default::default() };
     source.tracks.insert(keep, StripMeter { peak: [0.5, 0.25], peaks: vec![0.5, 0.25], gain_reduction_db: 3.0, late, ..StripMeter::default() });
     source.main.peaks = vec![0.75, 0.5];
     let mut out = MeterSnapshot::default();
@@ -298,7 +298,7 @@ fn spike_session(spike_at: usize) -> (Arc<Shared>, AudioState, std::sync::mpsc::
 }
 
 /// Hand `session` over as the app does while it plays.
-fn publish(side: &mut Side, tx: &Sender<Cmd>, session: soundcraft_model::Session) {
+fn publish(side: &mut Side, tx: &Sender<Cmd>, session: snipesound_model::Session) {
     assert!(side.publish_session(tx, Arc::new(session), &StateGenerations::new(), None));
 }
 
@@ -326,7 +326,7 @@ fn main_mix_falls_back_to_first_channels_on_a_narrow_device() {
 
 #[test]
 fn named_output_uses_its_physical_channel_and_remaps_on_session_edit() {
-    use soundcraft_model::{ChannelFormat, OutputPath, Route};
+    use snipesound_model::{ChannelFormat, OutputPath, Route};
     let (_, mut audio, tx, track) = spike_session(0);
     let mut side = Side::new(48_000.0, channel().1);
     audio.set_hardware_channels(10);
@@ -352,7 +352,7 @@ fn named_output_uses_its_physical_channel_and_remaps_on_session_edit() {
 
 #[test]
 fn a_rate_change_keeps_named_outputs_in_step_with_the_main_mix() {
-    use soundcraft_model::{ChannelFormat, Clip, OutputPath, Route, SourceAudio, SourceId, TrackKind};
+    use snipesound_model::{ChannelFormat, Clip, OutputPath, Route, SourceAudio, SourceId, TrackKind};
     let (shared, audio, _, track) = spike_session(0);
     let (tx, rx) = channel();
     let mut side = Side::new(48_000.0, channel().1);
@@ -378,7 +378,7 @@ fn a_rate_change_keeps_named_outputs_in_step_with_the_main_mix() {
     audio.fill(&mut frames, 10);
     assert!(spike(&frames, 9).is_some());
     assert_eq!(spike(&frames, 0), spike(&frames, 9), "before the change");
-    session.sample_rate = soundcraft_time::SampleRate::new(44_100).unwrap();
+    session.sample_rate = snipesound_time::SampleRate::new(44_100).unwrap();
     publish(&mut side, &tx, session);
     audio.fill(&mut frames, 10);
     assert!(frames.as_chunks::<10>().0.iter().all(|frame| frame[9] > 0.0), "the named output plays from the first frame after the change");
@@ -388,7 +388,7 @@ fn a_rate_change_keeps_named_outputs_in_step_with_the_main_mix() {
 
 #[test]
 fn each_of_ten_named_paths_reaches_only_its_assigned_output() {
-    use soundcraft_model::{ChannelFormat, OutputPath, Route};
+    use snipesound_model::{ChannelFormat, OutputPath, Route};
     let (_, mut audio, tx, track) = spike_session(0);
     let mut side = Side::new(48_000.0, channel().1);
     audio.set_hardware_channels(10);
@@ -414,7 +414,7 @@ fn each_of_ten_named_paths_reaches_only_its_assigned_output() {
 
 #[test]
 fn a_wider_main_mix_leaves_the_named_outputs_playing() {
-    use soundcraft_model::{ChannelFormat, OutputPath, Route};
+    use snipesound_model::{ChannelFormat, OutputPath, Route};
     let (_, mut audio, tx, track) = spike_session(0);
     let mut side = Side::new(48_000.0, channel().1);
     audio.set_hardware_channels(10);
@@ -474,8 +474,8 @@ fn a_spike_rendered_while_the_ui_holds_the_meters_arrives_later() {
 /// A second of a 1 kHz tone at -20 dBFS on a mono track panned to the centre, and an audio thread
 /// ready to play it.
 fn tone_session() -> (Arc<Shared>, AudioState, Sender<Cmd>) {
-    use soundcraft_model::{ChannelFormat, Clip, SourceAudio, SourceId, TrackKind};
-    let mut s = soundcraft_model::Session::default();
+    use snipesound_model::{ChannelFormat, Clip, SourceAudio, SourceId, TrackKind};
+    let mut s = snipesound_model::Session::default();
     let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
     let x: Vec<f32> = (0..96_000).map(|i| 0.1 * (std::f32::consts::TAU * 1_000.0 * i as f32 / 48_000.0).sin()).collect();
     s.pool.insert(SourceId(6), Arc::new(SourceAudio::new(craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![x] })));
@@ -523,7 +523,7 @@ fn loudness_of_the_main_mix_reaches_the_ui_and_outlives_takes_and_stops() {
     assert_eq!((ui.loudness.integrated_lufs, ui.loudness.true_peak_db), (l.integrated_lufs, l.true_peak_db));
     assert_eq!((ui.loudness.max_momentary_lufs, ui.loudness.measured_secs), (l.max_momentary_lufs, l.measured_secs));
     // Momentary and short-term say how loud it is now: with nothing playing, nothing is measured.
-    assert_eq!((ui.loudness.momentary_lufs, ui.loudness.short_term_lufs), (soundcraft_dsp::MIN_DB, soundcraft_dsp::MIN_DB));
+    assert_eq!((ui.loudness.momentary_lufs, ui.loudness.short_term_lufs), (snipesound_dsp::MIN_DB, snipesound_dsp::MIN_DB));
     // 94 blocks of 512 frames at 48 kHz.
     assert!((l.measured_secs - 94.0 * 512.0 / 48_000.0).abs() < 1e-9, "{l:?}");
     // Playing on adds to the same measurement.
@@ -547,7 +547,7 @@ fn a_session_at_another_rate_clears_the_loudness_shown_while_stopped() {
     tx.send(Cmd::Stop).unwrap();
     st.fill(&mut out, 2);
     assert!(shared.meters.lock().unwrap().loudness.integrated_lufs > -40.0);
-    let other = soundcraft_model::Session { sample_rate: soundcraft_time::SampleRate::new(44_100).unwrap(), ..Default::default() };
+    let other = snipesound_model::Session { sample_rate: snipesound_time::SampleRate::new(44_100).unwrap(), ..Default::default() };
     tx.send(Cmd::Session(Arc::new(other), Vec::new(), None)).unwrap();
     st.fill(&mut out, 2);
     assert_eq!(shared.meters.lock().unwrap().loudness, Loudness::default());
@@ -686,7 +686,7 @@ fn gain_reduction_keeps_its_maximum_until_taken() {
 
 #[test]
 fn a_meter_tells_how_late_the_sound_is_in_the_latest_block() {
-    let block = |fader| StripMeter { late: soundcraft_mix::Late { fader, ..Default::default() }, ..StripMeter::default() };
+    let block = |fader| StripMeter { late: snipesound_mix::Late { fader, ..Default::default() }, ..StripMeter::default() };
     let mut acc = block(480);
     acc.accumulate(&block(0));
     assert_eq!(acc.late, block(0).late);
@@ -774,7 +774,7 @@ fn a_stalled_output_stays_lost_after_the_stall_was_reported() {
 
 #[test]
 fn a_player_made_lost_or_stalled_for_tests_refuses_play() {
-    let session = Arc::new(soundcraft_model::Session::default());
+    let session = Arc::new(snipesound_model::Session::default());
     for stalled in [false, true] {
         let p = Player::lost_for_tests(Arc::clone(&session), "UFX", stalled);
         assert!(p.lost());
@@ -894,7 +894,7 @@ fn audio_output_state(format: snipesound_model::ChannelFormat, channels: Vec<Vec
 #[test]
 fn a_callback_after_a_half_speed_stop_publishes_no_full_speed_stamp() {
     use std::time::{Duration, Instant};
-    let (mut st, tx) = audio_output_state_and_commands(soundcraft_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
+    let (mut st, tx) = audio_output_state_and_commands(snipesound_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
     st.shared.output_latency.observe(Some(Duration::from_micros(6_750)), 480, 48_000);
     st.shared.speed.store(500, Ordering::Relaxed);
     let t0 = Instant::now();
@@ -918,7 +918,7 @@ fn a_callback_after_a_half_speed_stop_publishes_no_full_speed_stamp() {
 #[test]
 fn a_stream_marked_lost_still_stamps_with_its_last_output_report() {
     use std::time::{Duration, Instant};
-    let (mut st, _tx) = audio_output_state_and_commands(soundcraft_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
+    let (mut st, _tx) = audio_output_state_and_commands(snipesound_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
     st.shared.output_latency.observe(Some(Duration::from_micros(6_750)), 480, 48_000);
     st.shared.output_latency.lose();
     assert_eq!(st.shared.output_latency.get(), None, "not shown");
@@ -936,7 +936,7 @@ fn a_stream_marked_lost_still_stamps_with_its_last_output_report() {
 /// record start `from` was heard (the first fill, 6.75 ms of output latency on).
 fn recording_from(from: Samples, end: Option<Samples>) -> (AudioState, Sender<Cmd>, impl Fn(u32) -> std::time::Instant, std::time::Instant) {
     use std::time::{Duration, Instant};
-    let (mut st, tx) = audio_output_state_and_commands(soundcraft_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
+    let (mut st, tx) = audio_output_state_and_commands(snipesound_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
     st.shared.output_latency.observe(Some(Duration::from_micros(6_750)), 480, 48_000);
     // `start_recording` from stop: `Player::set_recording(true)`, then the pass from the record start.
     st.shared.heard.begin_record();
@@ -991,7 +991,7 @@ fn a_playfrom_while_recording_does_not_move_when_the_take_start_was_heard() {
 fn a_punch_on_the_fly_keeps_when_its_start_was_heard_through_a_playfrom_and_a_locate() {
     use std::time::{Duration, Instant};
     for (label, jump) in [("PlayFrom", Cmd::Play { from: 240_000, end: None, looped: None }), ("Locate", Cmd::Locate(96_000))] {
-        let (mut st, tx) = audio_output_state_and_commands(soundcraft_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
+        let (mut st, tx) = audio_output_state_and_commands(snipesound_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
         st.shared.output_latency.observe(Some(Duration::from_micros(6_750)), 480, 48_000);
         let t0 = Instant::now();
         let at = |k: u32| t0 + Duration::from_micros(u64::from(k) * 16_000 / 3);
@@ -1028,7 +1028,7 @@ fn a_punch_on_the_fly_keeps_when_its_start_was_heard_through_a_playfrom_and_a_lo
 fn a_punch_and_a_jump_read_by_one_callback_keep_when_the_record_start_was_heard() {
     use std::time::{Duration, Instant};
     for (label, jump) in [("PlayFrom", Cmd::Play { from: 120_000, end: None, looped: None }), ("Locate", Cmd::Locate(24_000))] {
-        let (mut st, tx) = audio_output_state_and_commands(soundcraft_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
+        let (mut st, tx) = audio_output_state_and_commands(snipesound_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
         st.shared.output_latency.observe(Some(Duration::from_micros(6_750)), 480, 48_000);
         let t0 = Instant::now();
         let at = |k: u32| t0 + Duration::from_micros(u64::from(k) * 16_000 / 3);
@@ -1060,7 +1060,7 @@ fn loop_takes_are_timed_by_the_pass_start_and_the_round_they_began_in() {
     use std::time::{Duration, Instant};
     let looped = Range::new(0, 4_800);
     // Loop recording: the pass begins at the loop start, three rounds and more go by.
-    let (mut st, tx) = audio_output_state_and_commands(soundcraft_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
+    let (mut st, tx) = audio_output_state_and_commands(snipesound_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
     st.shared.output_latency.observe(Some(Duration::from_micros(6_750)), 480, 48_000);
     st.shared.heard.begin_record();
     tx.send(Cmd::Recording(true, 0)).unwrap();
@@ -1076,7 +1076,7 @@ fn loop_takes_are_timed_by_the_pass_start_and_the_round_they_began_in() {
     assert!(near(got.at, want), "{got:?} vs {want:?}");
     assert_eq!(Some(got), st.shared.heard.heard_at(0.0, 48_000.0).map(|(h, _)| h), "as the pass stamp placed it");
     // A punch while the loop plays: as `Player::record_start_heard` placed it.
-    let (mut st, tx) = audio_output_state_and_commands(soundcraft_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
+    let (mut st, tx) = audio_output_state_and_commands(snipesound_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
     st.shared.output_latency.observe(Some(Duration::from_micros(6_750)), 480, 48_000);
     tx.send(Cmd::Play { from: 0, end: None, looped: Some(looped) }).unwrap();
     for k in 0..5 {
@@ -1101,7 +1101,7 @@ fn loop_takes_are_timed_by_the_pass_start_and_the_round_they_began_in() {
 #[test]
 fn a_record_stamp_keeps_the_output_latency_it_was_taken_with() {
     use std::time::{Duration, Instant};
-    let (mut st, tx) = audio_output_state_and_commands(soundcraft_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
+    let (mut st, tx) = audio_output_state_and_commands(snipesound_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
     st.shared.heard.begin_record();
     tx.send(Cmd::Recording(true, 0)).unwrap();
     tx.send(Cmd::Play { from: 0, end: None, looped: None }).unwrap();
@@ -1135,7 +1135,7 @@ fn a_record_stamp_keeps_the_output_latency_it_was_taken_with() {
 #[test]
 fn a_punch_during_loop_playback_keeps_the_round_it_began_in() {
     use std::time::{Duration, Instant};
-    let (mut st, tx) = audio_output_state_and_commands(soundcraft_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
+    let (mut st, tx) = audio_output_state_and_commands(snipesound_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
     st.shared.output_latency.observe(Some(Duration::from_micros(6_750)), 480, 48_000);
     let looped = Range::new(0, 4_800);
     tx.send(Cmd::Play { from: 0, end: None, looped: Some(looped) }).unwrap();
@@ -1168,7 +1168,7 @@ fn a_punch_during_loop_playback_keeps_the_round_it_began_in() {
 #[test]
 fn the_output_callback_notes_when_the_play_start_and_later_samples_are_heard() {
     use std::time::{Duration, Instant};
-    let mut st = audio_output_state(soundcraft_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
+    let mut st = audio_output_state(snipesound_model::ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2]);
     st.shared.output_latency.observe(Some(Duration::from_micros(6_750)), 480, 48_000);
     let t0 = Instant::now();
     // The fill that reads the Play starts 256 frames into its device buffer, whose first frame
@@ -1200,9 +1200,9 @@ fn the_output_callback_notes_when_the_play_start_and_later_samples_are_heard() {
 const MAXIMIZER: usize = 71;
 
 /// Put `count` Maximizers on the inserts of `track`.
-fn maximizers(s: &mut Session, track: soundcraft_model::TrackId, count: usize) {
+fn maximizers(s: &mut Session, track: snipesound_model::TrackId, count: usize) {
     for slot in s.track_mut(track).unwrap().mixer.inserts.iter_mut().take(count) {
-        *slot = Some(soundcraft_model::Insert::new("maximizer"));
+        *slot = Some(snipesound_model::Insert::new("maximizer"));
     }
 }
 
@@ -1221,7 +1221,7 @@ enum InsertOn {
 /// compensation `pdc`: the first fill reads the Play at `t0`, with a 6.75 ms output latency
 /// and the stream clock at 100 s; the next callbacks go on every 256 frames.
 fn heard_with_inserts(on: InsertOn, count: usize, pdc: bool) -> (std::time::Instant, latency::Moment, latency::Moment) {
-    use soundcraft_model::{ChannelFormat, Route, TrackKind};
+    use snipesound_model::{ChannelFormat, Route, TrackKind};
     use std::time::{Duration, Instant};
     let (mut st, _tx) = audio_output_state_with(ChannelFormat::Stereo, vec![vec![0.0; 4_800]; 2], |s| {
         s.edit.delay_compensation = pdc;
@@ -1280,7 +1280,7 @@ fn a_sample_is_heard_later_by_the_delay_compensation() {
 /// sample projected from the latest callback takes the new compensation.
 #[test]
 fn a_record_stamp_keeps_the_delay_compensation_it_was_taken_with() {
-    use soundcraft_model::ChannelFormat;
+    use snipesound_model::ChannelFormat;
     use std::time::{Duration, Instant};
     let (mut st, tx) = audio_output_state_with(ChannelFormat::Stereo, vec![vec![0.0; 48_000]; 2], |s| {
         s.edit.delay_compensation = true;
@@ -1319,7 +1319,7 @@ fn a_record_stamp_keeps_the_delay_compensation_it_was_taken_with() {
 /// none with it off (the inserts then delay what is heard without the mix knowing).
 #[test]
 fn a_record_stamp_without_an_output_latency_keeps_the_delay_compensation() {
-    use soundcraft_model::ChannelFormat;
+    use snipesound_model::ChannelFormat;
     use std::time::{Duration, Instant};
     for (pdc, want) in [(true, 2 * MAXIMIZER), (false, 0)] {
         let (mut st, tx) = audio_output_state_with(ChannelFormat::Stereo, vec![vec![0.0; 48_000]; 2], |s| {
@@ -1347,7 +1347,7 @@ fn a_record_stamp_without_an_output_latency_keeps_the_delay_compensation() {
 /// Frames are left over when the device rate differs from the session's (44.1 kHz here).
 #[test]
 fn a_record_stamp_counts_with_the_compensation_of_the_block_that_rendered_its_frame() {
-    use soundcraft_model::ChannelFormat;
+    use snipesound_model::ChannelFormat;
     use std::time::{Duration, Instant};
     let (mut st, tx) = audio_output_state_with(ChannelFormat::Stereo, vec![vec![0.0; 48_000]; 2], |s| {
         s.edit.delay_compensation = true;
@@ -1416,7 +1416,7 @@ fn resampling_at_a_short_block_edge_does_not_mix_in_stale_frames() {
     st.device_rate = 44_100.0;
     // What is to be heard: the clip and the silence after it, converted as a whole.
     let clip = [0.8; BLOCK].into_iter().chain([0.0; BLOCK]).collect();
-    let converted = soundcraft_dsp::offline::resample(&[clip], 48_000, 44_100).remove(0);
+    let converted = snipesound_dsp::offline::resample(&[clip], 48_000, 44_100).remove(0);
     // With the frames the filter reads ahead, one whole block.
     let mut long = vec![0.0; 2 * 436];
     st.fill(&mut long, 2);
@@ -1454,7 +1454,7 @@ fn off_a_pure_tone(out: &[f32], hz: f64, rate: f64) -> (f64, f64) {
 /// A session at one rate on a device at another, with `audio` at its start and a track that
 /// monitors an input nothing comes in on.
 fn clip_on_a_device(session_rate: u32, device_rate: u32, audio: Vec<f32>) -> (AudioState, Sender<Cmd>) {
-    use soundcraft_model::{ChannelFormat, Clip, SourceAudio, SourceId, TrackKind};
+    use snipesound_model::{ChannelFormat, Clip, SourceAudio, SourceId, TrackKind};
     let (st, tx, _ring, mut s, monitored) = monitor_session(session_rate, device_rate);
     s.edit.click = false;
     s.track_mut(monitored).unwrap().mixer.input_monitor = true;
@@ -1487,7 +1487,7 @@ fn a_tone_stays_pure_on_a_device_at_another_rate() {
             let (off, amplitude) = off_a_pure_tone(&out[1024..], hz, f64::from(device_rate));
             assert!(off < 1e-4, "{hz} Hz from {session_rate} to {device_rate} Hz: {:.1} dB off", 20.0 * off.log10());
             // The level is that of the clip (0.5, centred under the -3 dB pan law), not what the output has.
-            let expected = 0.5 * f64::from(soundcraft_dsp::db_to_gain(-3.0));
+            let expected = 0.5 * f64::from(snipesound_dsp::db_to_gain(-3.0));
             assert!(
                 (amplitude - expected).abs() < 1e-3 * expected,
                 "{hz} Hz from {session_rate} to {device_rate} Hz: amplitude {amplitude}, not {expected}"
@@ -1522,9 +1522,9 @@ fn playback_on_a_device_at_another_rate_goes_on_to_its_last_frame() {
     // 4800 frames of the session last 4410 of the device. What comes after them is the end of the
     // filter, as when a whole file that ends there is converted, and then silence.
     // The clip of 0.5, centred under the -3 dB pan law.
-    let level = 0.5 * soundcraft_dsp::db_to_gain(-3.0);
+    let level = 0.5 * snipesound_dsp::db_to_gain(-3.0);
     let played = [level; 4800].into_iter().chain([0.0; BLOCK]).collect();
-    let converted = soundcraft_dsp::offline::resample(&[played], 48_000, 44_100).remove(0);
+    let converted = snipesound_dsp::offline::resample(&[played], 48_000, 44_100).remove(0);
     for (n, (x, expected)) in out.iter().zip(&converted).enumerate() {
         assert!((x - expected).abs() < 1e-4, "frame {n}: {x}, not {expected}");
     }
@@ -1547,8 +1547,8 @@ fn playback_on_a_device_at_another_rate_is_as_long_as_a_converted_file() {
         st.fill(callback, 1);
     }
     // The clip of 0.5, centred under the -3 dB pan law.
-    let level = 0.5 * soundcraft_dsp::db_to_gain(-3.0);
-    let converted = soundcraft_dsp::offline::resample(&[vec![level; 4800]], 48_000, 44_100).remove(0);
+    let level = 0.5 * snipesound_dsp::db_to_gain(-3.0);
+    let converted = snipesound_dsp::offline::resample(&[vec![level; 4800]], 48_000, 44_100).remove(0);
     for (n, (x, expected)) in out.iter().zip(&converted).enumerate() {
         assert!((x - expected).abs() < 1e-4, "frame {n}: {x}, not {expected}");
     }
@@ -1836,7 +1836,7 @@ impl PluginEditor for SlowWindow {
     }
 }
 
-/// One UI frame can't wait for every window of slow plugins, or nothing in SoundCraft answers.
+/// One UI frame can't wait for every window of slow plugins, or nothing in SnipeSound answers.
 #[test]
 fn slow_plugin_windows_take_turns() {
     let mut side = Side::new(48_000.0, channel().1);
@@ -1982,7 +1982,7 @@ fn the_audio_state_comes_back_even_when_the_callback_is_released_late_on_another
         audition: Default::default(),
         preview: Default::default(),
     });
-    let session = Arc::new(Session::new("t", soundcraft_time::SampleRate::new(48_000).unwrap()));
+    let session = Arc::new(Session::new("t", snipesound_time::SampleRate::new(48_000).unwrap()));
     let st = AudioState::new(channel().1, shared, session, 48_000.0, channel().0);
     let (back, returned) = mpsc::channel();
     let callback = ReturnedOnDrop::new(st, back);
@@ -2015,7 +2015,7 @@ fn sessions_stop_going_out_once_the_audio_state_has_come_back_but_removed_editor
     let (tx, rx) = channel();
     let (gtx, grx) = channel();
     let mut p = Player::silent_clock(shared(), tx, rx, 48_000, Arc::new(Mutex::new(Side::new(48_000.0, grx))), gtx);
-    let session = Arc::new(Session::new("t", soundcraft_time::SampleRate::new(48_000).unwrap()));
+    let session = Arc::new(Session::new("t", snipesound_time::SampleRate::new(48_000).unwrap()));
     let (sent, out) = channel();
     p.tx = sent;
     let (back, returned) = mpsc::channel();
@@ -2510,9 +2510,9 @@ fn a_state_marked_changed_while_loading_is_not_a_change() {
 
 #[test]
 fn with_the_output_gone_only_removed_or_replaced_plugins_are_forgotten() {
-    use soundcraft_model::{ChannelFormat, Insert, TrackKind};
+    use snipesound_model::{ChannelFormat, Insert, TrackKind};
     let mut side = Side::new(48_000.0, channel().1);
-    let mut s = soundcraft_model::Session::default();
+    let mut s = snipesound_model::Session::default();
     let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
     s.track_mut(t).unwrap().mixer.inserts[0] = Some(Insert::new("clap:kept"));
     s.track_mut(t).unwrap().mixer.inserts[1] = Some(Insert::new("clap:new"));
@@ -2574,7 +2574,7 @@ fn gain_state(gain: f64) -> Vec<u8> {
 }
 
 /// What a live instance does to a steady 1.0 on both channels.
-fn gain_of(plugin: &mut dyn soundcraft_dsp::Plugin) -> f32 {
+fn gain_of(plugin: &mut dyn snipesound_dsp::Plugin) -> f32 {
     let mut io = vec![vec![1.0_f32; 64]; 2];
     plugin.process(&mut io, 64);
     io[0][32]
@@ -2583,12 +2583,12 @@ fn gain_of(plugin: &mut dyn soundcraft_dsp::Plugin) -> f32 {
 /// A CLAP or VST3 plugin gets the parameters stored beside its state with a block. That is no change by the user either.
 #[test]
 fn a_refused_state_is_kept_when_playing_gives_the_plugin_its_stored_parameters() {
-    use soundcraft_model::Insert;
+    use snipesound_model::Insert;
     clap_fixture::fixture_dir();
     let (_, mut audio, tx) = tone_session();
     let mut s = (*audio.session).clone();
     let t = s.tracks[0].id;
-    let mut ins = Insert::new("clap:org.soundcraft.test.gain");
+    let mut ins = Insert::new("clap:org.snipesound.test.gain");
     ins.set_state_bytes(&[0xff; 16]);
     ins.params.insert("7".into(), 0.5);
     s.tracks[0].mixer.inserts[0] = Some(ins);
@@ -2613,7 +2613,7 @@ struct FewAtOnce {
 }
 
 impl Plugin for FewAtOnce {
-    fn info(&self) -> &'static soundcraft_dsp::PluginInfo {
+    fn info(&self) -> &'static snipesound_dsp::PluginInfo {
         self.plugin.info()
     }
     fn prepare(&mut self, rate: f32, block: usize, channels: usize) {
@@ -2651,7 +2651,7 @@ impl Plugin for FewAtOnce {
 /// reports hundreds of parameters when a preset is picked in its window.
 #[test]
 fn a_plugin_that_refused_its_state_gets_all_stored_parameters_when_one_block_takes_only_some() {
-    use soundcraft_model::Insert;
+    use snipesound_model::Insert;
     // With no room at all it gets none, and is not asked for ever.
     for room in [0, 1, 2] {
         let (_, audio, _tx) = tone_session();
@@ -2661,8 +2661,8 @@ fn a_plugin_that_refused_its_state_gets_all_stored_parameters_when_one_block_tak
         ins.params.extend(stored.map(|(id, value)| (id.to_string(), value)));
         ins.params.insert("of an older version".into(), 1.0);
         s.tracks[0].mixer.inserts[0] = Some(ins);
-        let spec = soundcraft_mix::InstanceSpec { track: s.tracks[0].id, slot: 0, id: "compressor".into(), ch: 2, state: None, impulse: None };
-        let mut plugin = FewAtOnce { plugin: soundcraft_dsp::create("compressor").unwrap(), room, queue: Vec::new(), blocks: 0 };
+        let spec = snipesound_mix::InstanceSpec { track: s.tracks[0].id, slot: 0, id: "compressor".into(), ch: 2, state: None, impulse: None };
+        let mut plugin = FewAtOnce { plugin: snipesound_dsp::create("compressor").unwrap(), room, queue: Vec::new(), blocks: 0 };
         callback::play_stored_params(&mut plugin, &s, &spec);
         let has = stored.iter().filter(|(id, value)| plugin.param(id) == Some(*value)).count();
         assert_eq!(has, if room == 0 { 0 } else { stored.len() }, "{room} at once");
@@ -2674,14 +2674,14 @@ fn a_plugin_that_refused_its_state_gets_all_stored_parameters_when_one_block_tak
 /// instance playing A, and the next read stores A, not B, though A is a state it held before.
 #[test]
 fn a_state_given_on_purpose_replaces_the_live_instance_even_when_it_held_those_bytes_before() {
-    use soundcraft_model::{ChannelFormat, Insert, TrackKind};
+    use snipesound_model::{ChannelFormat, Insert, TrackKind};
     clap_fixture::fixture_dir();
     let (a, b) = (gain_state(0.5), gain_state(1.5));
     let mut side = Side::new(48_000.0, channel().1);
-    let mut s = soundcraft_model::Session::default();
+    let mut s = snipesound_model::Session::default();
     let t = s.add_track(TrackKind::Audio, ChannelFormat::Stereo, None);
-    let store = |s: &mut soundcraft_model::Session, state: &[u8]| {
-        let mut ins = Insert::new("clap:org.soundcraft.test.gain");
+    let store = |s: &mut snipesound_model::Session, state: &[u8]| {
+        let mut ins = Insert::new("clap:org.snipesound.test.gain");
         ins.set_state_bytes(state);
         s.track_mut(t).unwrap().mixer.inserts[0] = Some(ins);
     };
@@ -2710,12 +2710,12 @@ fn a_state_given_on_purpose_replaces_the_live_instance_even_when_it_held_those_b
 /// an instance of the same plugin there, is told to stop playing it.
 #[test]
 fn a_new_instance_that_cannot_be_made_unloads_the_old_one() {
-    use soundcraft_model::{ChannelFormat, Insert, TrackKind};
+    use snipesound_model::{ChannelFormat, Insert, TrackKind};
     // Looking up the unknown `clap:` id scans for it: never in the machine's installed plugins.
-    soundcraft_clap_host::set_system_folders(false);
-    let id = "clap:org.soundcraft.test.not-installed";
+    snipesound_clap_host::set_system_folders(false);
+    let id = "clap:org.snipesound.test.not-installed";
     let mut side = Side::new(48_000.0, channel().1);
-    let mut s = soundcraft_model::Session::default();
+    let mut s = snipesound_model::Session::default();
     let t = s.add_track(TrackKind::Audio, ChannelFormat::Stereo, None);
     s.track_mut(t).unwrap().mixer.inserts[0] = Some(Insert::new(id));
     // An instance of this plugin is live there (as one would be before it went missing).
@@ -2732,14 +2732,14 @@ fn a_new_instance_that_cannot_be_made_unloads_the_old_one() {
 /// purpose still wins.
 #[test]
 fn a_plugin_made_again_at_another_width_keeps_the_settings_it_plays_with() {
-    use soundcraft_model::{ChannelFormat, Insert, TrackKind};
+    use snipesound_model::{ChannelFormat, Insert, TrackKind};
     clap_fixture::fixture_dir();
     let (stored, live_state) = (gain_state(0.5), gain_state(1.5));
     for (generation, want) in [(1, &live_state), (2, &stored)] {
         let mut side = Side::new(48_000.0, channel().1);
-        let mut s = soundcraft_model::Session::default();
+        let mut s = snipesound_model::Session::default();
         let t = s.add_track(TrackKind::Audio, ChannelFormat::Stereo, None);
-        let mut ins = Insert::new("clap:org.soundcraft.test.gain");
+        let mut ins = Insert::new("clap:org.snipesound.test.gain");
         ins.set_state_bytes(&stored);
         s.track_mut(t).unwrap().mixer.inserts[0] = Some(ins);
         let mut live = side.prepare(&s, &StateGenerations::from([((t, 0), 1)])).pop().expect("the test plugin loads").plugin;
@@ -2756,13 +2756,13 @@ fn a_plugin_made_again_at_another_width_keeps_the_settings_it_plays_with() {
 /// save has read it yet. A plugin nobody changed gets the stored state again.
 #[test]
 fn a_width_change_keeps_what_was_changed_in_a_plugin_that_refused_its_state() {
-    use soundcraft_model::{ChannelFormat, Insert, TrackKind};
+    use snipesound_model::{ChannelFormat, Insert, TrackKind};
     clap_fixture::fixture_dir();
     for edited in [false, true] {
         let mut side = Side::new(48_000.0, channel().1);
-        let mut s = soundcraft_model::Session::default();
+        let mut s = snipesound_model::Session::default();
         let t = s.add_track(TrackKind::Audio, ChannelFormat::Stereo, None);
-        let mut ins = Insert::new("clap:org.soundcraft.test.gain");
+        let mut ins = Insert::new("clap:org.snipesound.test.gain");
         ins.set_state_bytes(&[0xff; 16]);
         s.track_mut(t).unwrap().mixer.inserts[0] = Some(ins);
         let gens = StateGenerations::new();
@@ -2785,13 +2785,13 @@ fn a_width_change_keeps_what_was_changed_in_a_plugin_that_refused_its_state() {
 /// starts from what the session holds, as it would have without them: that state, or its defaults.
 #[test]
 fn a_plugin_that_refuses_its_settings_of_now_at_another_width_starts_from_the_stored_state() {
-    use soundcraft_model::{ChannelFormat, Insert, TrackKind};
+    use snipesound_model::{ChannelFormat, Insert, TrackKind};
     clap_fixture::fixture_dir();
     for stored in [Some(gain_state(0.5)), None] {
         let mut side = Side::new(48_000.0, channel().1);
-        let mut s = soundcraft_model::Session::default();
+        let mut s = snipesound_model::Session::default();
         let t = s.add_track(TrackKind::Audio, ChannelFormat::Stereo, None);
-        let mut ins = Insert::new("clap:org.soundcraft.test.gain");
+        let mut ins = Insert::new("clap:org.snipesound.test.gain");
         ins.set_state_bytes(stored.as_deref().unwrap_or_default());
         s.track_mut(t).unwrap().mixer.inserts[0] = Some(ins);
         let gens = StateGenerations::from([((t, 0), 1)]);
@@ -2809,9 +2809,9 @@ fn a_plugin_that_refuses_its_settings_of_now_at_another_width_starts_from_the_st
 
 #[test]
 fn side_makes_a_reverb_again_for_each_response_it_is_given() {
-    use soundcraft_model::{ChannelFormat, Insert, SourceAudio, SourceId, TrackKind};
+    use snipesound_model::{ChannelFormat, Insert, SourceAudio, SourceId, TrackKind};
     let mut side = Side::new(48_000.0, channel().1);
-    let mut s = soundcraft_model::Session::default();
+    let mut s = snipesound_model::Session::default();
     let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
     let audio = || std::sync::Arc::new(SourceAudio::new(craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![1.0; 8]] }));
     s.pool.insert(SourceId(1), audio());
@@ -2824,7 +2824,7 @@ fn side_makes_a_reverb_again_for_each_response_it_is_given() {
         "made here even without a response"
     );
     assert!(side.prepare(&s, &Default::default()).is_empty());
-    let respond = |s: &mut soundcraft_model::Session, id| s.track_mut(t).unwrap().mixer.inserts[0].as_mut().unwrap().sample = id;
+    let respond = |s: &mut snipesound_model::Session, id| s.track_mut(t).unwrap().mixer.inserts[0].as_mut().unwrap().sample = id;
     respond(&mut s, Some(SourceId(1)));
     assert_eq!(side.prepare(&s, &Default::default()).len(), 1);
     assert!(side.prepare(&s, &Default::default()).is_empty(), "the same response is not worked out twice");
@@ -2910,7 +2910,7 @@ fn looping_wraps() {
 /// the loop alone: it never comes back to where it started.
 #[test]
 fn playing_from_before_a_loop_reaches_its_end_then_stays_inside_it() {
-    let s = Arc::new(soundcraft_model::Session::default());
+    let s = Arc::new(snipesound_model::Session::default());
     let shared = Arc::new(Shared {
         position: AtomicI64::new(0),
         playing: AtomicBool::new(false),
@@ -3032,12 +3032,12 @@ fn armed_tracks_are_heard_and_metered_after_playback_stops() {
 /// an armed track alone, so its input is heard and metered without the input-monitor switch.
 #[test]
 fn the_armed_input_option_keeps_a_stopped_armed_track_heard() {
-    use soundcraft_model::{ChannelFormat, TrackKind};
-    let mut s = soundcraft_model::Session::default();
+    use snipesound_model::{ChannelFormat, TrackKind};
+    let mut s = snipesound_model::Session::default();
     let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
     s.track_mut(t).unwrap().mixer.record_arm = true;
-    s.track_mut(t).unwrap().mixer.input = soundcraft_model::Route::Hardware("In 1".into());
-    s.edit.set_flag(soundcraft_mix::MONITOR_ARMED_INPUT, true);
+    s.track_mut(t).unwrap().mixer.input = snipesound_model::Route::Hardware("In 1".into());
+    s.edit.set_flag(snipesound_mix::MONITOR_ARMED_INPUT, true);
     let shared = Arc::new(Shared {
         position: AtomicI64::new(0),
         playing: AtomicBool::new(false),
@@ -3065,10 +3065,10 @@ fn the_armed_input_option_keeps_a_stopped_armed_track_heard() {
 /// record button (#1960).
 #[test]
 fn a_stopped_aux_on_a_hardware_input_is_heard() {
-    use soundcraft_model::{ChannelFormat, TrackKind};
+    use snipesound_model::{ChannelFormat, TrackKind};
     let (mut st, tx, ring, mut s, _) = monitor_session(48_000, 48_000);
     let aux = s.add_track(TrackKind::Aux, ChannelFormat::Stereo, None);
-    s.track_mut(aux).unwrap().mixer.input = soundcraft_model::Route::Hardware("In 1".into());
+    s.track_mut(aux).unwrap().mixer.input = snipesound_model::Route::Hardware("In 1".into());
     tx.send(Cmd::Session(Arc::new(s), Vec::new(), None)).unwrap();
     ring.push(&[0.5; 4096]);
     let mut out = vec![0.0f32; 1024];
@@ -3081,11 +3081,11 @@ fn a_stopped_aux_on_a_hardware_input_is_heard() {
 /// than one render block leaves some pending, and monitoring that starts again must not replay them.
 #[test]
 fn monitoring_turned_off_while_stopped_does_not_replay_rendered_input() {
-    use soundcraft_model::{ChannelFormat, TrackKind};
-    let mut s = soundcraft_model::Session::default();
+    use snipesound_model::{ChannelFormat, TrackKind};
+    let mut s = snipesound_model::Session::default();
     let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
     s.track_mut(t).unwrap().mixer.input_monitor = true;
-    s.track_mut(t).unwrap().mixer.input = soundcraft_model::Route::Hardware("In 1".into());
+    s.track_mut(t).unwrap().mixer.input = snipesound_model::Route::Hardware("In 1".into());
     let shared = Arc::new(Shared {
         position: AtomicI64::new(0),
         playing: AtomicBool::new(false),
@@ -3123,10 +3123,10 @@ fn monitoring_turned_off_while_stopped_does_not_replay_rendered_input() {
 /// newest callback's worth is heard, not the older input in front of it.
 #[test]
 fn monitoring_turned_on_while_stopped_starts_with_the_newest_input() {
-    use soundcraft_model::{ChannelFormat, TrackKind};
-    let mut s = soundcraft_model::Session::default();
+    use snipesound_model::{ChannelFormat, TrackKind};
+    let mut s = snipesound_model::Session::default();
     let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
-    s.track_mut(t).unwrap().mixer.input = soundcraft_model::Route::Hardware("In 1".into());
+    s.track_mut(t).unwrap().mixer.input = snipesound_model::Route::Hardware("In 1".into());
     let shared = Arc::new(Shared {
         position: AtomicI64::new(0),
         playing: AtomicBool::new(false),
@@ -3158,11 +3158,11 @@ fn monitoring_turned_on_while_stopped_starts_with_the_newest_input() {
 
 /// A stopped engine at `session_rate` on a `device_rate` device, with one mono track on In 1 (not
 /// monitored yet), and the input ring it reads from at `device_rate`.
-fn monitor_session(session_rate: u32, device_rate: u32) -> (AudioState, Sender<Cmd>, Arc<record::InputRing>, soundcraft_model::Session, TrackId) {
-    use soundcraft_model::{ChannelFormat, TrackKind};
-    let mut s = soundcraft_model::Session::new("t", soundcraft_time::SampleRate::new(session_rate).unwrap());
+fn monitor_session(session_rate: u32, device_rate: u32) -> (AudioState, Sender<Cmd>, Arc<record::InputRing>, snipesound_model::Session, TrackId) {
+    use snipesound_model::{ChannelFormat, TrackKind};
+    let mut s = snipesound_model::Session::new("t", snipesound_time::SampleRate::new(session_rate).unwrap());
     let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
-    s.track_mut(t).unwrap().mixer.input = soundcraft_model::Route::Hardware("In 1".into());
+    s.track_mut(t).unwrap().mixer.input = snipesound_model::Route::Hardware("In 1".into());
     let shared = Arc::new(Shared {
         position: AtomicI64::new(0),
         playing: AtomicBool::new(false),
@@ -3185,7 +3185,7 @@ fn monitor_session(session_rate: u32, device_rate: u32) -> (AudioState, Sender<C
 /// plays the session exactly as with a silent singer, and neither the input nor the take that is being replaced.
 #[test]
 fn loop_record_leaves_the_input_to_the_interface_in_every_round() {
-    use soundcraft_model::{Clip, SourceAudio, SourceId, TrackKind};
+    use snipesound_model::{Clip, SourceAudio, SourceId, TrackKind};
     let play = |direct: bool, sung: f32| {
         let (mut st, tx, ring, mut s, armed) = monitor_session(48_000, 48_000);
         tx.send(Cmd::Input(Arc::clone(&ring), direct)).unwrap();
@@ -3193,14 +3193,14 @@ fn loop_record_leaves_the_input_to_the_interface_in_every_round() {
             let audio = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![level; 48_000]] };
             s.pool.insert(source, Arc::new(SourceAudio::new(audio)));
         }
-        let backing = s.add_track(TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+        let backing = s.add_track(TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
         for (track, source) in [(backing, SourceId(5)), (armed, SourceId(6))] {
             let clip = Clip::audio(s.new_clip_id(), "clip", source, 0, 0, 48_000);
             s.track_mut(track).unwrap().playlist_mut().unwrap().clips.push(clip);
         }
         s.edit.click = false;
         s.track_mut(armed).unwrap().mixer.record_arm = true;
-        s.edit.set_flag(soundcraft_mix::MONITOR_ARMED_INPUT, true);
+        s.edit.set_flag(snipesound_mix::MONITOR_ARMED_INPUT, true);
         s.edit.set_flag("options.low_latency_monitoring", true);
         tx.send(Cmd::Session(Arc::new(s), Vec::new(), None)).unwrap();
         tx.send(Cmd::Recording(true, 0)).unwrap();
@@ -3232,7 +3232,7 @@ fn low_latency_monitoring_leaves_only_the_interfaces_own_input_to_it() {
         s.track_mut(t).unwrap().mixer.input_monitor = true;
         s.edit.set_flag("options.low_latency_monitoring", true);
         for rate in [48_000, 96_000] {
-            s.sample_rate = soundcraft_time::SampleRate::new(rate).unwrap();
+            s.sample_rate = snipesound_time::SampleRate::new(rate).unwrap();
             tx.send(Cmd::Session(Arc::new(s.clone()), Vec::new(), None)).unwrap();
             let mut out = vec![0.0f32; 512 * 2];
             for _ in 0..4 {
@@ -3264,7 +3264,7 @@ fn low_latency_monitoring_lasts_through_another_sample_rate_and_ends_with_the_in
         out.iter().all(|x| *x == 0.0)
     };
     for rate in [48_000, 96_000, 48_000] {
-        s.sample_rate = soundcraft_time::SampleRate::new(rate).unwrap();
+        s.sample_rate = snipesound_time::SampleRate::new(rate).unwrap();
         publish(&mut side, &tx, s.clone());
         assert!(silent(&mut st), "session at {rate}");
     }
@@ -3408,14 +3408,14 @@ fn monitor_input_is_silent_until_stale_input_is_trimmed() {
 /// replay the input it heard before: the delay lines are dropped when rendering pauses.
 #[test]
 fn the_armed_input_option_turned_on_again_does_not_replay_delayed_input() {
-    use soundcraft_model::{ChannelFormat, Insert, TrackKind};
+    use snipesound_model::{ChannelFormat, Insert, TrackKind};
     let (mut st, tx, ring, mut s, t) = monitor_session(48_000, 48_000);
     s.track_mut(t).unwrap().mixer.record_arm = true;
     let latent = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
     let mut comp = Insert::new("compressor");
     comp.params.insert("lookahead".into(), 10.0);
     s.track_mut(latent).unwrap().mixer.inserts[0] = Some(comp);
-    s.edit.set_flag(soundcraft_mix::MONITOR_ARMED_INPUT, true);
+    s.edit.set_flag(snipesound_mix::MONITOR_ARMED_INPUT, true);
     tx.send(Cmd::Session(Arc::new(s.clone()), Vec::new(), None)).unwrap();
     let mut out = vec![0.0f32; 512 * 2];
     for _ in 0..4 {
@@ -3423,14 +3423,14 @@ fn the_armed_input_option_turned_on_again_does_not_replay_delayed_input() {
         st.fill(&mut out, 2);
     }
     assert!(out.iter().any(|x| x.abs() > 0.3), "on: the input is heard");
-    s.edit.set_flag(soundcraft_mix::MONITOR_ARMED_INPUT, false);
+    s.edit.set_flag(snipesound_mix::MONITOR_ARMED_INPUT, false);
     tx.send(Cmd::Session(Arc::new(s.clone()), Vec::new(), None)).unwrap();
     for _ in 0..4 {
         ring.push(&[0.0; 512]);
         st.fill(&mut out, 2);
         assert!(out.iter().all(|x| x.abs() < 1e-6), "off: silence");
     }
-    s.edit.set_flag(soundcraft_mix::MONITOR_ARMED_INPUT, true);
+    s.edit.set_flag(snipesound_mix::MONITOR_ARMED_INPUT, true);
     tx.send(Cmd::Session(Arc::new(s), Vec::new(), None)).unwrap();
     for _ in 0..3 {
         ring.push(&[0.0; 512]);
@@ -3471,8 +3471,8 @@ fn keyboard_session() -> (AudioState, std::sync::mpsc::Sender<Cmd>, Arc<midi::Mi
 /// throughout.
 #[test]
 fn a_punch_reaches_the_mix_and_ends_with_its_pass() {
-    use soundcraft_model::{ChannelFormat, Clip, Route, SourceAudio, SourceId, TrackKind};
-    let mut s = soundcraft_model::Session::default();
+    use snipesound_model::{ChannelFormat, Clip, Route, SourceAudio, SourceId, TrackKind};
+    let mut s = snipesound_model::Session::default();
     let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
     s.pool.insert(SourceId(6), Arc::new(SourceAudio::new(craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.2; 48_000]] })));
     let id = s.new_clip_id();
@@ -3481,7 +3481,7 @@ fn a_punch_reaches_the_mix_and_ends_with_its_pass() {
     track.mixer.record_arm = true;
     track.mixer.input = Route::Hardware("In 1".into());
     // Armed tracks hear their input while recording only with the option on (#42).
-    s.edit.set_flag(soundcraft_mix::MONITOR_ARMED_INPUT, true);
+    s.edit.set_flag(snipesound_mix::MONITOR_ARMED_INPUT, true);
     let shared = Arc::new(Shared {
         position: AtomicI64::new(0),
         playing: AtomicBool::new(false),
@@ -3613,7 +3613,7 @@ fn a_dense_midi_burst_is_played_whole_without_cutting_the_held_note() {
 
 #[test]
 fn an_audition_plays_on_a_stopped_track_that_is_not_armed_and_its_release_lets_the_engine_rest() {
-    use soundcraft_mix::{Audition, AuditionEvent};
+    use snipesound_mix::{Audition, AuditionEvent};
     let (mut st, tx, _feed, mut s, t) = keyboard_session();
     s.track_mut(t).unwrap().mixer.record_arm = false;
     tx.send(Cmd::Session(Arc::new(s), Vec::new(), None)).unwrap();
@@ -3624,7 +3624,7 @@ fn an_audition_plays_on_a_stopped_track_that_is_not_armed_and_its_release_lets_t
     assert!(st.shared.audition.push(Audition { track: t, event: AuditionEvent::Off { note: 60 } }));
     // Past the tail and the quiet run after it (a callback is 1024 frames at 48 kHz) the engine
     // goes idle again.
-    let tail = ((soundcraft_mix::AUDITION_TAIL_SECS + soundcraft_mix::AUDITION_QUIET_SECS) * 48_000.0 / 1024.0) as usize + 2;
+    let tail = ((snipesound_mix::AUDITION_TAIL_SECS + snipesound_mix::AUDITION_QUIET_SECS) * 48_000.0 / 1024.0) as usize + 2;
     assert!(!heard(&mut st, tail), "the release ended the note");
     assert!(!st.mix.auditioning());
     // A dropped audition (here: a full queue) releases what is held.
@@ -3638,7 +3638,7 @@ fn an_audition_plays_on_a_stopped_track_that_is_not_armed_and_its_release_lets_t
 /// in the same callback (the auditions are taken before the commands), and keeps those sent after.
 #[test]
 fn a_stop_or_locate_cancels_the_auditions_sent_before_it_only() {
-    use soundcraft_mix::{Audition, AuditionEvent};
+    use snipesound_mix::{Audition, AuditionEvent};
     for locate in [false, true] {
         let (mut st, tx, _feed, mut s, t) = keyboard_session();
         s.track_mut(t).unwrap().mixer.record_arm = false;
@@ -4853,7 +4853,7 @@ fn a_pass_started_and_ended_by_the_commands_of_one_callback_keeps_what_was_playe
 /// several sizes. Once each has happened, the callback's buffers stay where they are.
 #[test]
 fn the_callback_keeps_its_buffers_where_they_are() {
-    use soundcraft_model::{ChannelFormat, Route, TrackKind};
+    use snipesound_model::{ChannelFormat, Route, TrackKind};
     let (mut st, tx, feed, mut s, _) = keyboard_session();
     let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
     let mixer = &mut s.track_mut(t).unwrap().mixer;
@@ -5609,7 +5609,7 @@ fn a_record_stamp_one_asio_buffer_from_the_first_capture_places_the_take_as_one_
         ArmedLate,
     }
     let place = |armed: u32, order: Order| {
-        let (mut st, tx) = audio_output_state_and_commands(soundcraft_model::ChannelFormat::Stereo, vec![vec![0.0; 48_000]; 2]);
+        let (mut st, tx) = audio_output_state_and_commands(snipesound_model::ChannelFormat::Stereo, vec![vec![0.0; 48_000]; 2]);
         st.shared.output_latency.observe(Some(output_latency), 480, 48_000);
         let fill = |st: &mut AudioState, k: u32| {
             st.callback_at = Some(exact(k) + Duration::from_micros(20));
@@ -5858,7 +5858,7 @@ fn a_value_put_back_in_the_window_counts_once_blocks_run_playing_or_not() {
         side.open_editor(k).unwrap();
         opened_a_while_ago(&mut side, k);
         side.editor_edits();
-        // SoundCraft's own slider moves 8 away from what the plugin loaded with.
+        // SnipeSound's own slider moves 8 away from what the plugin loaded with.
         side.value_set(k);
         side.playing = playing;
         ran.store(true, Ordering::Relaxed);
@@ -6297,7 +6297,7 @@ fn ordered_publications_retain_all_displaced_sessions_until_control_collects() {
     let mut weak = vec![Arc::downgrade(&initial)];
     let mut st = AudioState::new(rx, test_shared(), initial, 48_000.0, gtx);
     for i in 0..20 {
-        let session = Arc::new(Session::new(format!("edit {i}"), soundcraft_time::SampleRate::new(48_000).unwrap()));
+        let session = Arc::new(Session::new(format!("edit {i}"), snipesound_time::SampleRate::new(48_000).unwrap()));
         weak.push(Arc::downgrade(&session));
         assert!(side.publish_session(&tx, session, &StateGenerations::new(), None));
         side.seal_publication();
@@ -6320,7 +6320,7 @@ fn adjacent_plain_publications_release_superseded_snapshots_on_control() {
     let mut st = AudioState::new(rx, test_shared(), initial, 48_000.0, gtx);
     let mut previous = None::<std::sync::Weak<Session>>;
     for i in 0..20 {
-        let session = Arc::new(Session::new(format!("edit {i}"), soundcraft_time::SampleRate::new(48_000).unwrap()));
+        let session = Arc::new(Session::new(format!("edit {i}"), snipesound_time::SampleRate::new(48_000).unwrap()));
         let weak = Arc::downgrade(&session);
         assert!(side.publish_session(&tx, session, &StateGenerations::new(), None));
         if let Some(old) = previous.replace(weak) {
@@ -6365,7 +6365,7 @@ fn test_shared() -> Arc<Shared> {
 
 #[test]
 fn rate_replacement_and_plugin_removal_return_resources_in_publication() {
-    use soundcraft_model::{ChannelFormat, Insert, TrackKind};
+    use snipesound_model::{ChannelFormat, Insert, TrackKind};
     clap_fixture::fixture_dir();
     let (tx, rx) = channel();
     let (gtx, grx) = channel();
@@ -6373,11 +6373,11 @@ fn rate_replacement_and_plugin_removal_return_resources_in_publication() {
     let mut st = AudioState::new(rx, test_shared(), Arc::new(Session::default()), 48_000.0, gtx);
     let mut s = Session::default();
     let track = s.add_track(TrackKind::Audio, ChannelFormat::Stereo, None);
-    s.track_mut(track).unwrap().mixer.inserts[0] = Some(Insert::new("clap:org.soundcraft.test.gain"));
+    s.track_mut(track).unwrap().mixer.inserts[0] = Some(Insert::new("clap:org.snipesound.test.gain"));
     assert!(side.publish_session(&tx, Arc::new(s.clone()), &StateGenerations::new(), None));
     st.fill(&mut [0.0; 256], 2);
     assert!(side.shadow.get(&(track, 0)).unwrap().2);
-    s.sample_rate = soundcraft_time::SampleRate::new(44_100).unwrap();
+    s.sample_rate = snipesound_time::SampleRate::new(44_100).unwrap();
     assert!(side.publish_session(&tx, Arc::new(s.clone()), &StateGenerations::new(), None));
     st.fill(&mut [0.0; 256], 2);
     assert_eq!(side.retained_resources(), (1, 0), "whole old mix remains control-owned");
@@ -6396,7 +6396,7 @@ fn silent_clock_applies_publication_before_following_transport() {
     let (tx, rx) = channel();
     let (gtx, grx) = channel();
     let mut p = Player::silent_clock(test_shared(), tx, rx, 48_000, Arc::new(Mutex::new(Side::new(48_000.0, grx))), gtx);
-    let s = Arc::new(Session::new("Published without device", soundcraft_time::SampleRate::new(48_000).unwrap()));
+    let s = Arc::new(Session::new("Published without device", snipesound_time::SampleRate::new(48_000).unwrap()));
     p.update_session(Arc::clone(&s), &StateGenerations::new());
     p.play(1000, None, None);
     let until = std::time::Instant::now() + std::time::Duration::from_secs(3);
@@ -6417,7 +6417,7 @@ fn transport_does_not_overtake_a_contended_publication() {
     let (gtx, grx) = channel();
     let mut side = Side::new(48_000.0, grx);
     let initial = Arc::new(Session::default());
-    let latest = Arc::new(Session::new("next", soundcraft_time::SampleRate::new(48_000).unwrap()));
+    let latest = Arc::new(Session::new("next", snipesound_time::SampleRate::new(48_000).unwrap()));
     let shared = test_shared();
     let mut st = AudioState::new(rx, Arc::clone(&shared), Arc::clone(&initial), 48_000.0, gtx);
     assert!(side.publish_session(&tx, Arc::clone(&latest), &StateGenerations::new(), None));
@@ -6437,8 +6437,8 @@ fn transport_does_not_overtake_a_contended_publication() {
 
 #[test]
 fn a_new_instrument_keeps_its_audition_during_publication_contention_and_honors_cuts() {
-    use soundcraft_mix::{Audition, AuditionEvent};
-    use soundcraft_model::{ChannelFormat, Insert, TrackKind};
+    use snipesound_mix::{Audition, AuditionEvent};
+    use snipesound_model::{ChannelFormat, Insert, TrackKind};
     for cut in [false, true] {
         let (tx, rx) = channel();
         let (gtx, grx) = channel();
@@ -6465,7 +6465,7 @@ fn a_new_instrument_keeps_its_audition_during_publication_contention_and_honors_
 
 #[test]
 fn a_same_width_layout_replacement_does_not_play_pcm_rendered_for_the_previous_layout() {
-    use soundcraft_model::{ChannelFormat, Clip, SourceAudio, SourceId, TrackKind};
+    use snipesound_model::{ChannelFormat, Clip, SourceAudio, SourceId, TrackKind};
     let (tx, rx) = channel();
     let (gtx, grx) = channel();
     let mut side = Side::new(48_000.0, grx);
@@ -6501,7 +6501,7 @@ fn a_same_width_layout_replacement_does_not_play_pcm_rendered_for_the_previous_l
 
 #[test]
 fn multiple_ordered_publications_confirm_the_midi_pass_before_one_final_sync() {
-    use soundcraft_model::{ChannelFormat, TrackKind};
+    use snipesound_model::{ChannelFormat, TrackKind};
     let (mut st, tx, feed, mut s, _) = keyboard_session();
     let mut side = Side::new(48_000.0, channel().1);
     feed.set_clock(1_000);
@@ -6536,27 +6536,27 @@ fn multiple_ordered_publications_confirm_the_midi_pass_before_one_final_sync() {
 
 #[test]
 fn publication_keeps_band_auditions_with_their_session_and_through_a_rate_change() {
-    use soundcraft_mix::BandAudition;
+    use snipesound_mix::BandAudition;
     let (tx, rx) = channel();
     let (gtx, grx) = channel();
     let mut side = Side::new(48_000.0, grx);
     let mut st = AudioState::new(rx, test_shared(), Arc::new(Session::default()), 48_000.0, gtx);
     let mut s = Session::default();
-    let mut a = [None; soundcraft_mix::MAX_AUDITIONS];
+    let mut a = [None; snipesound_mix::MAX_AUDITIONS];
     a[0] = Some(BandAudition { track: TrackId(1), slot: 2, band: 3.0 });
     assert!(side.publish_session(&tx, Arc::new(s.clone()), &StateGenerations::new(), Some(a)));
     s.name = "plain following edit".into();
     assert!(side.publish_session(&tx, Arc::new(s.clone()), &StateGenerations::new(), None));
     st.fill(&mut [0.0; 256], 2);
     assert_eq!(st.mix.auditions(), a);
-    s.sample_rate = soundcraft_time::SampleRate::new(44_100).unwrap();
+    s.sample_rate = snipesound_time::SampleRate::new(44_100).unwrap();
     assert!(side.publish_session(&tx, Arc::new(s), &StateGenerations::new(), None));
     st.fill(&mut [0.0; 256], 2);
     assert_eq!(st.mix.auditions(), a);
     side.seal_publication();
-    tx.send(Cmd::Auditions([None; soundcraft_mix::MAX_AUDITIONS])).unwrap();
+    tx.send(Cmd::Auditions([None; snipesound_mix::MAX_AUDITIONS])).unwrap();
     st.fill(&mut [0.0; 256], 2);
-    assert_eq!(st.mix.auditions(), [None; soundcraft_mix::MAX_AUDITIONS]);
+    assert_eq!(st.mix.auditions(), [None; snipesound_mix::MAX_AUDITIONS]);
 }
 
 #[test]
@@ -6585,7 +6585,7 @@ fn sealing_for_transport_does_not_reclaim_before_the_command_is_sent() {
 /// it makes no strip, plugin, bus or processing order itself, and what it no longer needs goes back.
 #[test]
 fn structural_edits_during_playback_use_parts_made_ahead() {
-    use soundcraft_model::{ChannelFormat, Clip, Insert, OutputPath, Route, SendSlot, SourceAudio, SourceId, TrackKind};
+    use snipesound_model::{ChannelFormat, Clip, Insert, OutputPath, Route, SendSlot, SourceAudio, SourceId, TrackKind};
     type Edit = (&'static str, fn(&mut Session));
     clap_fixture::fixture_dir();
     let (tx, rx) = channel();
@@ -6616,7 +6616,7 @@ fn structural_edits_during_playback_use_parts_made_ahead() {
         ("a narrower one", |s| s.tracks[0].format = ChannelFormat::Mono),
         ("no EQ on the clip", |s| s.edit.values.retain(|k, _| !k.contains(".eq."))),
         ("no clip effects", |s| s.edit.values.clear()),
-        ("a hosted plugin", |s| s.tracks[1].mixer.inserts[0] = Some(Insert::new("clap:org.soundcraft.test.gain"))),
+        ("a hosted plugin", |s| s.tracks[1].mixer.inserts[0] = Some(Insert::new("clap:org.snipesound.test.gain"))),
         ("no plugins", |s| s.tracks.iter_mut().for_each(|t| t.mixer.inserts.iter_mut().for_each(|i| *i = None))),
         ("a bus, a send and an aux", |s| {
             let bus = s.add_bus("fx", ChannelFormat::Stereo);
@@ -6643,7 +6643,7 @@ fn structural_edits_during_playback_use_parts_made_ahead() {
         }),
         ("another sample", |s| s.tracks.last_mut().unwrap().instrument.as_mut().unwrap().sample = Some(SourceId(908))),
         ("the LFE low-pass", |s| {
-            s.edit.values.insert(soundcraft_mix::LFE_LOWPASS_KEY.into(), 100.0);
+            s.edit.values.insert(snipesound_mix::LFE_LOWPASS_KEY.into(), 100.0);
         }),
         ("another main format", |s| s.outputs[0].format = ChannelFormat::Surround51),
         ("the main format back", |s| s.outputs[0].format = ChannelFormat::Stereo),
@@ -6677,12 +6677,12 @@ fn structural_edits_during_playback_use_parts_made_ahead() {
     // The low-pass for a track that waits in a publication of its own, off again before the callback sees it.
     for hz in [0.0, 100.0, 0.0] {
         s.add_track(TrackKind::Audio, ChannelFormat::Stereo, None);
-        s.edit.values.insert(soundcraft_mix::LFE_LOWPASS_KEY.into(), hz);
+        s.edit.values.insert(snipesound_mix::LFE_LOWPASS_KEY.into(), hz);
         assert!(side.publish_session(&tx, Arc::new(s.clone()), &StateGenerations::new(), None));
         side.seal_publication();
     }
     st.fill(&mut [0.0; 4096], 4);
-    s.edit.values.insert(soundcraft_mix::LFE_LOWPASS_KEY.into(), 100.0);
+    s.edit.values.insert(snipesound_mix::LFE_LOWPASS_KEY.into(), 100.0);
     assert!(side.publish_session(&tx, Arc::new(s.clone()), &StateGenerations::new(), None));
     st.fill(&mut [0.0; 4096], 4);
     assert_eq!(st.mix.parts_made_here(), 0, "the LFE low-pass right after a new track");
@@ -6694,7 +6694,7 @@ fn structural_edits_during_playback_use_parts_made_ahead() {
     assert!(side.publish_session(&tx, Arc::new(s.clone()), &StateGenerations::new(), None));
     st.fill(&mut [0.0; 4096], 4);
     let wide = st.mix.main_meter.peaks.len();
-    s.sample_rate = soundcraft_time::SampleRate::HZ_44100;
+    s.sample_rate = snipesound_time::SampleRate::HZ_44100;
     assert!(side.publish_session(&tx, Arc::new(s), &StateGenerations::new(), None));
     st.fill(&mut [0.0; 4096], 4);
     assert_eq!((st.mix.parts_made_here(), st.made_here), (0, 0), "another sample rate");
@@ -6706,7 +6706,7 @@ fn structural_edits_during_playback_use_parts_made_ahead() {
 /// later, not a copy made on the audio thread.
 #[test]
 fn meters_the_ui_holds_get_the_entries_made_ahead_later() {
-    use soundcraft_model::{ChannelFormat, TrackKind};
+    use snipesound_model::{ChannelFormat, TrackKind};
     let (tx, rx) = channel();
     let (gtx, grx) = channel();
     let mut side = Side::new(48_000.0, grx);
@@ -6731,7 +6731,7 @@ fn meters_the_ui_holds_get_the_entries_made_ahead_later() {
 /// Two edits in one callback: the last one's slot has room for every plugin that goes, also those the first took out.
 #[test]
 fn the_last_of_two_edits_has_room_for_the_plugins_of_both() {
-    use soundcraft_model::{ChannelFormat, Insert, TrackKind};
+    use snipesound_model::{ChannelFormat, Insert, TrackKind};
     let (tx, rx) = channel();
     let (gtx, grx) = channel();
     let mut side = Side::new(48_000.0, grx);
@@ -6760,7 +6760,7 @@ fn the_last_of_two_edits_has_room_for_the_plugins_of_both() {
 /// The meters of the opening session's tracks are made ahead too, not at the first block that plays.
 #[test]
 fn a_new_player_has_meters_for_the_opening_session() {
-    use soundcraft_model::{ChannelFormat, TrackKind};
+    use snipesound_model::{ChannelFormat, TrackKind};
     let mut s = Session::default();
     let track = s.add_track(TrackKind::Audio, ChannelFormat::Stereo, None);
     let p = Player::new(Arc::new(s));
@@ -6775,7 +6775,7 @@ fn a_new_player_has_meters_for_the_opening_session() {
 /// Two edits and a Stop while the UI reads the meters: none of them waits, and the tracks get the entries made for them.
 #[test]
 fn meters_of_two_edits_all_arrive_once_the_ui_lets_go() {
-    use soundcraft_model::{ChannelFormat, TrackKind};
+    use snipesound_model::{ChannelFormat, TrackKind};
     let (tx, rx) = channel();
     let (gtx, grx) = channel();
     let mut side = Side::new(48_000.0, grx);
@@ -6815,7 +6815,7 @@ fn meters_of_two_edits_all_arrive_once_the_ui_lets_go() {
 /// what the engine has.
 #[test]
 fn edits_that_wait_take_each_others_place() {
-    use soundcraft_model::{ChannelFormat, Insert, TrackKind};
+    use snipesound_model::{ChannelFormat, Insert, TrackKind};
     let (tx, rx) = channel();
     let (gtx, grx) = channel();
     let mut side = Side::new(48_000.0, grx);
@@ -6859,7 +6859,7 @@ fn a_meter_entry_there_already_is_handed_back() {
 /// The engine refuses offers beyond those it keeps, with their larger tables: the next edit brings them again.
 #[test]
 fn larger_tables_of_a_refused_offer_come_again() {
-    use soundcraft_model::{ChannelFormat, TrackKind};
+    use snipesound_model::{ChannelFormat, TrackKind};
     let (tx, rx) = channel();
     let (gtx, grx) = channel();
     let mut side = Side::new(48_000.0, grx);
@@ -6873,7 +6873,7 @@ fn larger_tables_of_a_refused_offer_come_again() {
         assert!(side.publish_session(&tx, Arc::new(s.clone()), &StateGenerations::new(), None));
         s.tracks.len()
     };
-    for _ in 0..soundcraft_mix::MAX_OFFERS {
+    for _ in 0..snipesound_mix::MAX_OFFERS {
         add(1);
     }
     add(100);
@@ -6886,7 +6886,7 @@ fn larger_tables_of_a_refused_offer_come_again() {
 /// The LFE low-pass finds its room also where the engine and what the control thread thinks of it can differ.
 #[test]
 fn the_lfe_low_pass_always_finds_its_room() {
-    use soundcraft_model::{ChannelFormat, TrackKind};
+    use snipesound_model::{ChannelFormat, TrackKind};
     let (tx, rx) = channel();
     let (gtx, grx) = channel();
     let mut side = Side::new(48_000.0, grx);
@@ -6897,7 +6897,7 @@ fn the_lfe_low_pass_always_finds_its_room() {
     }
     s.tracks[0].mixer.sends.clear();
     let mut send = |s: &mut Session, hz: f64| {
-        s.edit.values.insert(soundcraft_mix::LFE_LOWPASS_KEY.into(), hz);
+        s.edit.values.insert(snipesound_mix::LFE_LOWPASS_KEY.into(), hz);
         side.seal_publication();
         assert!(side.publish_session(&tx, Arc::new(s.clone()), &StateGenerations::new(), None));
     };
@@ -6915,7 +6915,7 @@ fn the_lfe_low_pass_always_finds_its_room() {
     // Switched on in an offer the engine refuses, off again in the last one.
     send(&mut s, 0.0);
     s.add_track(TrackKind::Audio, ChannelFormat::Stereo, None);
-    for _ in 0..soundcraft_mix::MAX_OFFERS {
+    for _ in 0..snipesound_mix::MAX_OFFERS {
         s.tracks.swap(0, 1);
         send(&mut s, 0.0);
     }
@@ -6933,7 +6933,7 @@ fn the_lfe_low_pass_always_finds_its_room() {
 /// The slot is in use just when the retired plugins should go back in it: the next edit takes them, and its own too.
 #[test]
 fn plugins_that_could_not_be_handed_back_go_with_the_next_edit() {
-    use soundcraft_model::{ChannelFormat, Insert, TrackKind};
+    use snipesound_model::{ChannelFormat, Insert, TrackKind};
     let (tx, rx) = channel();
     let (gtx, grx) = channel();
     let mut side = Side::new(48_000.0, grx);
@@ -6967,7 +6967,7 @@ fn a_new_input_is_made_and_let_go_off_the_audio_thread() {
     let mut side = Side::new(48_000.0, grx);
     let mut st = AudioState::new(rx, test_shared(), Arc::new(Session::default()), 48_000.0, gtx);
     let mut s = Session::default();
-    let t = s.add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Mono, None);
+    let t = s.add_track(snipesound_model::TrackKind::Audio, snipesound_model::ChannelFormat::Mono, None);
     s.track_mut(t).unwrap().mixer.input_monitor = true;
     assert!(side.publish_session(&tx, Arc::new(s), &StateGenerations::new(), None));
     tx.send(Cmd::Play { from: 0, end: None, looped: None }).unwrap();

@@ -42,10 +42,10 @@ pub(crate) fn editor_changes(
 
 /// Due instrument tracks that are absent from `states`. A capture that returns `None` omits the
 /// slot, and the held parameters queued for that track still have to reach the session.
-fn instrument_tracks_without_state(due: &[(TrackId, usize)], states: &soundcraft_playback::PluginStates) -> Vec<TrackId> {
+fn instrument_tracks_without_state(due: &[(TrackId, usize)], states: &snipesound_playback::PluginStates) -> Vec<TrackId> {
     let mut missed = Vec::new();
     for &(track, slot) in due {
-        if slot != soundcraft_mix::INSTRUMENT_SLOT {
+        if slot != snipesound_mix::INSTRUMENT_SLOT {
             continue;
         }
         if states.iter().any(|(t, s, _)| *t == track && *s == slot) {
@@ -119,13 +119,13 @@ impl SoundApp {
             }
             unstored.extend(self.store_plugin_states(states));
         }
-        let queued: Vec<TrackId> = slots.iter().filter(|(_, slot)| *slot == soundcraft_mix::INSTRUMENT_SLOT).map(|(t, _)| *t).collect();
+        let queued: Vec<TrackId> = slots.iter().filter(|(_, slot)| *slot == snipesound_mix::INSTRUMENT_SLOT).map(|(t, _)| *t).collect();
         self.persist_queued_instrument_params(&queued);
         unstored
     }
 
     /// Stores states read from live instances, returning the slots whose state couldn't be stored.
-    pub(crate) fn store_plugin_states(&mut self, states: soundcraft_playback::PluginStates) -> Vec<(TrackId, usize)> {
+    pub(crate) fn store_plugin_states(&mut self, states: snipesound_playback::PluginStates) -> Vec<(TrackId, usize)> {
         let mut failed = Vec::new();
         for (t, slot, data) in states {
             let key = (t, slot);
@@ -137,9 +137,9 @@ impl SoundApp {
                 continue;
             }
             let generation = generation.unwrap_or_else(|| self.engine.state_generation(t, slot));
-            let instrument = slot == soundcraft_mix::INSTRUMENT_SLOT;
+            let instrument = slot == snipesound_mix::INSTRUMENT_SLOT;
             let slot = if instrument { json!("instrument") } else { json!(slot) };
-            let mut params = json!({"track": t.0, "slot": slot, "state": soundcraft_model::b64::encode(&data), "generation": generation});
+            let mut params = json!({"track": t.0, "slot": slot, "state": snipesound_model::b64::encode(&data), "generation": generation});
             let mut edited = Vec::new();
             if instrument {
                 edited = self.take_track_instrument_params(t);
@@ -191,7 +191,7 @@ impl SoundApp {
     /// mismatch means a later command replaced the instrument or wrote the parameter; flushing the
     /// editor value would overwrite that command.
     pub(crate) fn queued_param_matches_session(&self, entry: &QueuedInstrumentParam) -> bool {
-        self.engine.state_generation(entry.track, soundcraft_mix::INSTRUMENT_SLOT) == entry.generation
+        self.engine.state_generation(entry.track, snipesound_mix::INSTRUMENT_SLOT) == entry.generation
             && self.session_instrument_param(entry.track, &entry.param) == entry.session_at_queue
     }
 
@@ -233,7 +233,7 @@ impl SoundApp {
     /// old entry is dropped and the new one records the current session value.
     pub(crate) fn editor_instrument_param(&self, track: TrackId, param: String, value: f32) -> Option<QueuedInstrumentParam> {
         let current = self.session_instrument_param(track, &param)?;
-        let generation = self.engine.state_generation(track, soundcraft_mix::INSTRUMENT_SLOT);
+        let generation = self.engine.state_generation(track, snipesound_mix::INSTRUMENT_SLOT);
         let session_at_queue = self
             .editor_instrument_params
             .iter()
@@ -248,7 +248,7 @@ impl SoundApp {
             self.editor_instrument_params.push(entry);
         } else if let Some(p) = &self.player {
             // The session doesn't send it, so the plugin's window has to.
-            p.editor_pass_on(track, soundcraft_mix::INSTRUMENT_SLOT, &param, value);
+            p.editor_pass_on(track, snipesound_mix::INSTRUMENT_SLOT, &param, value);
         }
     }
 
@@ -285,7 +285,7 @@ impl SoundApp {
     }
 
     /// As [`Self::execute_in_gesture`], for values of `t`'s instrument turned in its own window, `param` one of them.
-    /// They belong to that turn, unless a gesture in SoundCraft's own window is going on.
+    /// They belong to that turn, unless a gesture in SnipeSound's own window is going on.
     fn store_instrument_turn(&mut self, id: &str, params: &Value, t: TrackId, param: &str) -> bool {
         // A step open only because a control has the keyboard has nothing to do with it. The instrument's own panel does:
         // turning a knob there can move other values, which are part of that step.
@@ -301,7 +301,7 @@ impl SoundApp {
             return self.execute_in_gesture(id, params);
         }
         let now = self.clock_now();
-        let key = self.plugin_turn_key(t, soundcraft_mix::INSTRUMENT_SLOT, param, now);
+        let key = self.plugin_turn_key(t, snipesound_mix::INSTRUMENT_SLOT, param, now);
         self.store_plugin_edit(id, params, Some(&key))
     }
 
@@ -381,7 +381,7 @@ impl SoundApp {
         #[cfg(test)]
         if let Some(poll) = self.editor_poll_fixture.as_mut() {
             let (edits, states, missed) = poll(&mut self.editor_states);
-            let unread = missed.iter().map(|&t| (t, soundcraft_mix::INSTRUMENT_SLOT)).collect();
+            let unread = missed.iter().map(|&t| (t, snipesound_mix::INSTRUMENT_SLOT)).collect();
             reports.extend(edits);
             self.finish_editor_capture(reports, states, &missed, unread);
             return;
@@ -432,8 +432,8 @@ impl SoundApp {
     /// opening a session asks about those.
     fn finish_editor_capture(
         &mut self,
-        edits: Vec<soundcraft_playback::EditorEdit>,
-        states: soundcraft_playback::PluginStates,
+        edits: Vec<snipesound_playback::EditorEdit>,
+        states: snipesound_playback::PluginStates,
         missed: &[TrackId],
         unread: Vec<(TrackId, usize)>,
     ) {
@@ -443,7 +443,7 @@ impl SoundApp {
         let left = self.queued_instrument_tracks();
         for k in unread {
             // An instrument's queued parameters stored instead of its state are the edit, in the session.
-            let stored_instead = k.1 == soundcraft_mix::INSTRUMENT_SLOT && queued.contains(&k.0) && !left.contains(&k.0);
+            let stored_instead = k.1 == snipesound_mix::INSTRUMENT_SLOT && queued.contains(&k.0) && !left.contains(&k.0);
             if !stored_instead && !self.editor_states_unread.contains(&k) {
                 self.editor_states_unread.push(k);
             }
@@ -463,7 +463,7 @@ impl SoundApp {
             if self.is_history_echo(t, slot, &param, value, now) {
                 continue;
             }
-            if slot == soundcraft_mix::INSTRUMENT_SLOT {
+            if slot == snipesound_mix::INSTRUMENT_SLOT {
                 // The instrument's state carries its edits. A value the session holds as well (set
                 // by command) follows the editor when the state is stored, or it would undo the edit
                 // on top of the state when the session is opened again. A command that changes the
@@ -559,7 +559,7 @@ impl SoundApp {
 
     /// Cancelling a scrub can restore a different value on each member. Read them back without
     /// issuing another command, which would link them again and change the undo history.
-    pub(crate) fn restore_linked_editors(&mut self, siblings: Vec<TrackId>, slot: usize, param: &soundcraft_dsp::ParamInfo) {
+    pub(crate) fn restore_linked_editors(&mut self, siblings: Vec<TrackId>, slot: usize, param: &snipesound_dsp::ParamInfo) {
         for track in siblings {
             if let Some(i) = self.engine.session().track(track).and_then(|t| t.mixer.inserts.get(slot)?.as_ref()) {
                 let held = i.params.get(param.id).copied().unwrap_or(param.default);
@@ -575,14 +575,14 @@ impl SoundApp {
         self.correct_editor(t, slot, param, held);
     }
 
-    /// A value of `t`'s instrument was set in SoundCraft's own panel: the others the plugin reports
+    /// A value of `t`'s instrument was set in SnipeSound's own panel: the others the plugin reports
     /// as a result are edits (inserts say so through [`Self::correct_editor`]).
     pub(crate) fn instrument_value_set(&mut self, t: TrackId) {
         self.instrument_panel_step = self.engine.merge_step().map(|step| (t, step));
         // A turn in a plugin's window before it is over.
         self.plugin_turn = None;
         if let Some(p) = self.player.as_ref() {
-            p.value_set(t, soundcraft_mix::INSTRUMENT_SLOT);
+            p.value_set(t, snipesound_mix::INSTRUMENT_SLOT);
         }
     }
 
@@ -599,12 +599,12 @@ impl SoundApp {
     /// Shows the values Undo or Redo changed since `before` in the plugins' own editors, and expects
     /// their echoes: a plugin that still showed the other value would report it, which would bring
     /// back what was just undone, as a new edit that also clears Redo.
-    pub(crate) fn show_restored_params(&mut self, before: &soundcraft_model::Session) {
+    pub(crate) fn show_restored_params(&mut self, before: &snipesound_model::Session) {
         let mut moved: Vec<((TrackId, usize), ChangedParams)> = Vec::new();
         for track in &self.engine.session().tracks {
             let Some(was) = before.track(track.id) else { continue };
             let inserts = track.mixer.inserts.iter().zip(&was.mixer.inserts).enumerate();
-            let instrument = (soundcraft_mix::INSTRUMENT_SLOT, (&track.instrument, &was.instrument));
+            let instrument = (snipesound_mix::INSTRUMENT_SLOT, (&track.instrument, &was.instrument));
             for (slot, plugins) in inserts.chain([instrument]) {
                 let (Some(now), Some(was)) = plugins else { continue };
                 // A plugin made again starts from what the session stores.
@@ -645,7 +645,7 @@ impl SoundApp {
     fn resend_param(&mut self, (t, slot): (TrackId, usize), param: &str) {
         let Some(track) = self.engine.session().track(t) else { return };
         let insert =
-            if slot == soundcraft_mix::INSTRUMENT_SLOT { track.instrument.as_ref() } else { track.mixer.inserts.get(slot).and_then(Option::as_ref) };
+            if slot == snipesound_mix::INSTRUMENT_SLOT { track.instrument.as_ref() } else { track.mixer.inserts.get(slot).and_then(Option::as_ref) };
         let Some(id) = insert.and_then(|i| crate::mix_window::plugin_info(&i.plugin)?.param(param)).map(|p| p.id) else { return };
         #[cfg(test)]
         self.resent_params.push((t, slot, id));
@@ -655,7 +655,7 @@ impl SoundApp {
     }
 
     fn held_param(&self, (t, slot): (TrackId, usize), param: &str) -> Option<f32> {
-        if slot == soundcraft_mix::INSTRUMENT_SLOT {
+        if slot == snipesound_mix::INSTRUMENT_SLOT {
             self.session_instrument_param(t, param)
         } else {
             insert_value(self.engine.session(), t, slot, param)
@@ -721,7 +721,7 @@ impl SoundApp {
     /// The instrument on `t` reported a value, which is stored once it stops for a moment: until then its turn, if one is
     /// going on, goes on.
     fn keep_instrument_turn(&mut self, t: TrackId, now: web_time::Instant) {
-        let instrument = format!("param:{}:{}:", t.0, soundcraft_mix::INSTRUMENT_SLOT);
+        let instrument = format!("param:{}:{}:", t.0, snipesound_mix::INSTRUMENT_SLOT);
         if self.plugin_turn.as_ref().is_some_and(|turn| turn.key.starts_with(&instrument) && self.is_newest_turn(turn, now))
             && let Some(turn) = self.plugin_turn.as_mut()
         {
@@ -729,7 +729,7 @@ impl SoundApp {
         }
     }
 
-    /// The pointer was pressed in one of SoundCraft's own windows: a turn in a plugin's window is over, and what is dragged now is
+    /// The pointer was pressed in one of SnipeSound's own windows: a turn in a plugin's window is over, and what is dragged now is
     /// a step of its own. While a track may write automation both would have the same merge key.
     pub(crate) fn end_plugin_turn(&mut self) {
         if let Some(turn) = self.plugin_turn.take_if(|turn| turn.in_window)
@@ -776,7 +776,7 @@ pub(crate) struct HistoryMove {
 pub(crate) struct PluginTurn {
     key: String,
     at: web_time::Instant,
-    /// Made in the plugin's own window, not in SoundCraft's panel.
+    /// Made in the plugin's own window, not in SnipeSound's panel.
     in_window: bool,
 }
 
@@ -786,7 +786,7 @@ fn same_value(a: f32, b: f32) -> bool {
 }
 
 /// The value of `param` in insert `slot` of track `t`, as the session holds it.
-fn insert_value(s: &soundcraft_model::Session, t: TrackId, slot: usize, param: &str) -> Option<f32> {
+fn insert_value(s: &snipesound_model::Session, t: TrackId, slot: usize, param: &str) -> Option<f32> {
     s.track(t)?.mixer.inserts.get(slot)?.as_ref()?.params.get(param).copied()
 }
 
@@ -863,10 +863,10 @@ mod tests {
 
     #[test]
     fn a_pick_replaced_before_the_next_update_doesnt_open_the_replacement() {
-        let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         let t = app.run("track.new", json!({"name": "Voice"})).unwrap()["tracks"][0].as_u64().unwrap();
-        let track = soundcraft_model::TrackId(t);
-        let effects: Vec<&str> = soundcraft_dsp::plugins().iter().filter(|p| !p.is_instrument).map(|p| p.id).take(2).collect();
+        let track = snipesound_model::TrackId(t);
+        let effects: Vec<&str> = snipesound_dsp::plugins().iter().filter(|p| !p.is_instrument).map(|p| p.id).take(2).collect();
         // Picked the first; a command replaced it with the second before the update that opens it.
         app.run("mix.insert", json!({"track": t, "slot": 0, "plugin": effects[0]})).unwrap();
         app.defer_open((track, 0), true, false);
@@ -881,7 +881,7 @@ mod tests {
     /// A plugin editor's stored change joins a gesture it belongs to, but not a velocity lane drag's undo step.
     #[test]
     fn a_plugin_edit_joins_a_gesture_but_not_a_velocity_drag() {
-        let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         let t = app.run("track.new", json!({"name": "Voice"})).unwrap()["tracks"][0].as_u64().unwrap();
         app.run("mix.insert", json!({"track": t, "slot": 0, "plugin": "compressor"})).unwrap();
         let params = |threshold: f64| json!({"track": t, "slot": 0, "params": {"threshold": threshold}});
@@ -903,7 +903,7 @@ mod tests {
     /// A fake plugin editor that only records being open.
     struct Editor(std::sync::Arc<std::sync::atomic::AtomicBool>);
 
-    impl soundcraft_dsp::PluginEditor for Editor {
+    impl snipesound_dsp::PluginEditor for Editor {
         fn open(&mut self) -> Result<(), String> {
             self.0.store(true, std::sync::atomic::Ordering::Relaxed);
             Ok(())
@@ -922,12 +922,12 @@ mod tests {
     #[test]
     fn a_pick_leaves_the_editor_of_a_plugin_that_refused_its_state_closed() {
         for refused in [false, true] {
-            let mut engine = soundcraft_engine::Engine::default();
+            let mut engine = snipesound_engine::Engine::default();
             engine.execute("track.new", &json!({"name": "Voice"})).unwrap();
             let track = engine.session().tracks[0].id;
             engine.execute("mix.insert", &json!({"track": track.0, "slot": 0, "plugin": "gain"})).unwrap();
             engine.session_mut().tracks[0].mixer.inserts[0].as_mut().unwrap().plugin = "au:no.such.plugin".into();
-            let player = soundcraft_playback::Player::with_generations(engine.session_arc(), engine.state_generations(), &Default::default());
+            let player = snipesound_playback::Player::with_generations(engine.session_arc(), engine.state_generations(), &Default::default());
             player.set_editor(track, 0, Box::new(Editor(Default::default())));
             if refused {
                 player.set_state_refused(track, 0);
@@ -946,13 +946,13 @@ mod tests {
     /// An app whose track has the compressor in inserts A and B, each with a fake editor, and
     /// whether each editor is open.
     fn app_with_editors() -> (crate::SoundApp, u64, Vec<std::sync::Arc<std::sync::atomic::AtomicBool>>) {
-        let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         let t = app.run("track.new", json!({"name": "Voice"})).unwrap()["tracks"][0].as_u64().unwrap();
-        let track = soundcraft_model::TrackId(t);
+        let track = snipesound_model::TrackId(t);
         for slot in 0..2 {
             app.run("mix.insert", json!({"track": t, "slot": slot, "plugin": "compressor"})).unwrap();
         }
-        let player = soundcraft_playback::Player::new(std::sync::Arc::new(app.engine.session().clone()));
+        let player = snipesound_playback::Player::new(std::sync::Arc::new(app.engine.session().clone()));
         let open: Vec<_> = (0..2).map(|_| std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false))).collect();
         for (slot, flag) in open.iter().enumerate() {
             player.set_editor(track, slot, Box::new(Editor(flag.clone())));
@@ -974,7 +974,7 @@ mod tests {
         }
     }
 
-    impl soundcraft_dsp::PluginEditor for SlowWindow {
+    impl snipesound_dsp::PluginEditor for SlowWindow {
         fn open(&mut self) -> Result<(), String> {
             Ok(())
         }
@@ -999,7 +999,7 @@ mod tests {
     fn a_moved_plugin_keeps_the_last_edit_of_a_window_still_waiting_for_its_turn() {
         for moved in 0..2 {
             let (mut app, t, _) = app_with_editors();
-            let track = soundcraft_model::TrackId(t);
+            let track = snipesound_model::TrackId(t);
             let player = app.player.as_ref().unwrap();
             let turned = [(); 2].map(|()| std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)));
             for (slot, turned) in turned.iter().enumerate() {
@@ -1018,18 +1018,18 @@ mod tests {
     #[test]
     fn undo_takes_back_an_instruments_turn_from_a_window_still_waiting_for_its_turn() {
         for frames in 1..=2 {
-            let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+            let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
             let t = app.run("track.new", json!({"name": "Keys", "kind": "instrument"})).unwrap()["tracks"][0].as_u64().unwrap();
-            let track = soundcraft_model::TrackId(t);
+            let track = snipesound_model::TrackId(t);
             app.run("mix.insert", json!({"track": t, "slot": 0, "plugin": "compressor"})).unwrap();
             let plugin = app.engine.session().track(track).unwrap().instrument.clone().unwrap().plugin;
-            let param = &soundcraft_dsp::plugin_info(&plugin).unwrap().params[0];
+            let param = &snipesound_dsp::plugin_info(&plugin).unwrap().params[0];
             app.run("mix.insert_param", json!({"track": t, "slot": "instrument", "param": param.id, "value": param.min})).unwrap();
             app.run("track.rename", json!({"track": t, "name": "Piano"})).unwrap();
-            let player = soundcraft_playback::Player::new(std::sync::Arc::new(app.engine.session().clone()));
+            let player = snipesound_playback::Player::new(std::sync::Arc::new(app.engine.session().clone()));
             let turned = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
             player.set_editor(track, 0, SlowWindow::new(&Default::default(), ("threshold", -12.0)));
-            player.set_editor(track, soundcraft_mix::INSTRUMENT_SLOT, SlowWindow::new(&turned, (param.id, param.max)));
+            player.set_editor(track, snipesound_mix::INSTRUMENT_SLOT, SlowWindow::new(&turned, (param.id, param.max)));
             for _ in 0..frames {
                 assert!(player.idle().is_empty(), "a frame before the knob is turned");
             }
@@ -1050,7 +1050,7 @@ mod tests {
         for slot in 0..2 {
             app.run("mix.insert", json!({"track": t, "slot": slot, "plugin": "chorus"})).unwrap();
             app.run("window.plugin", json!({"track": t, "slot": slot, "keep": true})).unwrap();
-            assert!(app.plugin_window_role((soundcraft_model::TrackId(t), slot)).is_some());
+            assert!(app.plugin_window_role((snipesound_model::TrackId(t), slot)).is_some());
         }
         assert!(!is_open(0) && !is_open(1), "the player still holds the old instances");
         app.open_inserted();
@@ -1064,12 +1064,12 @@ mod tests {
         app.last_rev = app.engine.revision;
         app.last_gen_count = app.engine.state_generation_count();
         // A new audio track is mono, so this is a real width change: it moves the revision, not the generations.
-        assert_eq!(app.engine.session().track(soundcraft_model::TrackId(t)).unwrap().format, soundcraft_model::ChannelFormat::Mono);
+        assert_eq!(app.engine.session().track(snipesound_model::TrackId(t)).unwrap().format, snipesound_model::ChannelFormat::Mono);
         app.run("track.change_width", json!({"tracks": [t], "format": "stereo"})).unwrap();
         assert_ne!(app.last_rev, app.engine.revision, "the width change reached the document");
         assert_eq!(app.last_gen_count, app.engine.state_generation_count());
         app.run("window.plugin", json!({"track": t, "slot": 0})).unwrap();
-        assert!(app.plugin_window_role((soundcraft_model::TrackId(t), 0)).is_some());
+        assert!(app.plugin_window_role((snipesound_model::TrackId(t), 0)).is_some());
         assert!(!open[0].load(std::sync::atomic::Ordering::Relaxed), "the editor of the instance the player is about to replace stays closed");
         app.open_inserted();
         assert!(open[0].load(std::sync::atomic::Ordering::Relaxed), "the editor opens once the player has caught up");

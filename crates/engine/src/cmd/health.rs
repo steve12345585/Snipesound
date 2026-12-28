@@ -196,13 +196,13 @@ mod tests {
     /// has to name them, on every playlist.
     #[test]
     fn names_clips_whose_track_plays_fewer_channels() {
-        use soundcraft_model::{ChannelFormat, FileFormat, Session, TrackKind};
+        use snipesound_model::{ChannelFormat, FileFormat, Session, TrackKind};
         let mut s = Session::default();
         let t = s.add_track(TrackKind::Audio, ChannelFormat::Stereo, Some("FX"));
         for (name, channels) in [("Wide", 2), ("Narrow", 1)] {
             let buf = AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.1; 100]; channels] };
             let src = crate::io::add_source(&mut s, name, buf, None, FileFormat::Wav);
-            let mut take = soundcraft_model::Playlist::new(name);
+            let mut take = snipesound_model::Playlist::new(name);
             take.clips.push(Clip::audio(s.new_clip_id(), name, src, 0, 0, 100));
             s.track_mut(t).unwrap().playlists.push(take);
         }

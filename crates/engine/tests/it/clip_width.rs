@@ -2,13 +2,13 @@
 //! would play fewer of them.
 
 use serde_json::{Value, json};
-use soundcraft_engine::Engine;
-use soundcraft_engine::edit as ops;
-use soundcraft_model::{ChannelFormat, Clip, ClipId, FileFormat, Session, SourceId, TrackId, TrackKind};
+use snipesound_engine::Engine;
+use snipesound_engine::edit as ops;
+use snipesound_model::{ChannelFormat, Clip, ClipId, FileFormat, Session, SourceId, TrackId, TrackKind};
 
 fn file(s: &mut Session, channels: usize) -> SourceId {
     let buf = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.1; 1000]; channels] };
-    soundcraft_engine::io::add_source(s, &format!("{channels}ch"), buf, None, FileFormat::Wav)
+    snipesound_engine::io::add_source(s, &format!("{channels}ch"), buf, None, FileFormat::Wav)
 }
 
 /// Audio tracks of these formats, top to bottom, each with a clip of a file with that many channels (none for 0).
@@ -114,7 +114,7 @@ fn midi_clips_move_to_a_narrower_track() {
     let keys = s.add_track(TrackKind::Instrument, ChannelFormat::Stereo, None);
     let midi = s.add_track(TrackKind::Midi, ChannelFormat::Mono, None);
     let clip = s.new_clip_id();
-    ops::place_clip(&mut s, keys, Clip::midi(clip, "Notes", 0, 1000, soundcraft_midi::Sequence::default()));
+    ops::place_clip(&mut s, keys, Clip::midi(clip, "Notes", 0, 1000, snipesound_midi::Sequence::default()));
     let mut e = Engine::new(s);
     e.execute("edit.move_clips_down", &json!({"clips": [clip.0]})).unwrap();
     assert_eq!(track_of(&e, clip), midi);

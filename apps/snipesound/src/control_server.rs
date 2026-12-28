@@ -4,7 +4,7 @@
 //! connection is closed.
 //!
 //! Each run makes a fresh token in a file only the user can read
-//! (`soundcraft_automation::control_token`), and a connection must sign in with it before its
+//! (`snipesound_automation::control_token`), and a connection must sign in with it before its
 //! first request (`craft_automation::security::ServerHandshake`: the challenge handshake, or
 //! `auth {token}`); anything else is refused and the connection closed. Sign-in must finish within
 //! [`AUTH_DEADLINE`], with lines of at most [`MAX_AUTH_LINE`]; after it, a connection idle for
@@ -45,7 +45,7 @@ const AUTH_DEADLINE: Duration = security::AUTH_DEADLINE;
 const MAX_AUTH_LINE: usize = security::MAX_REQUEST_BYTES;
 /// A signed-in connection that sends nothing for this long is closed, giving back its slot. Long,
 /// because `mcp --connect` keeps its connection between an agent's tool calls.
-const IDLE_TIMEOUT: Duration = soundcraft_automation::control_token::IDLE_CLOSE;
+const IDLE_TIMEOUT: Duration = snipesound_automation::control_token::IDLE_CLOSE;
 
 /// How long a request waits for its reply before its client is told it timed out.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(90);
@@ -69,7 +69,7 @@ static TOKEN_FILE: Mutex<Option<PathBuf>> = Mutex::new(None);
 pub fn remove_token() {
     let taken = TOKEN_FILE.lock().map(|mut file| file.take()).unwrap_or_else(|poisoned| poisoned.into_inner().take());
     if let Some(path) = taken {
-        soundcraft_automation::control_token::remove(&path);
+        snipesound_automation::control_token::remove(&path);
     }
 }
 
@@ -421,15 +421,15 @@ mod tests {
         }
     }
 
-    /// `Remote`'s challenge handshake, the one `soundcraft-cli app` signs in with, is accepted, and
+    /// `Remote`'s challenge handshake, the one `snipesound-cli app` signs in with, is accepted, and
     /// a client holding another token is refused.
     #[test]
     fn the_cli_signs_in_with_the_challenge_handshake() {
         let addr = serve_echo();
-        let mut remote = soundcraft_automation::Remote::agents(addr.port(), TOKEN.into()).unwrap();
+        let mut remote = snipesound_automation::Remote::agents(addr.port(), TOKEN.into()).unwrap();
         assert_eq!(remote.request("ping", json!({})).unwrap(), Value::Null);
         let other = security::generate_token().unwrap();
-        assert!(soundcraft_automation::Remote::agents(addr.port(), other).is_err());
+        assert!(snipesound_automation::Remote::agents(addr.port(), other).is_err());
     }
 
     /// A connection that doesn't sign in in time is closed, giving back its slot.

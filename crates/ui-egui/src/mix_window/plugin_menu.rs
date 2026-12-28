@@ -71,7 +71,7 @@ pub(super) fn plugin_menu_with_search(app: &mut SoundApp, ui: &mut Ui, id: Track
 /// they were when the menu opened or a host finished its first scan. Hidden plugins are left out of the menus'
 /// lists but still found by their search.
 pub(super) struct MenuMarks {
-    marks: soundcraft_engine::plugin_catalog::SavedMarks,
+    marks: snipesound_engine::plugin_catalog::SavedMarks,
     hosts: std::sync::Arc<HostLists>,
 }
 
@@ -109,18 +109,18 @@ struct HostLists {
 }
 
 fn generations() -> (u64, u64) {
-    (soundcraft_clap_host::published_version(), soundcraft_vst3_host::published_version())
+    (snipesound_clap_host::published_version(), snipesound_vst3_host::published_version())
 }
 
 impl HostLists {
     fn clap() -> Option<Vec<Hosted>> {
-        soundcraft_clap_host::cached().map(|l| {
+        snipesound_clap_host::cached().map(|l| {
             l.into_iter().map(|d| Hosted { id: d.id, name: d.name, vendor: d.vendor, instrument: d.is_instrument, format: "CLAP" }).collect()
         })
     }
 
     fn vst3() -> Option<Vec<Hosted>> {
-        soundcraft_vst3_host::cached().map(|l| {
+        snipesound_vst3_host::cached().map(|l| {
             l.into_iter().map(|d| Hosted { id: d.id, name: d.name, vendor: d.vendor, instrument: d.is_instrument, format: "VST3" }).collect()
         })
     }
@@ -128,7 +128,7 @@ impl HostLists {
     /// The hosts' lists; Audio Units only while `au_on` (listing them reads the system's component list).
     fn read(au_on: bool) -> Self {
         let au = if cfg!(target_os = "macos") && au_on {
-            soundcraft_au_host::scan()
+            snipesound_au_host::scan()
                 .into_iter()
                 .map(|d| Hosted { id: d.id, name: d.name, vendor: d.vendor, instrument: d.is_instrument, format: "AU" })
                 .collect()
@@ -165,7 +165,7 @@ impl MenuMarks {
             }
             None => {
                 let _ = app.engine.execute("plugins.list", &json!({}));
-                let au_on = app.engine.plugin_marks().format_on(soundcraft_engine::plugin_catalog::Format::Au);
+                let au_on = app.engine.plugin_marks().format_on(snipesound_engine::plugin_catalog::Format::Au);
                 let h = std::sync::Arc::new(HostLists::read(au_on));
                 ui.data_mut(|d| d.insert_temp(key, h.clone()));
                 h
@@ -180,7 +180,7 @@ impl MenuMarks {
 
     /// Whether a host's format (as the menus name it) is switched on; a plugin of one switched off isn't offered.
     fn on(&self, format: &str) -> bool {
-        use soundcraft_engine::plugin_catalog::Format;
+        use snipesound_engine::plugin_catalog::Format;
         let format = match format {
             "CLAP" => Format::Clap,
             "VST3" => Format::Vst3,
@@ -225,7 +225,7 @@ impl MenuMarks {
 fn favorites(ui: &mut Ui, marks: &MenuMarks, instruments: bool) -> Option<String> {
     let wanted = |id: &str, instrument: bool| instrument == instruments && marks.favorite(id) && !marks.hidden(id);
     let mut list: Vec<(String, String)> =
-        soundcraft_dsp::plugins().iter().filter(|p| wanted(p.id, p.is_instrument)).map(|p| (p.id.to_string(), p.name.to_string())).collect();
+        snipesound_dsp::plugins().iter().filter(|p| wanted(p.id, p.is_instrument)).map(|p| (p.id.to_string(), p.name.to_string())).collect();
     list.extend(marks.hosted().filter(|d| wanted(&d.id, d.instrument)).map(|d| (d.id.clone(), d.full_name())));
     if list.is_empty() {
         return None;
@@ -410,10 +410,10 @@ pub(crate) enum Kept {
 /// with no live instance is made again.
 pub(crate) fn keep_held(app: &mut SoundApp, id: TrackId, slot: usize, plugin: &str) -> Option<Kept> {
     let track = app.engine.session().track(id)?;
-    let instrument = slot == soundcraft_mix::INSTRUMENT_SLOT;
+    let instrument = slot == snipesound_mix::INSTRUMENT_SLOT;
     let held = if instrument { track.instrument.as_ref() } else { track.mixer.inserts.get(slot)?.as_ref() };
     let held = held.filter(|i| i.plugin == plugin)?;
-    let dead = soundcraft_mix::is_third_party(plugin) && app.player.as_ref().is_some_and(|p| p.state_generation(id, slot).is_none());
+    let dead = snipesound_mix::is_third_party(plugin) && app.player.as_ref().is_some_and(|p| p.state_generation(id, slot).is_none());
     if !dead {
         return Some(Kept::Running);
     }
@@ -435,7 +435,7 @@ pub(crate) fn pick_held(app: &mut SoundApp, id: TrackId, slot: usize, plugin: &s
 }
 
 pub(crate) fn pick_instrument(app: &mut SoundApp, id: TrackId, plugin: &str) {
-    let slot = soundcraft_mix::INSTRUMENT_SLOT;
+    let slot = snipesound_mix::INSTRUMENT_SLOT;
     if let Some(kept) = keep_held(app, id, slot, plugin) {
         let name = plugin_info(plugin).map_or(plugin, |p| p.name);
         let track = app.engine.session().track(id).map(|t| t.name.clone()).unwrap_or_default();
@@ -548,7 +548,7 @@ fn run_pick(app: &mut SoundApp, ui: &Ui, cmd: &str, params: serde_json::Value) {
 /// order the single-kind picker uses.
 #[derive(Default)]
 struct SearchSide<'a> {
-    built_in: Vec<&'static soundcraft_dsp::PluginInfo>,
+    built_in: Vec<&'static snipesound_dsp::PluginInfo>,
     hosted: Vec<&'a Hosted>,
     order: Vec<(bool, usize)>,
     favorites: usize,
@@ -556,8 +556,8 @@ struct SearchSide<'a> {
 
 impl<'a> SearchSide<'a> {
     fn matches(search: &MenuSearch, instruments: bool, marks: &'a MenuMarks) -> Self {
-        let mut built_in: Vec<&soundcraft_dsp::PluginInfo> =
-            soundcraft_dsp::plugins().iter().copied().filter(|p| p.is_instrument == instruments && search.matches(p.name)).collect();
+        let mut built_in: Vec<&snipesound_dsp::PluginInfo> =
+            snipesound_dsp::plugins().iter().copied().filter(|p| p.is_instrument == instruments && search.matches(p.name)).collect();
         built_in.sort_by_cached_key(|p| p.name.to_lowercase());
         marks.arrange(&mut built_in, |p| p.id, true);
         // Matched on the menu's own lists, borrowed: nothing is copied but the matches' references.
@@ -632,7 +632,7 @@ fn plugin_search(ui: &mut Ui, search: &MenuSearch, instruments: bool) -> Option<
         // The note is on screen before the click. The click still closes this menu; reopening it
         // shows the progress or the list. The scan itself runs in the background, or, without
         // helper processes, on this thread after the note has been shown.
-        if (clap && soundcraft_clap_host::scans_in_process()) || (vst3 && soundcraft_vst3_host::scans_in_process()) {
+        if (clap && snipesound_clap_host::scans_in_process()) || (vst3 && snipesound_vst3_host::scans_in_process()) {
             ui.label(in_process_scan_note());
         }
         ui.horizontal(|ui| {
@@ -801,11 +801,11 @@ fn hosted_menus(ui: &mut Ui, instruments: bool, marks: &MenuMarks) -> Option<Str
             ui,
             crate::localization::text("CLAP"),
             marks.hosts.clap.as_ref(),
-            soundcraft_clap_host::scans_in_process() && !soundcraft_clap_host::is_scanned(),
+            snipesound_clap_host::scans_in_process() && !snipesound_clap_host::is_scanned(),
             "Scan CLAP",
-            || match soundcraft_clap_host::scan_in_background() {
-                soundcraft_clap_host::ScanState::Ready(_) => (0, 0),
-                soundcraft_clap_host::ScanState::Scanning { done, total } => (done, total),
+            || match snipesound_clap_host::scan_in_background() {
+                snipesound_clap_host::ScanState::Ready(_) => (0, 0),
+                snipesound_clap_host::ScanState::Scanning { done, total } => (done, total),
             },
             "No CLAP plugins found",
         );
@@ -815,11 +815,11 @@ fn hosted_menus(ui: &mut Ui, instruments: bool, marks: &MenuMarks) -> Option<Str
             ui,
             crate::localization::text("VST3"),
             marks.hosts.vst3.as_ref(),
-            soundcraft_vst3_host::scans_in_process() && !soundcraft_vst3_host::is_scanned(),
+            snipesound_vst3_host::scans_in_process() && !snipesound_vst3_host::is_scanned(),
             "Scan VST3",
-            || match soundcraft_vst3_host::scan_in_background() {
-                soundcraft_vst3_host::ScanState::Ready(_) => (0, 0),
-                soundcraft_vst3_host::ScanState::Scanning { done, total } => (done, total),
+            || match snipesound_vst3_host::scan_in_background() {
+                snipesound_vst3_host::ScanState::Ready(_) => (0, 0),
+                snipesound_vst3_host::ScanState::Scanning { done, total } => (done, total),
             },
             "No VST3 plugins found",
         );
@@ -944,7 +944,7 @@ mod tests {
 
     #[test]
     fn a_held_plugin_picked_again_is_reloaded_only_when_it_has_no_instance() {
-        let mut engine = soundcraft_engine::Engine::default();
+        let mut engine = snipesound_engine::Engine::default();
         engine.execute("track.new", &json!({"name": "Voice"})).unwrap();
         let track = engine.session().tracks[0].id;
         for slot in [0, 1, 2] {
@@ -955,7 +955,7 @@ mod tests {
             let ins = engine.session_mut().tracks[0].mixer.inserts[slot].as_mut().unwrap();
             (ins.plugin, ins.state) = (missing.into(), Some(state.into()));
         }
-        let player = soundcraft_playback::Player::with_generations(engine.session_arc(), engine.state_generations(), &Default::default());
+        let player = snipesound_playback::Player::with_generations(engine.session_arc(), engine.state_generations(), &Default::default());
         let mut app = crate::SoundApp::new(engine, Some(player), crate::Services::default());
         let before = app.engine.session().tracks[0].mixer.inserts.clone();
         let generation = |app: &crate::SoundApp, slot| app.engine.state_generation(track, slot);
@@ -974,16 +974,16 @@ mod tests {
 
     #[test]
     fn a_held_instrument_picked_again_is_reloaded_when_it_has_no_instance() {
-        let mut engine = soundcraft_engine::Engine::default();
+        let mut engine = snipesound_engine::Engine::default();
         engine.execute("track.new", &json!({"name": "Keys", "kind": "instrument"})).unwrap();
         let track = engine.session().tracks[0].id;
         engine.execute("mix.instrument", &json!({"track": track.0, "plugin": "sampler"})).unwrap();
         let missing = "au:no.such.plugin";
         let ins = engine.session_mut().tracks[0].instrument.as_mut().unwrap();
         (ins.plugin, ins.state) = (missing.into(), Some("c3RhdGU=".into()));
-        let player = soundcraft_playback::Player::with_generations(engine.session_arc(), engine.state_generations(), &Default::default());
+        let player = snipesound_playback::Player::with_generations(engine.session_arc(), engine.state_generations(), &Default::default());
         let mut app = crate::SoundApp::new(engine, Some(player), crate::Services::default());
-        let slot = soundcraft_mix::INSTRUMENT_SLOT;
+        let slot = snipesound_mix::INSTRUMENT_SLOT;
         let (before, was) = (app.engine.session().tracks[0].instrument.clone(), app.engine.state_generation(track, slot));
         pick_instrument(&mut app, track, missing);
         assert_ne!(app.engine.state_generation(track, slot), was, "made again: {}", app.ui.status);

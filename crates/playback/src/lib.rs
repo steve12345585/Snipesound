@@ -213,7 +213,7 @@ enum Cmd {
     CutAuditions(usize),
     #[cfg(test)]
     Forget(Vec<TrackId>),
-    /// Bands held soloed for listening, outside the session (see [`soundcraft_mix::BandAudition`]).
+    /// Bands held soloed for listening, outside the session (see [`snipesound_mix::BandAudition`]).
     Auditions(Auditions),
     /// Start the loudness measurement of the main mix again from nothing.
     ResetLoudness,
@@ -355,7 +355,7 @@ fn spawn_open(open: impl FnOnce() -> Tried + Send + 'static) -> std::io::Result<
     let (answer, answered) = mpsc::channel();
     let running = Arc::new(());
     let token = Arc::downgrade(&running);
-    std::thread::Builder::new().name("soundcraft-audio-open".into()).spawn(move || {
+    std::thread::Builder::new().name("snipesound-audio-open".into()).spawn(move || {
         let _running = running;
         // Nobody listening: the player was replaced meanwhile, and the stream closes here.
         let _ = answer.send(open());
@@ -903,7 +903,7 @@ impl Player {
 
     /// Whether the player keeps its instance in this slot when it takes a session that needs
     /// `spec` there: `(plugin id, channel count, state generation)` (see
-    /// [`soundcraft_mix::instance_specs`]), or `None` for a slot with no instance of that kind.
+    /// [`snipesound_mix::instance_specs`]), or `None` for a slot with no instance of that kind.
     /// False when taking that session replaces or drops the instance.
     pub fn holds_instance(&self, track: TrackId, slot: usize, spec: Option<(&str, usize, u64)>) -> bool {
         self.side().holds((track, slot), spec)
@@ -956,7 +956,7 @@ impl Player {
 
     /// Gives every open editor window its turn, where [`Self::idle`] leaves some for the next frame.
     /// For just before the last [`Self::idle`] that counts, as when the instances are about to be
-    /// replaced; not for every frame, since slow windows hold SoundCraft up meanwhile.
+    /// replaced; not for every frame, since slow windows hold SnipeSound up meanwhile.
     pub fn service_every_window(&self) {
         self.side().service_every_window();
     }
@@ -1019,7 +1019,7 @@ impl Player {
         self.side().editors.get(&(track, slot)).is_some_and(|e| e.is_open())
     }
 
-    /// Hides the open editor windows while SoundCraft asks something, or brings them back (see
+    /// Hides the open editor windows while SnipeSound asks something, or brings them back (see
     /// `PluginEditor::set_aside`). Main thread only.
     pub fn set_editors_aside(&self, aside: bool) {
         for e in self.side().editors.values_mut() {
@@ -1056,7 +1056,7 @@ impl Player {
         }
     }
 
-    /// Tells the player that a value of the plugin in this slot was just set in SoundCraft's own panel,
+    /// Tells the player that a value of the plugin in this slot was just set in SnipeSound's own panel,
     /// so the others it moves count as edits. [`Player::editor_set_param`] does this by itself.
     pub fn value_set(&self, track: TrackId, slot: usize) {
         self.side().value_set((track, slot));
@@ -1143,8 +1143,8 @@ impl Player {
     /// its next block, also while the transport is stopped. False when the queue was full: the
     /// note is dropped, and every auditioned note is released at the next block, as the dropped
     /// one may have been a release. With the silent clock (no device) nothing is heard.
-    pub fn audition(&self, track: TrackId, event: soundcraft_mix::AuditionEvent) -> bool {
-        self.shared.audition.push(soundcraft_mix::Audition { track, event })
+    pub fn audition(&self, track: TrackId, event: snipesound_mix::AuditionEvent) -> bool {
+        self.shared.audition.push(snipesound_mix::Audition { track, event })
     }
 
     /// Listen to a file that is not in the session, from second `at` of it on: `open` opens it, on a thread of its own, and
@@ -1217,7 +1217,7 @@ impl Player {
         self.asked.ask(&self.tx, Some(false), None, Cmd::Stop);
     }
 
-    /// Hold `a` over the instances it names (see [`soundcraft_mix::BandAudition`]) until the next
+    /// Hold `a` over the instances it names (see [`snipesound_mix::BandAudition`]) until the next
     /// call; the session is not touched.
     pub fn set_auditions(&self, a: Auditions) {
         let mut side = self.side();

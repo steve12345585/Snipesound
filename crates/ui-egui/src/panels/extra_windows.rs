@@ -58,7 +58,7 @@ pub fn run(app: &mut SoundApp, id: &str, p: &Value) -> Option<Value> {
     Some(match id {
         "window.renderer" => flag(&mut app.extra.show_renderer),
         "window.loudness" => flag(&mut app.extra.show_loudness),
-        "meters.loudness" => loudness_json(app.player.as_ref().map(soundcraft_playback::Player::loudness)),
+        "meters.loudness" => loudness_json(app.player.as_ref().map(snipesound_playback::Player::loudness)),
         "meters.loudness_reset" => {
             reset_loudness(app);
             loudness_json(app.player.is_some().then(Loudness::default))
@@ -172,7 +172,7 @@ fn renderer(app: &mut SoundApp, ctx: &egui::Context) {
 /// A measured level, or `None` while there is nothing to report: the meter reads its floor
 /// (`MIN_DB`) until it has measured something.
 fn measured(db: f32) -> Option<f32> {
-    (db.is_finite() && db > soundcraft_dsp::MIN_DB).then_some(db)
+    (db.is_finite() && db > snipesound_dsp::MIN_DB).then_some(db)
 }
 
 /// What `meters.loudness` answers: each value in LUFS (the true peak in dBTP), `null` until it
@@ -294,13 +294,13 @@ mod tests {
     #[test]
     fn a_reading_is_named_by_its_label_and_value() {
         assert_eq!(reading_name("Integrated", -22.25, "LUFS"), "Integrated: -22.2 LUFS");
-        assert_eq!(reading_name("True peak", soundcraft_dsp::MIN_DB, "dBTP"), "True peak: not measured");
+        assert_eq!(reading_name("True peak", snipesound_dsp::MIN_DB, "dBTP"), "True peak: not measured");
     }
 
     #[test]
     fn a_very_quiet_peak_above_the_meter_floor_is_still_a_reading() {
         assert_eq!(measured(-126.0), Some(-126.0));
-        assert_eq!(measured(soundcraft_dsp::MIN_DB), None);
+        assert_eq!(measured(snipesound_dsp::MIN_DB), None);
         assert_eq!(reading_name("True peak", -126.0, "dBTP"), "True peak: -126.0 dBTP");
     }
 }

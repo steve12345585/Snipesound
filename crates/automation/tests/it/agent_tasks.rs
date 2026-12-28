@@ -279,7 +279,7 @@ impl Drop for TempDir {
 fn bounce_mix_takes_a_numeric_bit_depth() {
     let mut s = Server::new(Headless::new(Engine::default()));
     tool(&mut s, "new_session", json!({"template": "demo"}));
-    let tmp = TempDir::new("soundcraft-bit-depth");
+    let tmp = TempDir::new("snipesound-bit-depth");
     let dir = &tmp.0;
     let bounce = |s: &mut Server<Headless>, file: &str, bit_depth: Value| {
         let path = dir.join(file);
@@ -300,7 +300,7 @@ fn bounce_mix_takes_a_numeric_bit_depth() {
 fn bounce_mix_refuses_an_unsupported_bit_depth() {
     let mut s = Server::new(Headless::new(Engine::default()));
     tool(&mut s, "new_session", json!({"template": "demo"}));
-    let tmp = TempDir::new("soundcraft-bad-bit-depth");
+    let tmp = TempDir::new("snipesound-bad-bit-depth");
     let dir = &tmp.0;
     for (i, bit_depth) in [json!(8), json!(20), json!("8"), json!("24-bit")].into_iter().enumerate() {
         let path = dir.join(format!("mix{i}.wav"));

@@ -225,11 +225,11 @@ fn header_field(output: &FullOutput, label: &str) -> [Color32; 2] {
 /// The id that stands for the name of a plugin that isn't installed is text like any other.
 #[test]
 fn the_id_of_a_plugin_that_is_not_installed_reads_in_its_slot() {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     app.run("track.new", json!({"kind": "instrument", "name": "Keys"})).unwrap();
-    let missing = |id: &str| Some(soundcraft_model::Insert::new(id));
+    let missing = |id: &str| Some(snipesound_model::Insert::new(id));
     let keys = &mut app.engine.session_mut().tracks[0];
-    keys.height = soundcraft_model::TrackHeight::Large;
+    keys.height = snipesound_model::TrackHeight::Large;
     keys.instrument = missing("clap:keys");
     keys.mixer.inserts[0] = missing("clap:on");
     keys.mixer.inserts[1] = missing("clap:off");
@@ -239,7 +239,7 @@ fn the_id_of_a_plugin_that_is_not_installed_reads_in_its_slot() {
     }
     let mut harness = egui_kittest::Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(ui.ctx());

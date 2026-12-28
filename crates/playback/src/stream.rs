@@ -262,7 +262,7 @@ pub(crate) fn first_open<D, C, S>(
 /// device is often one pair of an interface (WASAPI lists "Analog (3+4)" apart) or a desktop
 /// output that may upmix, and only the main mix's width opens.
 pub(crate) fn output_width(host: &str, main_width: u16) -> u16 {
-    if host == "CoreAudio" { soundcraft_mix::MAX_HARDWARE_CHANNELS as u16 } else { main_width }
+    if host == "CoreAudio" { snipesound_mix::MAX_HARDWARE_CHANNELS as u16 } else { main_width }
 }
 
 /// Configure `device` for output at the chosen rate (else the session rate) if possible, in the

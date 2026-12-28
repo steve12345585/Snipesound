@@ -7,7 +7,7 @@ use super::Roll;
 use crate::SoundApp;
 use egui::{Rect, Stroke, pos2};
 use serde_json::json;
-use soundcraft_model::ClipId;
+use snipesound_model::ClipId;
 
 /// Width of the ticks that turn the two range lines into brackets.
 const BRACKET: f32 = 5.0;
@@ -63,7 +63,7 @@ pub(super) fn run(app: &mut SoundApp, g: &Roll<'_>, cid: ClipId, action: RangeAc
         (RangeAction::Start(at), range) => select(app, cid, at, range.filter(|r| r.1 > at).map_or(g.len_ticks, |r| r.1)),
         (RangeAction::End(at), range) => select(app, cid, range.filter(|r| r.0 < at).map_or(0, |r| r.0), at),
         (RangeAction::SelectNotes, Some((a, b))) => {
-            let inside = |n: &soundcraft_midi::Note| n.start < b && n.start.saturating_add(n.length) > a;
+            let inside = |n: &snipesound_midi::Note| n.start < b && n.start.saturating_add(n.length) > a;
             app.midi.selected = g.sequence.notes.iter().enumerate().filter(|(_, n)| inside(n)).map(|(i, _)| i).collect();
         }
         (RangeAction::Delete | RangeAction::CloseGap, Some((a, b))) => {

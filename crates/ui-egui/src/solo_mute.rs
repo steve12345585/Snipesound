@@ -107,7 +107,7 @@ pub(crate) fn record_hint(video: bool, safe: bool) -> String {
 pub(crate) fn record_input_click(app: &mut SoundApp, track: TrackId, mods: Modifiers, cmd: &str, lit: bool) {
     let s = app.engine.session();
     let record = cmd == "mix.record_arm";
-    let safe = soundcraft_engine::record_safe::is_on(s, track);
+    let safe = snipesound_engine::record_safe::is_on(s, track);
     let (cmd, lit) = if record && mods.command { ("mix.record_safe", safe) } else { (cmd, lit) };
     let video = |id: &TrackId| s.track(*id).is_some_and(|t| t.kind == TrackKind::Video);
     let records = |id: &TrackId| s.track(*id).is_some_and(|t| t.kind.has_playlist()) && (lit || !video(id));

@@ -73,7 +73,7 @@ pub fn specs() -> Vec<CommandSpec> {
             let missing = crate::io::open_session(e, &path)?;
             Ok(json!({"missing": missing}))
         }),
-        cmd!(query "session.recovery.list", "List Unsaved Work", [], None, "{} → searched (folders), autosaving, autosave_error?, not_searched?, found: [{dir, name, session_file, autosaved_unix, unfinished_recording, session_file_newer}], newest first: work a SoundCraft that crashed or closed left unsaved", always, |e, _| crate::recovery::list(e)),
+        cmd!(query "session.recovery.list", "List Unsaved Work", [], None, "{} → searched (folders), autosaving, autosave_error?, not_searched?, found: [{dir, name, session_file, autosaved_unix, unfinished_recording, session_file_newer}], newest first: work a SnipeSound that crashed or closed left unsaved", always, |e, _| crate::recovery::list(e)),
         cmd!(noundo "session.recovery.open", "Recover Unsaved Work", [], None, "{dir: from session.recovery.list, replace?: false (true drops the open session's unsaved changes)} → name, path (null: save it as a new session), missing, removed (the recovery folder goes once all of it is safe in this session's own autosave)", always, |e, p| {
             let left = crate::recovery::target(e, "session.recovery.open", p, e.is_dirty())?;
             crate::recovery::open(e, &left)
@@ -130,7 +130,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     .filter_map(|id| e.session().track(*id))
                     .flat_map(|t| t.clips())
                     .map(|c| match &c.content {
-                        soundcraft_model::ClipContent::Midi { sequence } => sequence.sysex.len(),
+                        snipesound_model::ClipContent::Midi { sequence } => sequence.sysex.len(),
                         _ => 0,
                     })
                     .sum();
@@ -356,7 +356,7 @@ fn ltc_rate(e: &Engine, p: &Value, id: &str) -> Result<FrameRate> {
                 .ok_or_else(|| bad(id, format!("unknown frame rate `{label}`")))?
         }
     };
-    if !soundcraft_ltc::is_supported(rate) {
+    if !snipesound_ltc::is_supported(rate) {
         return Err(bad(id, format!("LTC does not support {}", rate.label())));
     }
     Ok(rate)
@@ -368,7 +368,7 @@ fn detect_ltc_rate(channel: &[f32], sample_rate: SampleRate, speed: f64, fallbac
     let mut best_count = 0usize;
     let mut best_matches = false;
     let mut rates = vec![fallback];
-    rates.extend(soundcraft_ltc::SUPPORTED_RATES.into_iter().filter(|rate| *rate != fallback));
+    rates.extend(snipesound_ltc::SUPPORTED_RATES.into_iter().filter(|rate| *rate != fallback));
     for rate in rates {
         let mut decoder = Decoder::new(sample_rate, rate);
         decoder.set_speed(speed);
@@ -435,7 +435,7 @@ fn read_ltc(e: &mut Engine, p: &Value) -> Result<Value> {
     let rate = match explicit_rate {
         Some(rate) => rate,
         None => {
-            let fallback = if soundcraft_ltc::is_supported(e.session().frame_rate) { e.session().frame_rate } else { FrameRate::Fps30 };
+            let fallback = if snipesound_ltc::is_supported(e.session().frame_rate) { e.session().frame_rate } else { FrameRate::Fps30 };
             detect_ltc_rate(channel, sample_rate, speed, fallback)
         }
     };
@@ -497,9 +497,9 @@ fn new_session(e: &mut Engine, p: &Value) -> Result<Value> {
         SampleRate::new(i64_or(p, "sample_rate", 48_000).clamp(0, i64::from(u32::MAX)) as u32).map_err(|err| bad("session.new", err.to_string()))?;
     let bit_depth = match p.get("bit_depth").map(Value::to_string).as_deref().map(|depth| depth.trim_matches('"')) {
         None => None,
-        Some("16") => Some(soundcraft_model::BitDepthSetting::Int16),
-        Some("24") => Some(soundcraft_model::BitDepthSetting::Int24),
-        Some("32" | "32f") => Some(soundcraft_model::BitDepthSetting::Float32),
+        Some("16") => Some(snipesound_model::BitDepthSetting::Int16),
+        Some("24") => Some(snipesound_model::BitDepthSetting::Int24),
+        Some("32" | "32f") => Some(snipesound_model::BitDepthSetting::Float32),
         Some(_) => return Err(bad("session.new", "bit_depth must be 16, 24, 32, or \"32f\"")),
     };
     let mut s = match str_param(p, "template").map(str::trim) {
@@ -585,7 +585,7 @@ fn keep_used_media(s: &mut Session) {
     }
     s.sources.retain(|src| audio.contains(&src.id));
     s.videos.retain(|v| movies.contains(&v.id));
-    s.midi_originals.retain(|clip, _| clips.contains(&soundcraft_model::ClipId(*clip)));
+    s.midi_originals.retain(|clip, _| clips.contains(&snipesound_model::ClipId(*clip)));
     s.auto_names.retain(|id, _| schemes.contains(id));
     // As when a file is cleared from the Clip List: nothing is left for the room tone to play.
     if s.room_tone.is_some_and(|t| !audio.contains(&t.source)) {
@@ -643,7 +643,7 @@ fn configure_media(e: &mut Engine, params: &Value) -> Result<Value> {
 #[cfg(any(unix, windows))]
 fn source_locations(e: &mut Engine, _: &Value) -> Result<Value> {
     let s = e.session();
-    let row = |src: &soundcraft_model::Source| {
+    let row = |src: &snipesound_model::Source| {
         let location = src.reference.location.as_ref();
         json!({
             "source": src.id,
@@ -845,7 +845,7 @@ fn fold_down_param(p: &Value, id: &str) -> Result<bool> {
 }
 
 /// The range to bounce. A `start` alone goes on to the end of the session; an empty range means the whole session.
-fn bounce_range(e: &Engine, id: &str, p: &Value) -> Result<soundcraft_time::Range> {
+fn bounce_range(e: &Engine, id: &str, p: &Value) -> Result<snipesound_time::Range> {
     let r = range_param(e, id, p)?;
     if !r.is_empty() {
         return Ok(r);
@@ -853,12 +853,12 @@ fn bounce_range(e: &Engine, id: &str, p: &Value) -> Result<soundcraft_time::Rang
     let given = |key: &str| p.get(key).is_some_and(|v| !v.is_null());
     let end = e.session().content_end().max(1);
     if !given("start") || given("end") || given("length") {
-        return Ok(soundcraft_time::Range::new(0, end));
+        return Ok(snipesound_time::Range::new(0, end));
     }
     if r.start >= end {
         return Err(bad(id, "`start` is at or after the end of the session: give an `end` too"));
     }
-    Ok(soundcraft_time::Range::new(r.start, end))
+    Ok(snipesound_time::Range::new(r.start, end))
 }
 
 fn bounce(e: &mut Engine, p: &Value) -> Result<Value> {
@@ -882,7 +882,7 @@ fn bounce(e: &mut Engine, p: &Value) -> Result<Value> {
         o.insert("gain_db".into(), json!(done.gain_db));
         let warning = match outcome {
             crate::io::LoudnessOutcome::Reached => None,
-            crate::io::LoudnessOutcome::CeilingHeld if done.lufs <= soundcraft_dsp::MIN_DB => Some(format!(
+            crate::io::LoudnessOutcome::CeilingHeld if done.lufs <= snipesound_dsp::MIN_DB => Some(format!(
                 "the {} dBTP true-peak ceiling lowered the gain until every 400 ms block fell under the -70 LUFS gate, so the file's loudness cannot be measured (target {} LUFS)",
                 t.true_peak_ceiling_db, t.lufs
             )),
@@ -894,7 +894,7 @@ fn bounce(e: &mut Engine, p: &Value) -> Result<Value> {
             crate::io::LoudnessOutcome::TooQuiet => {
                 Some(unmeasured("too quiet to measure loudness (every 400 ms block is under the -70 LUFS gate)", done.gain_db, t))
             }
-            crate::io::LoudnessOutcome::Missed if done.lufs <= soundcraft_dsp::MIN_DB => Some(format!(
+            crate::io::LoudnessOutcome::Missed if done.lufs <= snipesound_dsp::MIN_DB => Some(format!(
                 "the gain took every 400 ms block under the -70 LUFS gate, so the file's loudness cannot be measured (target {} LUFS)",
                 t.lufs
             )),

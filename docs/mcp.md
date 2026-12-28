@@ -123,7 +123,7 @@ works across the suite) keep the agent to the folders you give it:
   `media.configure` takes only Media Folders inside a read root, and its `record_to` inside a write
   root. `session.templates` and `mix.impulse_list` list only a folder inside a read root. `track.save_preset` writes, and
   may also read the file of a sampler's sample or an IR Reverb's impulse response to record its
-  identity at the file's own rate. An identity SoundCraft already has for that audio is recorded
+  identity at the file's own rate. An identity SnipeSound already has for that audio is recorded
   without reading the file again, wherever the file is. Where it would have to read a file outside
   the read roots, the preset is saved without the identity, and finds that audio only in a session
   at the rate it was saved at.
@@ -209,12 +209,12 @@ client disconnects with changes unsaved, the autosave stays, and the next sessio
 
 - `session.recovery.list` finds the unsaved work and deletes nothing. `session_file_newer` marks work
   whose session file was saved after it; the window deletes such work when it starts. Work a running
-  SoundCraft holds isn't listed. `searched` names the folders looked in, `not_searched` why one
+  SnipeSound holds isn't listed. `searched` names the folders looked in, `not_searched` why one
   couldn't be.
 - `session.recovery.open {dir}` opens it, unsaved. It is refused while the open session has unsaved
   changes, unless `replace: true`. `path` is null when the session file may have changed since: save
   it as a new session. The recovery folder goes once everything in it was found and is autosaved
-  again; otherwise it stays (`removed: false`), and so does one opened by `soundcraft-cli run`. Files
+  again; otherwise it stays (`removed: false`), and so does one opened by `snipesound-cli run`. Files
   that couldn't be deleted then go when a later session ends. Until the recovered work is saved,
   replacing it with another session keeps its autosave, so it can be recovered again. When the
   recovered work couldn't be autosaved, the answer's `autosave_error` says why.
@@ -222,15 +222,15 @@ client disconnects with changes unsaved, the autosave stays, and the next sessio
 
 Without automation roots the autosaves are in the app's own `Autosave` folder, so the window offers a
 headless session's unsaved work when it starts, and the commands find the window's. There is no such
-folder, and no autosave, with `SOUNDCRAFT_NO_PREFS`, or for a Nightly `soundcraft-cli` without
-`SOUNDCRAFT_CONFIG_DIR`. With roots the autosaves are in a `SoundCraft Autosave` folder in a write
+folder, and no autosave, with `SNIPESOUND_NO_PREFS`, or for a Nightly `snipesound-cli` without
+`SNIPESOUND_CONFIG_DIR`. With roots the autosaves are in a `SnipeSound Autosave` folder in a write
 root, one that is also inside a read root when there is one; otherwise the work is kept, but the
 session can't read it back. That folder goes when nothing is in it.
 
 When an autosave fails, it is tried again with later calls (every two seconds at most) and when the
 session ends, and
 `autosave_error` says why, in `session.recovery.list` and in `inspect_session`. `autosaving` is false
-when there is nowhere to write. `soundcraft-cli run` and `script` don't autosave.
+when there is nowhere to write. `snipesound-cli run` and `script` don't autosave.
 
 In the open window the commands do what its recovery question does, and the status line reports
 failures. An agent in the window is kept to the agent folders there too: it can recover work agents
@@ -267,7 +267,7 @@ positions, counted from the start of the session, whatever `at` is; only the cli
 - Tracks by name or id; clips by id.
 - Use `mix.plugin_params` through `execute` to discover parameter ids and metadata for an insert or instrument, including hosted plugins without an editor.
 - Use `mix.plugin_presets` to find the preset files of the VST3 or Audio Unit plugin in a slot, and `mix.load_plugin_preset` to load one. Both read only inside the read roots: to use the presets installed on the computer, give each of their folders as one more `--automation-read-root` (on macOS `~/Library/Audio/Presets` for your own and `/Library/Audio/Presets` for shared ones); the list says which folders it skipped. CLAP presets aren't supported yet.
-- `mix.insert`, `mix.insert_param`, `mix.insert_params`, `mix.instrument` and `mix.instrument_param` accept a parameter value as a number or as text. A number is the stored value (`value` in `mix.plugin_params`). Text is read in the units `display` shows: a Toggle/Choice label, a hosted plugin's own text (e.g. `"29"` for 29 ms on a plugin that stores 0.028), or a built-in's display (e.g. `"-3 dB"`, `"1.2 kHz"`). Text that needs the plugin's own parsing uses the live instance when the app has that plugin loaded in the slot, and otherwise (CLI, MCP without the app) instantiates it temporarily; the desktop app, and an MCP connection to it (`soundcraft-cli mcp --connect`), never loads a plugin just to read text and refuses it until the plugin runs in the slot (right after an insert it does not yet; a number always works).
+- `mix.insert`, `mix.insert_param`, `mix.insert_params`, `mix.instrument` and `mix.instrument_param` accept a parameter value as a number or as text. A number is the stored value (`value` in `mix.plugin_params`). Text is read in the units `display` shows: a Toggle/Choice label, a hosted plugin's own text (e.g. `"29"` for 29 ms on a plugin that stores 0.028), or a built-in's display (e.g. `"-3 dB"`, `"1.2 kHz"`). Text that needs the plugin's own parsing uses the live instance when the app has that plugin loaded in the slot, and otherwise (CLI, MCP without the app) instantiates it temporarily; the desktop app, and an MCP connection to it (`snipesound-cli mcp --connect`), never loads a plugin just to read text and refuses it until the plugin runs in the slot (right after an insert it does not yet; a number always works).
 - A parameter key on those commands, and on `automation.set_point`, `automation.write_range`, `automation.clear`, `automation.write_to_current` and `edit.paste_to_current_automation`, may be an id, a number, or a name (case-insensitive; ids win), at most 200 characters. In a `params` object a numeric id is a string key, e.g. `"1575"`; JSON keys are strings. The session stores the id. An automation slot that is empty, or holds a plugin whose parameters aren't known here (not installed), keeps the key as given (case and inner spacing kept). `automation.clear` also removes a lane left behind by a replaced plugin when the key is its exact stored id.
 - Every command is undoable through `edit.undo` unless it is a query or a view setting.
 

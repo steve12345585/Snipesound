@@ -198,7 +198,7 @@ fn move_song_start(e: &mut Engine, p: &Value) -> Result<Value> {
     }
     // Going back takes this much time away at the start of the timeline. A clip in it has nowhere to go.
     let removed = (-delta).max(0);
-    let on_ticks = |tr: &soundcraft_model::Track| tr.ticks_timebase;
+    let on_ticks = |tr: &snipesound_model::Track| tr.ticks_timebase;
     let clips = s.tracks.iter().filter(|t| on_ticks(t)).flat_map(|t| t.playlists.iter().map(move |pl| (t, pl)));
     let first = clips.flat_map(|(t, pl)| pl.clips.iter().map(move |c| (c.start, t, pl))).min_by_key(|(start, ..)| *start);
     if let Some((_, track, pl)) = first.filter(|(start, ..)| removed > 0 && *start < removed) {
@@ -1062,7 +1062,7 @@ mod tests {
             let note = json!({"start_ticks": played, "length_ticks": 10});
             let r = e.execute("event.retrospective_record", &json!({"track": t.0, "notes": [note]})).unwrap();
             let exported = |e: &Engine| {
-                let file = soundcraft_midi::read_smf(&crate::io::export_midi(e, None).unwrap()).unwrap();
+                let file = snipesound_midi::read_smf(&crate::io::export_midi(e, None).unwrap()).unwrap();
                 file.tracks.iter().flat_map(|t| &t.sequence.notes).map(|n| (n.start, n.length)).collect::<Vec<_>>()
             };
             assert_eq!(exported(&e), [(quantized, 10)]);

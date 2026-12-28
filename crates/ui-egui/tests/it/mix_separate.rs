@@ -51,7 +51,7 @@ thread_local! {
 }
 
 fn mix() -> ViewportId {
-    ViewportId::from_hash_of("soundcraft.mix")
+    ViewportId::from_hash_of("snipesound.mix")
 }
 
 /// The input of `window`, with both windows as the OS shows them.
@@ -98,10 +98,10 @@ impl Windows {
     /// Both windows open, with Edit in front.
     fn new() -> Self {
         let ctx = egui::Context::default();
-        soundcraft_ui_egui::framework::install_headless(&ctx);
+        snipesound_ui_egui::framework::install_headless(&ctx);
         ctx.enable_accesskit();
         native_windows(&ctx);
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+        let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
         app.run("window.mix_separate", json!({"value": true})).unwrap();
         let mut windows = Windows { ctx, app, modal: false, switches: 0 };
         windows.frames(4);
@@ -161,7 +161,7 @@ impl Windows {
         self.frame(vec![Event::ModifiersChanged(Modifiers::NONE)]);
     }
 
-    fn kick(&self) -> &soundcraft_model::Track {
+    fn kick(&self) -> &snipesound_model::Track {
         self.app.engine.session().track_by_name("Kick").unwrap()
     }
 
@@ -217,7 +217,7 @@ fn cut_in_the_mix_window_takes_the_clips_selected_in_edit() {
     w.app.run("window.midi_editor", json!({"value": true})).unwrap();
     w.app.run("edit.select", json!({"tracks": ["Kick"], "start": 0, "end": 48_000 * 600})).unwrap();
     w.frames(4);
-    let editor = w.ctx.data(|d| d.get_temp::<Rect>(egui::Id::unique("soundcraft-midi-body"))).expect("the MIDI editor is drawn");
+    let editor = w.ctx.data(|d| d.get_temp::<Rect>(egui::Id::unique("snipesound-midi-body"))).expect("the MIDI editor is drawn");
     w.click(mix());
     w.frame(vec![Event::PointerMoved(editor.center())]);
     w.press(Modifiers::COMMAND, Key::X);
@@ -303,7 +303,7 @@ fn a_mix_edit_key_held_into_another_program_stays_there() {
     FRONT.set(elsewhere);
     w.pass(vec![Event::WindowFocused(false)], Vec::new());
     w.frames(4);
-    assert_eq!(FRONT.get(), elsewhere, "SoundCraft doesn't come back by itself");
+    assert_eq!(FRONT.get(), elsewhere, "SnipeSound doesn't come back by itself");
 }
 
 /// The macOS menu bar runs its items before the windows draw, whichever window is in front.
@@ -312,7 +312,7 @@ fn a_dialog_from_the_menu_bar_comes_forward_from_mix() {
     let mut w = Windows::new();
     w.click(mix());
     w.frames(3);
-    soundcraft_ui_egui::menus::invoke_menu(&mut w.app, "session.save_as", "File > Save As...");
+    snipesound_ui_egui::menus::invoke_menu(&mut w.app, "session.save_as", "File > Save As...");
     assert!(w.app.dialogs.open.is_some(), "the menu opened the dialog");
     w.frames(4);
     assert_eq!(FRONT.get(), ViewportId::ROOT, "the main window shows it");
@@ -357,10 +357,10 @@ fn a_held_mix_edit_key_switches_once() {
 /// Without native windows Mix is an egui window in the main one, whose keys the main window has already handled.
 #[test]
 fn a_key_runs_once_when_the_mix_window_is_embedded() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.run("window.mix_separate", json!({"value": true})).unwrap();
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

@@ -253,7 +253,7 @@ impl eframe::App for WebShell {
             // so a later file in the same drop can't overwrite it.
             let _language = localization::enter(self.app.ui.language);
             // It is also announced through the status line's live region, for screen readers.
-            let notice = format!("{} {}", soundcraft_ui_egui::import::midi_tempo_replaced(), self.app.ui.status);
+            let notice = format!("{} {}", snipesound_ui_egui::import::midi_tempo_replaced(), self.app.ui.status);
             self.app.ui.say(notice);
         }
         let samples = std::mem::take(&mut *self.samples.borrow_mut());

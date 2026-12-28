@@ -403,7 +403,7 @@ mod tests {
     fn only_the_harness_switch_leaves_out_the_system_folders() {
         let extra = std::env::join_paths(["/opt/clap-a", "/opt/clap-b"]).unwrap();
         let env = |k: &str| match k {
-            "SOUNDCRAFT_NO_SYSTEM_PLUGINS" => Some("1".into()),
+            "SNIPESOUND_NO_SYSTEM_PLUGINS" => Some("1".into()),
             "HOME" => Some("/home/u".into()),
             "COMMONPROGRAMFILES" => Some("C:/CPF".into()),
             "LOCALAPPDATA" => Some("C:/LAD".into()),

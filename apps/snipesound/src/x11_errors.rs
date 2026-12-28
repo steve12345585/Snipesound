@@ -1,4 +1,4 @@
-//! Keeps an X11 error made by a plugin from closing SoundCraft.
+//! Keeps an X11 error made by a plugin from closing SnipeSound.
 //!
 //! Xlib has one error handler for the whole process, and the window library (winit) sets it. A plugin draws its own
 //! window over a connection of its own, so its errors arrive there too. winit remembers the last error and takes it
@@ -18,7 +18,7 @@ pub fn ignore_other_connections(app: &impl HasDisplayHandle) {
     register_xlib_error_hook(Box::new(move |display, _| {
         let theirs = display.addr() != ours;
         if theirs && !logged.swap(true, Ordering::Relaxed) {
-            log::warn!("X11 error on a connection that isn't SoundCraft's own, probably a plugin's window; more of them won't be logged");
+            log::warn!("X11 error on a connection that isn't SnipeSound's own, probably a plugin's window; more of them won't be logged");
         }
         theirs
     }));

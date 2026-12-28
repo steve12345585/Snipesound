@@ -52,7 +52,7 @@ pub fn render(s: &Session, pos: Samples, frames: usize, main: &mut [Vec<f32>]) {
 fn configured_interval(s: &Session) -> Option<i64> {
     let denominator = s.edit.values.get("click.note_value").copied().filter(|value| super::CLICK_NOTE_DENOMINATORS.contains(value));
     denominator.map(|denominator| {
-        let base = (soundcraft_time::TICKS_PER_QUARTER as f64 * 4.0 / denominator).round() as i64;
+        let base = (snipesound_time::TICKS_PER_QUARTER as f64 * 4.0 / denominator).round() as i64;
         let ticks = if s.edit.flag("click.dotted") { base.saturating_mul(3) / 2 } else { base };
         ticks.max(1)
     })

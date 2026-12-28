@@ -90,7 +90,7 @@ fn restart_needed(r: &Registry, path: &Path, now: &Stamp, loaded: bool) -> Optio
     // Compared with the file as it was when its code was loaded: the last scan may have read a later copy.
     let (was, _) = r.loaded.get(path).or_else(|| r.files.get(path))?;
     (loaded && was != now).then(|| {
-        Vst3Error::Load(path.display().to_string(), "it changed since SoundCraft loaded it; restart SoundCraft to load the new version".into())
+        Vst3Error::Load(path.display().to_string(), "it changed since SnipeSound loaded it; restart SnipeSound to load the new version".into())
     })
 }
 
@@ -1361,7 +1361,7 @@ mod tests {
             id: "vst3:test",
             name: "Test",
             short_name: "Test",
-            category: soundcraft_dsp::Category::Eq,
+            category: snipesound_dsp::Category::Eq,
             params: &[],
             is_instrument: false,
             audiosuite: false,
@@ -1399,7 +1399,7 @@ mod tests {
             name: "Fixed".into(),
             vendor: String::new(),
             version: String::new(),
-            category: soundcraft_dsp::Category::Other,
+            category: snipesound_dsp::Category::Other,
             is_instrument: false,
             path: path.clone(),
         };
@@ -1419,7 +1419,7 @@ mod tests {
             name: id.into(),
             vendor: String::new(),
             version: String::new(),
-            category: soundcraft_dsp::Category::Other,
+            category: snipesound_dsp::Category::Other,
             is_instrument: false,
             path: path.to_path_buf(),
         }
@@ -1698,7 +1698,7 @@ mod tests {
             id: "vst3:p",
             name: "P",
             short_name: "P",
-            category: soundcraft_dsp::Category::Other,
+            category: snipesound_dsp::Category::Other,
             params: &[],
             is_instrument: false,
             audiosuite: false,

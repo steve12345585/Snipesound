@@ -75,7 +75,7 @@ fn only_pencil_inserts_notes_in_the_midi_roll() {
 }
 
 fn midi_history_harness() -> (Harness<'static, SoundApp>, ClipId) {
-    midi_harness(SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default()))
+    midi_harness(SoundApp::new(snipesound_engine::Engine::default(), None, Services::default()))
 }
 
 /// `app` with a MIDI clip of three notes open in the editor: (58, 0), (62, 300) and (66, 500).
@@ -90,7 +90,7 @@ fn midi_harness(mut app: SoundApp) -> (Harness<'static, SoundApp>, ClipId) {
     let mut h = Harness::builder()
         .with_context_setup(|ctx| {
             ctx.set_os(OperatingSystem::Windows);
-            soundcraft_ui_egui::framework::install_headless(ctx);
+            snipesound_ui_egui::framework::install_headless(ctx);
         })
         .with_size(vec2(1600.0, 1000.0))
         .build_ui_state(
@@ -144,7 +144,7 @@ fn history_key(h: &mut Harness<'_, SoundApp>, key: Key, modifiers: Modifiers) {
     h.step();
 }
 
-fn notes(app: &SoundApp, clip: ClipId) -> &[soundcraft_midi::Note] {
+fn notes(app: &SoundApp, clip: ClipId) -> &[snipesound_midi::Note] {
     let content = &app.engine.session().find_clip(clip).unwrap().1.content;
     let ClipContent::Midi { sequence } = content else { panic!("MIDI clip required") };
     &sequence.notes
@@ -253,7 +253,7 @@ fn a_clip_switch_in_the_velocity_click_frame_edits_neither_clip() {
 /// The velocity button `label` steps the selected note to `stepped`; a click on it that lands
 /// after the editor switched clips edits neither clip.
 fn a_clip_switch_in_the_click_frame_of(label: &str, stepped: u8) {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     app.ui.show_midi_editor = true;
     let mut clips = Vec::new();
     for name in ["A", "B"] {
@@ -267,7 +267,7 @@ fn a_clip_switch_in_the_click_frame_of(label: &str, stepped: u8) {
     let mut h = Harness::builder()
         .with_context_setup(|ctx| {
             ctx.set_os(OperatingSystem::Windows);
-            soundcraft_ui_egui::framework::install_headless(ctx);
+            snipesound_ui_egui::framework::install_headless(ctx);
         })
         .with_size(vec2(1600.0, 1000.0))
         .build_ui_state(
@@ -685,11 +685,11 @@ fn a_command_that_leaves_the_notes_alone_leaves_the_selection_and_gestures_alone
 #[test]
 fn the_selection_follows_notes_changed_through_the_control_channel() {
     let (tx, rx) = std::sync::mpsc::channel();
-    let app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default()).with_control(rx);
+    let app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default()).with_control(rx);
     let (mut h, clip) = midi_harness(app);
     click_note(&mut h, 66, 500);
     let params = json!({"clip": clip.0, "pitch": 60, "start_ticks": 100, "length_ticks": 140});
-    let (request, reply) = soundcraft_ui_egui::ControlRequest::new("engine.execute", json!({"command": "midi.note_add", "params": params}));
+    let (request, reply) = snipesound_ui_egui::ControlRequest::new("engine.execute", json!({"command": "midi.note_add", "params": params}));
     tx.send(request).unwrap();
     h.step();
     assert_eq!(reply.try_recv().unwrap()["ok"], true);
@@ -759,7 +759,7 @@ fn escape_takes_a_velocity_drag_back_and_the_rest_of_the_press_does_nothing() {
             h.get_by_role_and_label(egui::accesskit::Role::Tab, "MIDI Editor").focus();
             h.step();
         }
-        let on_view = h.ctx.memory(|m| m.focused()) == Some(soundcraft_ui_egui::framework::session_view_id(true));
+        let on_view = h.ctx.memory(|m| m.focused()) == Some(snipesound_ui_egui::framework::session_view_id(true));
         assert_ne!(on_view, tab_focused, "the press gave the session view the focus, and the tab took it");
         history_key(&mut h, Key::Escape, Modifiers::NONE);
         assert_eq!(state(&h), before, "Escape puts every velocity, the selection and the history back (tab focused: {tab_focused})");

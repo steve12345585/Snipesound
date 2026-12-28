@@ -1124,7 +1124,7 @@ pub fn cue_streams(s: &snipesound_model::Session, positions: &[snipesound_time::
 /// without a gap. `loop_start` is where a loop starts again: a stream with nothing cued yet keeps
 /// that place cached too. Muted clips and inactive tracks are not read, as nothing plays them,
 /// and a stream that can't be read is tried once, not at every edit. What is cached already costs a look-up.
-pub fn prime_streams(s: &soundcraft_model::Session, at: soundcraft_time::Samples, loop_start: Option<soundcraft_time::Samples>) {
+pub fn prime_streams(s: &snipesound_model::Session, at: snipesound_time::Samples, loop_start: Option<snipesound_time::Samples>) {
     // As in [`cue_streams`], the registry is let go of before any file is read.
     let mut wanted: Vec<(Arc<StreamedAudio>, u64)> = Vec::new();
     // The streams this call cues: each clip of one takes a slot of its own, while there is one.
@@ -1137,7 +1137,7 @@ pub fn prime_streams(s: &soundcraft_model::Session, at: soundcraft_time::Samples
         for (pos, looped) in std::iter::once((at, false)).chain(loop_start.map(|l| (l, true))) {
             let clips = s.tracks.iter().filter(|t| !t.inactive).flat_map(|t| t.clips()).filter(|c| !c.muted);
             for c in clips.filter(|c| c.start < pos.saturating_add(STREAM_BLOCK as i64) && pos < c.end()) {
-                let soundcraft_model::ClipContent::Audio { source, offset } = c.content else { continue };
+                let snipesound_model::ClipContent::Audio { source, offset } = c.content else { continue };
                 let Some(st) = s.pool.get(source).filter(|a| is_stub(a)).and_then(|a| find(&streams, a)) else { continue };
                 let frame = clip_frame(c, offset, pos);
                 if looped {
@@ -1175,7 +1175,7 @@ pub fn prime_streams(s: &soundcraft_model::Session, at: soundcraft_time::Samples
 
 /// The frame of its source that `c`, which starts at `offset` in it, plays at `pos` (its first
 /// one before the clip starts).
-fn clip_frame(c: &soundcraft_model::Clip, offset: soundcraft_time::Samples, pos: soundcraft_time::Samples) -> u64 {
+fn clip_frame(c: &snipesound_model::Clip, offset: snipesound_time::Samples, pos: snipesound_time::Samples) -> u64 {
     let stretch = if c.stretch.is_finite() && c.stretch > 0.0 { c.stretch } else { 1.0 };
     let rel = pos.saturating_sub(c.start).max(0) as f64 / stretch;
     (offset as f64 + rel).max(0.0) as u64
@@ -2440,7 +2440,7 @@ mod tests {
         let mut pair = disk.clone();
         let clips = &mut pair.track_mut(t).unwrap().playlist_mut().unwrap().clips;
         let mut other = clips[1].clone();
-        let soundcraft_model::ClipContent::Audio { offset, .. } = &mut other.content else { panic!("not audio") };
+        let snipesound_model::ClipContent::Audio { offset, .. } = &mut other.content else { panic!("not audio") };
         *offset = 0;
         clips.push(other);
         clear_cache(&st);
@@ -2450,7 +2450,7 @@ mod tests {
         assert_eq!(cued, 2, "one clip left the other without its loop start");
         let start = 4 * STREAM_BLOCK as i64;
         for c in pair.track(t).unwrap().clips().iter().filter(|c| c.start <= start && start < c.end()) {
-            let soundcraft_model::ClipContent::Audio { offset, .. } = c.content else { panic!("not audio") };
+            let snipesound_model::ClipContent::Audio { offset, .. } = c.content else { panic!("not audio") };
             let block = clip_frame(c, offset, start) / STREAM_BLOCK as u64;
             assert!(lock(&st.cache).find(block).is_some(), "the loop start in block {block} was not read");
         }

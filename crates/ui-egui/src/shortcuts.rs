@@ -6,8 +6,8 @@ use crate::keymap::keeps_default;
 use crate::{MainWindow, SoundApp};
 use egui::{Key, Modifiers};
 use serde_json::json;
-use soundcraft_model::{ClipId, TrackId};
-use soundcraft_time::Range;
+use snipesound_model::{ClipId, TrackId};
+use snipesound_time::Range;
 
 /// Parse "Cmd+Shift+X" style strings. Returns None for descriptive ones ("F1-F4", "Plus/Minus").
 pub fn parse(s: &str) -> Option<(Modifiers, Key)> {
@@ -1381,7 +1381,7 @@ pub fn midi_editor_takes_chord(app: &SoundApp, key: Key, mods: Modifiers, mac: b
 fn roll_has_pointer(app: &SoundApp) -> bool {
     piano_roll_has_pointer(app)
         && app.docking_context.as_ref().is_some_and(|c| {
-            let roll = c.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique("soundcraft-midi-roll")));
+            let roll = c.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique("snipesound-midi-roll")));
             c.pointer_hover_pos().zip(roll).is_some_and(|(p, r)| r.contains(p))
         })
 }
@@ -1413,7 +1413,7 @@ fn event_list_has_pointer(app: &SoundApp) -> bool {
 /// The MIDI editor is open on the piano roll: the Step Sequencer view has no notes to select or move.
 fn piano_roll_shown(app: &SoundApp) -> bool {
     app.ui.show_midi_editor
-        && soundcraft_engine::cmd::MidiEditorView::current(app.engine.session()) == soundcraft_engine::cmd::MidiEditorView::PianoRoll
+        && snipesound_engine::cmd::MidiEditorView::current(app.engine.session()) == snipesound_engine::cmd::MidiEditorView::PianoRoll
 }
 
 fn digit(key: Key) -> u8 {
@@ -1829,7 +1829,7 @@ mod tests {
         let ctx = egui::Context::default();
         // The framework runtime a test window has (the Mix window's dock reads its commands from it).
         crate::framework::install_headless(&ctx);
-        let mut app = crate::SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = crate::SoundApp::new(snipesound_engine::demo::demo_engine(), None, crate::Services::default());
         let mut frame = |events: Vec<egui::Event>| {
             let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
             let mut raw = egui::RawInput { screen_rect: Some(rect), events, ..Default::default() };
@@ -1887,7 +1887,7 @@ mod tests {
         };
         // Whether the command with this id has a shortcut without Ctrl, the Mac Control key.
         let without_ctrl = |id: &str| {
-            let shortcut = soundcraft_engine::command_specs()
+            let shortcut = snipesound_engine::command_specs()
                 .iter()
                 .find(|c| c.id == id)
                 .and_then(|c| c.shortcut)
@@ -1896,7 +1896,7 @@ mod tests {
         };
         for mac in [true, false] {
             let shown = |shortcut: &&str| !shortcut_label(shortcut, mac).is_empty();
-            for command in soundcraft_engine::command_specs() {
+            for command in snipesound_engine::command_specs() {
                 let Some(shortcut) = command.shortcut else { continue };
                 let Some((want, key)) = parse(shortcut).filter(|keys| *keys != (Modifiers::NONE, Key::Space)) else { continue };
                 let modifiers = held(want, mac);
@@ -2028,7 +2028,7 @@ mod tests {
             app.ui.show_midi_editor = true;
             app.docking_context = Some(ctx.clone());
             let body = egui::Rect::from_min_max(egui::pos2(10.0, 10.0), egui::pos2(100.0, 100.0));
-            ctx.data_mut(|d| d.insert_temp(egui::Id::unique("soundcraft-midi-body"), body));
+            ctx.data_mut(|d| d.insert_temp(egui::Id::unique("snipesound-midi-body"), body));
             app.midi.selected = vec![0];
             let video = egui::ViewportId::from_hash_of("video");
             let split = vec![press(Key::E, split)];
@@ -2053,7 +2053,7 @@ mod tests {
         let mut app = app_with_selection();
         app.docking_context = Some(ctx.clone());
         let body = egui::Rect::from_min_max(egui::pos2(10.0, 10.0), egui::pos2(100.0, 100.0));
-        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("soundcraft-midi-body"), body));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("snipesound-midi-body"), body));
         let split = |app: &crate::SoundApp| midi_editor_takes_chord(app, Key::E, MAC_CMD, true);
         let paste = |app: &crate::SoundApp| midi_editor_takes_chord(app, Key::V, MAC_CMD, true);
 
@@ -2068,7 +2068,7 @@ mod tests {
         assert!(!split(&app), "nothing selected");
 
         assert!(!paste(&app), "no notes copied");
-        app.engine.note_clipboard.notes.push(soundcraft_midi::Note {
+        app.engine.note_clipboard.notes.push(snipesound_midi::Note {
             pitch: 60,
             velocity: 100,
             release_velocity: 64,

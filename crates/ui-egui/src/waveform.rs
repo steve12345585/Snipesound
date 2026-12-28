@@ -143,7 +143,7 @@ impl Timing {
 
 /// Draw audio played from disk: from the detail read for the part on screen where there is some,
 /// else from the overview.
-fn streamed(canvas: Canvas<'_>, clip: &Clip, st: &Arc<soundcraft_mix::StreamedAudio>, channels: usize, body: Rect, wave: Color32) {
+fn streamed(canvas: Canvas<'_>, clip: &Clip, st: &Arc<snipesound_mix::StreamedAudio>, channels: usize, body: Rect, wave: Color32) {
     let Canvas { painter, s, tl } = canvas;
     let Some(g) = Grid::new(painter, s, tl, body) else { return };
     let timing = Timing::of(clip);
@@ -153,7 +153,7 @@ fn streamed(canvas: Canvas<'_>, clip: &Clip, st: &Arc<soundcraft_mix::StreamedAu
     let overviews = st.overview().iter().zip(st.power());
     for (ch, ((ranges, power), band)) in overviews.zip(bands(body, channels.min(st.channels()).max(1))).enumerate() {
         let Some(g) = Grid::new(painter, s, tl, band) else { continue };
-        let runs = Runs { ranges, power, len: soundcraft_mix::OVERVIEW_FRAMES, frames: st.frames() };
+        let runs = Runs { ranges, power, len: snipesound_mix::OVERVIEW_FRAMES, frames: st.frames() };
         streamed_channel(canvas, clip, &g, ch, runs, &detail, wave);
     }
 }
@@ -429,7 +429,7 @@ mod tests {
     /// true neighbour, as when the clip is painted whole; they never reach past the clip itself.
     #[test]
     fn a_part_of_a_waveform_sees_the_columns_beside_it() {
-        let s = soundcraft_model::Session::default();
+        let s = snipesound_model::Session::default();
         let ctx = egui::Context::default();
         let (tl, band) = (Rect::from_min_max(pos2(0.0, 0.0), pos2(400.0, 50.0)), Rect::from_min_max(pos2(100.0, 0.0), pos2(300.0, 50.0)));
         let span = |clip: Rect| {
@@ -446,7 +446,7 @@ mod tests {
     /// it to, is the outline the whole clip paints there.
     #[test]
     fn a_part_of_an_outlined_waveform_keeps_the_whole_outline_at_its_edge() {
-        let s = soundcraft_model::Session::default();
+        let s = snipesound_model::Session::default();
         let ctx = egui::Context::default();
         let (tl, band) = (Rect::from_min_max(pos2(0.0, 0.0), pos2(400.0, 50.0)), Rect::from_min_max(pos2(100.0, 0.0), pos2(300.0, 50.0)));
         let grid = |clip: Rect| Grid::new(&Painter::new(ctx.clone(), egui::LayerId::background(), clip), &s, tl, band).unwrap();

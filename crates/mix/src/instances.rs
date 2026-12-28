@@ -1,6 +1,6 @@
 use super::strip::strip_channels;
 use super::{Plugin, SampleSource, Session, TrackId, main_channels};
-use soundcraft_model::{Insert, SourceId};
+use snipesound_model::{Insert, SourceId};
 use std::sync::Arc;
 
 #[cfg(test)]
@@ -39,10 +39,10 @@ pub fn is_third_party(id: &str) -> bool {
 /// Whether a hosted plugin can parse parameter text on this thread. CLAP and VST3 parsers are
 /// main-thread only; Audio Units and built-in processors parse anywhere.
 pub fn param_text_on_this_thread(id: &str) -> bool {
-    if id.starts_with(soundcraft_clap_host::ID_PREFIX) {
-        soundcraft_clap_host::param_text_on_this_thread()
-    } else if id.starts_with(soundcraft_vst3_host::ID_PREFIX) {
-        soundcraft_vst3_host::param_text_on_this_thread()
+    if id.starts_with(snipesound_clap_host::ID_PREFIX) {
+        snipesound_clap_host::param_text_on_this_thread()
+    } else if id.starts_with(snipesound_vst3_host::ID_PREFIX) {
+        snipesound_vst3_host::param_text_on_this_thread()
     } else {
         true
     }
@@ -52,7 +52,7 @@ pub fn param_text_on_this_thread(id: &str) -> bool {
 /// plugin, or the IR Reverb, which plans its transforms when it is made and works a response out
 /// when it is given one (far longer than an audio block), and frees all of that when it goes.
 pub fn made_outside(ins: &Insert) -> bool {
-    is_third_party(&ins.plugin) || ins.plugin == soundcraft_dsp::plugins::convolution::INFO.id
+    is_third_party(&ins.plugin) || ins.plugin == snipesound_dsp::plugins::convolution::INFO.id
 }
 
 /// A plugin instance a session needs that is made off the audio thread in realtime use: which
@@ -82,7 +82,7 @@ pub struct PreparedInstance {
 
 /// The channel count the instance in `slot` of `t` (an insert index or [`INSTRUMENT_SLOT`]) is made for. An instrument
 /// has a stereo output on a mono track too.
-pub fn instance_channels(t: &soundcraft_model::Track, main_ch: usize, slot: usize) -> usize {
+pub fn instance_channels(t: &snipesound_model::Track, main_ch: usize, slot: usize) -> usize {
     let ch = strip_channels(t, main_ch);
     if slot == INSTRUMENT_SLOT { ch.max(2) } else { ch }
 }
@@ -179,10 +179,10 @@ pub(crate) fn create_instance_for(
 /// Whether two saved states of the hosted plugin `id` hold the same settings. A VST3 plugin's state also has a part for
 /// what its editor shows, which is not compared.
 pub fn same_settings(id: &str, a: &[u8], b: &[u8]) -> bool {
-    if !id.starts_with(soundcraft_vst3_host::ID_PREFIX) {
+    if !id.starts_with(snipesound_vst3_host::ID_PREFIX) {
         return a == b;
     }
-    soundcraft_vst3_host::component_state(a) == soundcraft_vst3_host::component_state(b)
+    snipesound_vst3_host::component_state(a) == snipesound_vst3_host::component_state(b)
 }
 
 /// How often a strip's plugins were taken out of the signal path for putting out NaN or infinity.

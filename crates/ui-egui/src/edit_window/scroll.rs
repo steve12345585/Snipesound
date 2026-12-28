@@ -6,7 +6,7 @@ use super::{Pos2, Rect, Samples, Sense, SoundApp, Tokens, Track, TrackId, Ui, js
 /// The tracks the Edit window shows, each with its top in the content and the gutter below it,
 /// and the content's height: the layout the next frame will draw, worked out from the session
 /// rather than from the rows the last frame drew.
-fn content_rows(e: &soundcraft_engine::Engine) -> (Vec<(&Track, f32, f32)>, f32) {
+fn content_rows(e: &snipesound_engine::Engine) -> (Vec<(&Track, f32, f32)>, f32) {
     let s = e.session();
     let shown: Vec<&Track> = s.tracks.iter().filter(|t| in_edit_window(s, t)).collect();
     let (above, below) = gutters(s, &shown);
@@ -120,7 +120,7 @@ fn spread(fingers: &Fingers) -> (Pos2, f32) {
 }
 
 /// What is selected, as the calls of `edit.select` that bring it back.
-fn selected(s: &soundcraft_model::Session) -> Vec<serde_json::Value> {
+fn selected(s: &snipesound_model::Session) -> Vec<serde_json::Value> {
     let edit = &s.edit;
     let (range, played) = (edit.selection, edit.timeline_selection);
     let (tracks, clips, sources) = (&edit.selected_tracks, &edit.selected_clips, &edit.selected_sources);
@@ -298,7 +298,7 @@ pub fn zoom_toggle_to_track_area(app: &mut SoundApp) {
 /// channel) gets the selection inside the height it asked for, as long as that height leaves each
 /// selected track at least the engine's smallest fitted height: below that the engine still fits
 /// each track at its minimum, and the selection runs past the height asked for.
-pub(crate) fn leave_room_for_gutters(e: &soundcraft_engine::Engine, params: &mut serde_json::Value) {
+pub(crate) fn leave_room_for_gutters(e: &snipesound_engine::Engine, params: &mut serde_json::Value) {
     let Some(height) = params.get("height_px").and_then(serde_json::Value::as_f64) else { return };
     let s = e.session();
     let (rows, _) = content_rows(e);

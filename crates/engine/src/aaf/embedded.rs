@@ -24,7 +24,7 @@ use std::{
 const MAX_OMF_BYTES: u64 = 1 << 30;
 
 /// The most embedded audio the shared OMF reader returns for one source. It leaves a larger one
-/// out of the document without a warning (storytold/craft-libs#7189), so the import names it.
+/// out of the document without a warning (steve12345585/snipe-libs#7189), so the import names it.
 const MAX_OMF_SOURCE_BYTES: u64 = 16 << 20;
 
 /// Where the embedded audio comes from: an AAF read by seeking, or an OMF read whole.

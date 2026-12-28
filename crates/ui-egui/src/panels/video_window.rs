@@ -108,7 +108,7 @@ pub fn separate_unsupported(app: &SoundApp) -> Option<&'static str> {
 
 /// The picture at the playhead, with what drawing it needs.
 struct Picture {
-    session: std::sync::Arc<soundcraft_model::Session>,
+    session: std::sync::Arc<snipesound_model::Session>,
     pos: i64,
     pic: Option<(MovieKey, Result<String, String>, f64, f64)>,
     online: bool,
@@ -256,7 +256,7 @@ pub fn separate_closed(app: &mut SoundApp) {
     set_shown(app, false);
 }
 
-const VIDEO_VIEWPORT: &str = "soundcraft.video";
+const VIDEO_VIEWPORT: &str = "snipesound.video";
 /// The separate window's size the first time, before it has been placed anywhere.
 const SEPARATE_WIDTH: f32 = 960.0;
 

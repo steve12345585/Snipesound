@@ -6,11 +6,11 @@ use egui_kittest::{
     kittest::{NodeT, Queryable},
 };
 use serde_json::json;
-use soundcraft_ui_egui::{Services, SoundApp};
+use snipesound_ui_egui::{Services, SoundApp};
 
 /// Kick with two unused playlists and Snare with one, and the dialog opened from Kick's playlist menu.
 fn dialog() -> Harness<'static, SoundApp> {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     for (track, name) in [("Kick", "Take 1"), ("Kick", "Take 2"), ("Snare", "Take 1")] {
         app.run("track.playlist_new", json!({"track": track, "name": name})).unwrap();
     }
@@ -20,7 +20,7 @@ fn dialog() -> Harness<'static, SoundApp> {
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
     assert!(app.dialogs.open_delete_playlists(&app.engine, &[kick]));
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
@@ -135,8 +135,8 @@ fn a_playlist_replaced_by_a_namesake_while_open_is_not_deleted() {
 /// With no unused playlist, the menu and Search say so rather than do nothing.
 #[test]
 fn the_menu_says_when_there_is_no_unused_playlist() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
-    soundcraft_ui_egui::menus::invoke_menu(&mut app, "track.playlist_delete_unused", "");
+    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
+    snipesound_ui_egui::menus::invoke_menu(&mut app, "track.playlist_delete_unused", "");
     assert_eq!(app.dialogs.open_name(), None);
     assert_eq!(app.ui.status, "No track has an unused playlist.");
 }

@@ -4,16 +4,16 @@
 use craft_audio::AudioBuffer;
 use serde_json::json;
 #[cfg(unix)]
-use soundcraft_engine::file_access::{AutomationRoots, confine};
-use soundcraft_engine::{Engine, io};
-use soundcraft_model::{ChannelFormat, FileFormat, TrackKind};
+use snipesound_engine::file_access::{AutomationRoots, confine};
+use snipesound_engine::{Engine, io};
+use snipesound_model::{ChannelFormat, FileFormat, TrackKind};
 use std::path::{Path, PathBuf};
 
 struct Folder(PathBuf);
 
 impl Folder {
     fn new(name: &str) -> Folder {
-        let dir = std::env::temp_dir().join(format!("soundcraft-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Folder(dir)

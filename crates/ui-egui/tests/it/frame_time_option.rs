@@ -4,15 +4,15 @@
 use egui::accesskit::{Role, Toggled};
 use egui::vec2;
 use egui_kittest::{Harness, kittest::NodeT, kittest::Queryable};
-use soundcraft_ui_egui::{Services, SoundApp};
+use snipesound_ui_egui::{Services, SoundApp};
 
 const LABEL: &str = "Show frame time in the status bar";
 
 #[test]
 fn the_frame_time_readout_is_off_until_its_checkbox_turns_it_on() {
-    let app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

@@ -177,7 +177,7 @@ fn recovered_work_that_could_not_be_autosaved_says_so_and_stays() {
 }
 
 #[test]
-fn discarding_work_another_soundcraft_is_recovering_says_that() {
+fn discarding_work_another_snipesound_is_recovering_says_that() {
     let _one = one_at_a_time();
     let dir = folder("recovery-held");
     let root = dir.join("Autosave");
@@ -186,10 +186,10 @@ fn discarding_work_another_soundcraft_is_recovering_says_that() {
     first.close_autosave();
     let app = launch(&root);
     let left = app.leftovers[0].clone();
-    let held = soundcraft_engine::autosave::claim(&left).unwrap();
-    let why = soundcraft_engine::autosave::claim(&left).err().unwrap().to_string();
+    let held = snipesound_engine::autosave::claim(&left).unwrap();
+    let why = snipesound_engine::autosave::claim(&left).err().unwrap().to_string();
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -212,7 +212,7 @@ fn recovering_says_that_a_file_may_be_cut_off() {
     let dir = folder("recovery-cut-off");
     let root = dir.join("Autosave");
     let mut first = launch(&root);
-    first.engine = soundcraft_engine::demo::demo_engine();
+    first.engine = snipesound_engine::demo::demo_engine();
     let path = dir.join("Song").join("Song.scraft");
     first.run("session.save_as", json!({"path": path})).unwrap();
     // The autosave must be newer than the session file, also with coarse timestamps (#579).
@@ -277,7 +277,7 @@ fn a_quit_sent_by_a_script_keeps_unsaved_work() {
         app = app.with_control(rx);
         let (request, reply) = ControlRequest::new(method, params.clone());
         tx.send(request).unwrap();
-        soundcraft_ui_egui::control::drain(&mut app, &egui::Context::default());
+        snipesound_ui_egui::control::drain(&mut app, &egui::Context::default());
         let reply = reply.recv().unwrap();
         assert!(app.quit_requested, "{method} {params}");
         app.close_autosave();
@@ -307,7 +307,7 @@ fn the_reply_to_a_quit_counts_a_take_still_recording() {
     app.engine.transport.recording = true;
     let (request, reply) = ControlRequest::new("app.quit", json!({"discard": true}));
     tx.send(request).unwrap();
-    soundcraft_ui_egui::control::drain(&mut app, &egui::Context::default());
+    snipesound_ui_egui::control::drain(&mut app, &egui::Context::default());
     app.close_autosave();
     drop(app);
     assert_eq!(leftovers(&root).len(), 1, "the next launch offers it");
@@ -327,7 +327,7 @@ fn the_reply_to_a_quit_says_when_the_work_couldnt_be_kept() {
     app.run("track.new", json!({"name": "Vocal"})).unwrap();
     let (request, reply) = ControlRequest::new("app.quit", json!({}));
     tx.send(request).unwrap();
-    soundcraft_ui_egui::control::drain(&mut app, &egui::Context::default());
+    snipesound_ui_egui::control::drain(&mut app, &egui::Context::default());
     app.close_autosave();
     drop(app);
     assert!(leftovers(&root).is_empty());
@@ -386,7 +386,7 @@ fn work_recovered_by_a_command_in_the_window_can_be_recovered_again() {
     for end in ["session.new", "app.quit"] {
         let mut app = launch(&root);
         app.engine.recovery.folder = Some(root.clone());
-        app.engine.recovery.keeper = soundcraft_engine::recovery::Keeper::Window;
+        app.engine.recovery.keeper = snipesound_engine::recovery::Keeper::Window;
         let left = leftovers(&root);
         let opened = app.run("session.recovery.open", json!({"dir": left[0].dir})).unwrap();
         assert!(opened["removed"] == true && app.engine.is_dirty(), "{opened}");
@@ -412,11 +412,11 @@ fn the_reply_to_a_quit_counts_work_a_command_recovered() {
     let (tx, rx) = std::sync::mpsc::channel();
     let mut app = launch(&root).with_control(rx);
     app.engine.recovery.folder = Some(root.clone());
-    app.engine.recovery.keeper = soundcraft_engine::recovery::Keeper::Window;
+    app.engine.recovery.keeper = snipesound_engine::recovery::Keeper::Window;
     app.run("session.recovery.open", json!({"dir": leftovers(&root)[0].dir})).unwrap();
     let (request, reply) = ControlRequest::new("app.quit", json!({"discard": true}));
     tx.send(request).unwrap();
-    soundcraft_ui_egui::control::drain(&mut app, &egui::Context::default());
+    snipesound_ui_egui::control::drain(&mut app, &egui::Context::default());
     app.close_autosave();
     drop(app);
     assert_eq!(leftovers(&root).len(), 1);
@@ -432,7 +432,7 @@ fn recovering_keeps_a_folder_whose_audio_could_not_be_read() {
     let dir = folder("recovery-unread");
     let root = dir.join("Autosave");
     let mut first = launch(&root);
-    first.engine = soundcraft_engine::demo::demo_engine();
+    first.engine = snipesound_engine::demo::demo_engine();
     first.run("track.new", json!({"name": "Vocal"})).unwrap();
     first.close_autosave();
     drop(first);
@@ -469,7 +469,7 @@ fn launch_with_a_leftover(name: &str) -> (PathBuf, PathBuf, Harness<'static, Sou
     first.close_autosave();
     drop(first);
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -574,7 +574,7 @@ fn space_after_a_dropped_file_keeps_the_session_beside_the_question() {
     let sound = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.1; 48_000]; 2] };
     std::fs::write(&wav, craft_audio::encode(&sound, &craft_audio::EncodeOptions::new(craft_audio::EncodeFormat::Wav)).unwrap()).unwrap();
     // What the app runs for a file dropped on its window.
-    soundcraft_ui_egui::dialogs::open_path(h.state_mut(), &wav);
+    snipesound_ui_egui::dialogs::open_path(h.state_mut(), &wav);
     for _ in 0..600 {
         h.run_steps(1);
         if !track_names(&h).is_empty() {
@@ -613,7 +613,7 @@ fn space_while_a_dropped_file_is_read_keeps_the_session_beside_the_question() {
     let wav = dir.join("Door.wav");
     let sound = craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.1; 48_000]; 2] };
     std::fs::write(&wav, craft_audio::encode(&sound, &craft_audio::EncodeOptions::new(craft_audio::EncodeFormat::Wav)).unwrap()).unwrap();
-    soundcraft_ui_egui::dialogs::open_path(h.state_mut(), &wav);
+    snipesound_ui_egui::dialogs::open_path(h.state_mut(), &wav);
     h.key_press(egui::Key::Space);
     h.run_steps(3);
     let asked = h.state().leftovers.len();
@@ -672,7 +672,7 @@ fn space_during_a_take_leaves_the_next_question_alone() {
 /// Recovering a session loads its plugins again, so the one that was running at the crash is named first.
 #[test]
 fn the_plugin_that_was_running_at_a_crash_is_named_before_recovery_is_offered() {
-    use soundcraft_dsp::plugin_activity::{Action, Note};
+    use snipesound_dsp::plugin_activity::{Action, Note};
     let _one = one_at_a_time();
     let dir = folder("recovery-plugin");
     let root = dir.join("Autosave");
@@ -689,11 +689,11 @@ fn the_plugin_that_was_running_at_a_crash_is_named_before_recovery_is_offered() 
     app.plugin_crash_notices = vec![note, second];
     // A session given at launch or dropped on the window may hold the same plugin.
     let song = dir.join("Song.scraft");
-    let mut other = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut other = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     other.run("session.save_as", json!({"path": song})).unwrap();
-    soundcraft_ui_egui::dialogs::open_path(&mut app, &song);
+    snipesound_ui_egui::dialogs::open_path(&mut app, &song);
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -710,8 +710,8 @@ fn the_plugin_that_was_running_at_a_crash_is_named_before_recovery_is_offered() 
     // An agent's click, whose folders don't hold the session: the person gave it at launch.
     let elsewhere = folder("recovery-plugin-agent");
     std::fs::create_dir_all(&elsewhere).unwrap();
-    let roots = soundcraft_engine::file_access::AutomationRoots::new(&[elsewhere.as_path()], &[]).unwrap();
-    soundcraft_engine::file_access::confine(roots.as_ref(), || {
+    let roots = snipesound_engine::file_access::AutomationRoots::new(&[elsewhere.as_path()], &[]).unwrap();
+    snipesound_engine::file_access::confine(roots.as_ref(), || {
         h.get_by_label("OK").click();
         h.run_steps(3);
     });
@@ -749,7 +749,7 @@ fn a_session_opened_before_the_crash_notice_is_closed_stays_open() {
 /// a word. Now it says so, and the take is placed once the note can be read.
 #[test]
 fn a_recording_note_that_can_not_be_read_is_kept_and_reported() {
-    use soundcraft_engine::{autosave, io};
+    use snipesound_engine::{autosave, io};
     let _one = one_at_a_time();
     let dir = folder("recovery-damaged-note");
     for (case, damage) in [("cut-off", &b"{\"start\": 4"[..]), ("empty", &b""[..])] {

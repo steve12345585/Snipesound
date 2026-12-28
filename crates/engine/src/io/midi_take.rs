@@ -120,8 +120,8 @@ pub struct MidiTakeBuilder {
     /// Whether a release earlier on the timeline than its press says that the loop went round.
     inferred: bool,
     /// What it was made for: see [`Self::made_for`].
-    sample_rate: soundcraft_time::SampleRate,
-    tempo: soundcraft_time::TempoMap,
+    sample_rate: snipesound_time::SampleRate,
+    tempo: snipesound_time::TempoMap,
     /// The tick of the start of the range, worked out once ([`Self::tick`]).
     origin: i64,
     /// The round of the loop being played: it goes up at every `WRAP`.
@@ -424,7 +424,7 @@ pub fn midi_record_inputs(e: &Engine) -> Vec<MidiRecordInput> {
     let s = e.session();
     let filter = midi_filter(s);
     let quantize = crate::cmd::event_more::input_quantize_options(s);
-    let input = |t: &soundcraft_model::Track| MidiRecordInput { track: t.id, route: t.mixer.input.clone(), filter, quantize };
+    let input = |t: &snipesound_model::Track| MidiRecordInput { track: t.id, route: t.mixer.input.clone(), filter, quantize };
     s.tracks.iter().filter(|t| records_midi_on(t)).map(input).collect()
 }
 
@@ -440,7 +440,7 @@ fn input_quantized(s: &Session, range: Range, opts: &QuantizeOptions, seq: &mut 
     let played = seq.clone();
     let on_grid = |n: &Note| {
         let mut moved = Note { start: n.start.saturating_add(base), ..*n };
-        soundcraft_midi::ops::quantize(std::slice::from_mut(&mut moved), opts);
+        snipesound_midi::ops::quantize(std::slice::from_mut(&mut moved), opts);
         moved.start = moved.start.saturating_sub(base);
         if n.start == 0 || !(0..length).contains(&moved.start) {
             return *n;
@@ -786,7 +786,7 @@ mod tests {
     /// A save of the take is gone from the file once a template is written over it.
     #[test]
     fn a_saved_midi_take_is_unsaved_again_once_a_template_replaces_the_session_file() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-replaced-take-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipesound-replaced-take-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut e = Engine::default();
         armed(&mut e, "Keys", "none");
@@ -1123,7 +1123,7 @@ mod tests {
         assert!(!b.made_for(&s, &input, Range::new(0, 120_000), MidiPass::Linear));
         assert!(!b.made_for(&s, &input, range, MidiPass::Loop { stopped: None, marked: true }));
         let mut faster = s.clone();
-        faster.tempo = soundcraft_time::TempoMap::new(140.0, 4, 4).unwrap();
+        faster.tempo = snipesound_time::TempoMap::new(140.0, 4, 4).unwrap();
         assert!(!b.made_for(&faster, &input, range, MidiPass::Linear));
         let mut filtered = s.clone();
         filtered.edit.flags.insert("midi.filter.cc".to_string());

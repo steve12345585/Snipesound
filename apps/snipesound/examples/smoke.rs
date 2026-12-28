@@ -1,10 +1,10 @@
-//! Starts a built SoundCraft and checks that it works: its window draws the demo session, the demo
+//! Starts a built SnipeSound and checks that it works: its window draws the demo session, the demo
 //! song bounces to a file that isn't silent, and the app quits cleanly with no panic in its log. It
 //! drives the app over its control channel, with a settings folder of its own.
 //!
 //! ```sh
-//! cargo build --release -p soundcraft
-//! cargo run --release -p soundcraft --example smoke -- target/release/soundcraft target/smoke
+//! cargo build --release -p snipesound
+//! cargo run --release -p snipesound --example smoke -- target/release/snipesound target/smoke
 //! ```
 //!
 //! The folder must be new or empty, or one an earlier run made: each run clears that folder's
@@ -22,7 +22,7 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use soundcraft_automation::{ControlTarget, Remote};
+use snipesound_automation::{ControlTarget, Remote};
 
 /// How long the app may take to open its window or to quit. A first start on a busy CI machine
 /// is slow; only a hang should reach this.
@@ -35,7 +35,7 @@ const UNANSWERED: Duration = Duration::from_secs(20);
 const SILENCE: f32 = 0.001;
 
 /// The file that marks the output folder as this check's own, so a folder of other files is left alone.
-const OWNED: &str = ".soundcraft-smoke";
+const OWNED: &str = ".snipesound-smoke";
 
 /// What the marker holds: a file of that name with anything else in it isn't ours.
 const OWNED_TEXT: &str = "made by the smoke example; its files are cleared on each run\n";
@@ -46,7 +46,7 @@ const MAX_ONE_COLOUR: f64 = 0.95;
 fn main() -> ExitCode {
     let mut args = std::env::args_os().skip(1).map(PathBuf::from);
     let (Some(app), Some(out), None) = (args.next(), args.next(), args.next()) else {
-        eprintln!("usage: smoke <soundcraft binary> <out-dir>");
+        eprintln!("usage: smoke <snipesound binary> <out-dir>");
         return ExitCode::from(2);
     };
     match smoke(&app, &out) {
@@ -106,7 +106,7 @@ fn smoke(app: &Path, out: &Path) -> Result<(), String> {
     let bounced = app.request("engine.execute", json!({"command": "file.bounce_mix", "params": {"path": song}}))?;
     println!("smoke: the demo song bounced ({})", audible(&song, &bounced)?);
     app.quit()?;
-    no_panic(&settings.join("logs").join("soundcraft.log"))
+    no_panic(&settings.join("logs").join("snipesound.log"))
 }
 
 /// The running app, killed if a check fails before it quits.
@@ -121,9 +121,9 @@ impl App {
             // The update check also reads what the last update came to and forgets it. That is kept outside the
             // settings folder, for the installed app to tell its user.
             .args(["--demo", "--no-audio", "--no-update-check", "--control", "0"])
-            .env("SOUNDCRAFT_CONFIG_DIR", settings)
+            .env("SNIPESOUND_CONFIG_DIR", settings)
             // Either could keep a panic out of the log that `no_panic` reads.
-            .env_remove("SOUNDCRAFT_NO_PREFS")
+            .env_remove("SNIPESOUND_NO_PREFS")
             .env_remove("RUST_LOG")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -210,9 +210,9 @@ fn control_channel(output: ChildStdout) -> Result<(u16, PathBuf), String> {
             mpsc::RecvTimeoutError::Timeout => "the app didn't start its control channel in time",
             mpsc::RecvTimeoutError::Disconnected => "the app ended before it started its control channel",
         })?;
-        if let Some(value) = line.strip_prefix("SOUNDCRAFT_CONTROL_PORT=") {
+        if let Some(value) = line.strip_prefix("SNIPESOUND_CONTROL_PORT=") {
             port = Some(value.trim().parse().map_err(|e| format!("control port `{value}`: {e}"))?);
-        } else if let (Some(token), Some(port)) = (line.strip_prefix("SOUNDCRAFT_CONTROL_TOKEN_FILE="), port) {
+        } else if let (Some(token), Some(port)) = (line.strip_prefix("SNIPESOUND_CONTROL_TOKEN_FILE="), port) {
             return Ok((port, token.into()));
         }
     }

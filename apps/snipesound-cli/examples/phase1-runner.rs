@@ -1,12 +1,12 @@
 //! Steps 5 and 6 of the Phase 1 finish lines (#2497, #2880), for a tester at a machine with a screen
-//! and an audio device. Steps 1 to 4 run in CI (`apps/soundcraft-cli/tests/it/typical_project.rs`).
+//! and an audio device. Steps 1 to 4 run in CI (`apps/snipesound-cli/tests/it/typical_project.rs`).
 //! The runner starts the desktop app itself, drives it over the control channel and prints `PASS`
 //! or `FAIL` for the step; the exit status is 0 only for `PASS`.
 //!
 //! ```sh
-//! cargo build --release -p soundcraft
-//! cargo run --release -p soundcraft-cli --example phase1-runner -- --app target/release/soundcraft crash
-//! cargo run --release -p soundcraft-cli --example phase1-runner -- --app target/release/soundcraft dropouts
+//! cargo build --release -p snipesound
+//! cargo run --release -p snipesound-cli --example phase1-runner -- --app target/release/snipesound crash
+//! cargo run --release -p snipesound-cli --example phase1-runner -- --app target/release/snipesound dropouts
 //! ```
 //!
 //! `crash` edits a session, kills the app it started (never another process), starts it again on the
@@ -20,8 +20,8 @@
 
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
-use soundcraft_automation::{ControlTarget, Remote};
-use soundcraft_engine::autosave::create_unique_folder;
+use snipesound_automation::{ControlTarget, Remote};
+use snipesound_engine::autosave::create_unique_folder;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitCode, Stdio};
@@ -53,7 +53,7 @@ type Step5or6 = Result<String, Fail>;
 
 #[derive(Parser)]
 struct Args {
-    /// The desktop app's executable (`target/release/soundcraft`)
+    /// The desktop app's executable (`target/release/snipesound`)
     #[arg(long)]
     app: PathBuf,
     /// A session file to run on instead of the typical test project
@@ -84,7 +84,7 @@ struct Scratch(PathBuf);
 
 impl Scratch {
     fn new() -> Result<Self, Fail> {
-        create_unique_folder(&std::env::temp_dir(), "soundcraft-phase1").map(Self).map_err(|e| Fail::Setup(format!("scratch folder: {e}")))
+        create_unique_folder(&std::env::temp_dir(), "snipesound-phase1").map(Self).map_err(|e| Fail::Setup(format!("scratch folder: {e}")))
     }
 }
 
@@ -164,8 +164,8 @@ fn control_lines(lines: &Receiver<String>) -> Result<(u16, PathBuf), Fail> {
                 Fail::Setup(format!("the app ended before it announced its control port; it printed: {}", seen.join(" | ")))
             }
         })?;
-        port = port.or_else(|| line.strip_prefix("SOUNDCRAFT_CONTROL_PORT=").and_then(|p| p.trim().parse().ok()));
-        token = token.or_else(|| line.strip_prefix("SOUNDCRAFT_CONTROL_TOKEN_FILE=").map(|t| PathBuf::from(t.trim())));
+        port = port.or_else(|| line.strip_prefix("SNIPESOUND_CONTROL_PORT=").and_then(|p| p.trim().parse().ok()));
+        token = token.or_else(|| line.strip_prefix("SNIPESOUND_CONTROL_TOKEN_FILE=").map(|t| PathBuf::from(t.trim())));
         seen.push(line);
     }
     port.zip(token).ok_or_else(|| Fail::Setup("no control port".into()))
@@ -192,7 +192,7 @@ fn session_file(args: &Args, scratch: &Path) -> Result<PathBuf, Fail> {
 /// Starts the app with its settings in `config`, a control channel, and `session` open.
 fn launch(args: &Args, config: &Path, no_audio: bool, session: Option<&Path>) -> Result<App, Fail> {
     let mut cmd = Command::new(&args.app);
-    cmd.env("SOUNDCRAFT_CONFIG_DIR", config).args(["--control", "0", "--no-update-check"]);
+    cmd.env("SNIPESOUND_CONFIG_DIR", config).args(["--control", "0", "--no-update-check"]);
     if no_audio {
         cmd.arg("--no-audio");
     }

@@ -645,7 +645,7 @@ mod tests {
     #[test]
     fn rejects_a_local_crate_override_without_a_table_entry() {
         let mut problems = Vec::new();
-        check_package_manifest("crates/engine/Cargo.toml", "[package]\nname='soundcraft-engine'\n[lints.rust]\nunsafe_code='deny'\n", &mut problems)
+        check_package_manifest("crates/engine/Cargo.toml", "[package]\nname='snipesound-engine'\n[lints.rust]\nunsafe_code='deny'\n", &mut problems)
             .unwrap();
         assert_eq!(problems.len(), 1);
         assert!(problems[0].contains("unlisted local unsafe_code"));
@@ -656,7 +656,7 @@ mod tests {
         let mut problems = Vec::new();
         check_package_manifest(
             "crates/engine/Cargo.toml",
-            "[package]\nname='soundcraft-engine'\n[lints]\nworkspace=true\n[lints.rust]\nunsafe_code={level='allow', priority=1}\n",
+            "[package]\nname='snipesound-engine'\n[lints]\nworkspace=true\n[lints.rust]\nunsafe_code={level='allow', priority=1}\n",
             &mut problems,
         )
         .unwrap();

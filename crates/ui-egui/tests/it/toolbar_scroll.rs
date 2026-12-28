@@ -60,9 +60,9 @@ fn a_narrow_window_scrolls_the_toolbar_to_reach_the_tempo() {
 #[test]
 fn the_toolbar_is_a_named_toolbar() {
     use egui_kittest::kittest::Queryable;
-    let app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     let mut h = egui_kittest::Harness::builder()
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .with_size(vec2(1400.0, 700.0))
         .build_ui_state(
             |ui, app: &mut SoundApp| {

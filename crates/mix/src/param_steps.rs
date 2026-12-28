@@ -5,8 +5,8 @@
 
 use super::send_automation::Clock;
 use super::strip::{PluginSlot, apply_params_at};
-use soundcraft_model::{AutomationLane, Insert, Track};
-use soundcraft_time::Samples;
+use snipesound_model::{AutomationLane, Insert, Track};
+use snipesound_time::Samples;
 
 /// Longest stretch of the timeline that shares one value of a moving lane.
 pub(crate) const PARAM_STEP: usize = 64;
@@ -102,7 +102,7 @@ pub(crate) fn run_plugin(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soundcraft_model::{AutoParam, AutomationPoint};
+    use snipesound_model::{AutoParam, AutomationPoint};
 
     fn lane(points: &[(Samples, f32)]) -> AutomationLane {
         let mut l = AutomationLane::new(AutoParam::Volume);

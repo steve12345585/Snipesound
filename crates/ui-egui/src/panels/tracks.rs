@@ -5,7 +5,7 @@ use super::{
 use crate::widgets::show_focus;
 
 use crate::track_reorder::{self, View};
-use soundcraft_model::TrackId;
+use snipesound_model::TrackId;
 
 /// Whether a folder above `track`, at any level, is closed: the Tracks list then leaves the track
 /// out, as the Edit and Mix windows do. Unlike `Session::track_shown` this ignores the track's own
@@ -97,7 +97,7 @@ pub fn tracks_and_groups(app: &mut SoundApp, ui: &mut Ui, window: crate::MainWin
     // track's row carries whether the MIDI Editor shows its notes behind the edited clip.
     let tracks: Vec<(u64, String, bool, [u8; 3], bool, usize, Option<bool>, Option<bool>)> = {
         let s = app.engine.session();
-        let reference = soundcraft_engine::cmd::midi_reference_tracks(s);
+        let reference = snipesound_engine::cmd::midi_reference_tracks(s);
         s.tracks
             .iter()
             .filter(|x| !in_closed_folder(s, x))
@@ -337,7 +337,7 @@ pub fn tracks_and_groups(app: &mut SoundApp, ui: &mut Ui, window: crate::MainWin
 }
 
 /// Whether the Groups list shows `g` under the Display choice `display` (all, edit or mix).
-fn shown_in(display: &str, g: &soundcraft_model::Group) -> bool {
+fn shown_in(display: &str, g: &snipesound_model::Group) -> bool {
     display == "all" || if display == "edit" { g.edit } else { g.mix }
 }
 
@@ -345,7 +345,7 @@ fn shown_in(display: &str, g: &soundcraft_model::Group) -> bool {
 fn groups_menu(app: &mut SoundApp, ui: &mut Ui, display: &str, button: egui::Id) {
     use crate::localization::text;
     let run_item = |app: &mut SoundApp, ui: &mut Ui, label: &'static str, id: &str| {
-        let on = soundcraft_engine::cmd::find_command(id).is_some_and(|c| (c.enabled)(&app.engine).is_ok());
+        let on = snipesound_engine::cmd::find_command(id).is_some_and(|c| (c.enabled)(&app.engine).is_ok());
         if ui.add_enabled(on, egui::Button::new(text(label))).clicked() {
             let _ = app.run(id, json!({}));
             ui.close();
@@ -358,7 +358,7 @@ fn groups_menu(app: &mut SoundApp, ui: &mut Ui, display: &str, button: egui::Id)
         app.dialogs.return_focus_to(button);
         ui.close();
     }
-    let groups: Vec<(soundcraft_model::GroupId, String)> =
+    let groups: Vec<(snipesound_model::GroupId, String)> =
         app.engine.session().groups.iter().map(|g| (g.id, format!("{} {}", g.letter, g.name))).collect();
     ui.add_enabled_ui(!groups.is_empty(), |ui| {
         ui.menu_button(text("Modify Group"), |ui| {
@@ -373,7 +373,7 @@ fn groups_menu(app: &mut SoundApp, ui: &mut Ui, display: &str, button: egui::Id)
         });
     });
     let id = "track.groups_delete_active";
-    let on = soundcraft_engine::cmd::find_command(id).is_some_and(|c| (c.enabled)(&app.engine).is_ok());
+    let on = snipesound_engine::cmd::find_command(id).is_some_and(|c| (c.enabled)(&app.engine).is_ok());
     if ui.add_enabled(on, egui::Button::new(text("Delete Active Groups"))).clicked() {
         // The command deletes every active group, so say how many went and how many of them the list was not showing.
         let unseen = app.engine.session().groups.iter().filter(|g| g.active && !shown_in(display, g)).count();
@@ -414,13 +414,13 @@ fn group_menu_actions(app: &mut SoundApp, ui: &mut Ui, id: u64, members: &[u64],
     let free_letter = (b'a'..=b'z').any(|c| !s.groups.iter().any(|g| g.letter == char::from(c)));
     let member_tracks: Vec<(u64, String)> = s.tracks.iter().filter(|t| members.contains(&t.id.0)).map(|t| (t.id.0, t.name.clone())).collect();
     let all_hidden = s.tracks.iter().filter(|t| members.contains(&t.id.0)).all(|t| t.hidden);
-    let show_only = soundcraft_engine::cmd::group_show_only_available(s, soundcraft_model::GroupId(id));
+    let show_only = snipesound_engine::cmd::group_show_only_available(s, snipesound_model::GroupId(id));
     // With every track shown, it can still have an earlier view to forget.
     let any_hidden =
-        s.tracks.iter().any(|t| t.hidden) || soundcraft_engine::find_command("track.restore_shown").is_some_and(|c| (c.enabled)(&app.engine).is_ok());
+        s.tracks.iter().any(|t| t.hidden) || snipesound_engine::find_command("track.restore_shown").is_some_and(|c| (c.enabled)(&app.engine).is_ok());
     if ui.add_enabled(free_letter, egui::Button::new(crate::localization::text("Duplicate…"))).clicked() {
         // The dialog comes up filled in from this group; the copy is made only on its OK.
-        if app.dialogs.open_duplicate_group(&app.engine, soundcraft_model::GroupId(id)) {
+        if app.dialogs.open_duplicate_group(&app.engine, snipesound_model::GroupId(id)) {
             app.dialogs.return_focus_to(row);
         }
         ui.close();

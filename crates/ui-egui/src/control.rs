@@ -93,7 +93,7 @@ fn agent_refuses(method: &str, p: &Value, scope: &AgentScope) -> Result<(), Stri
         "engine.execute" | "command" => p.get("command").or_else(|| p.get("id")).and_then(Value::as_str).map(str::to_string),
         "ui.menu.invoke" => p.get("id").and_then(Value::as_str).map(str::to_string).or_else(|| {
             let path = p.get("path").and_then(Value::as_str)?;
-            soundcraft_engine::catalog::implemented_by(path, &crate::menus::ui_aliases())
+            snipesound_engine::catalog::implemented_by(path, &crate::menus::ui_aliases())
         }),
         _ => None,
     };
@@ -628,7 +628,7 @@ fn handle(app: &mut SoundApp, ctx: &egui::Context, req: &ControlRequest) -> Opti
         "engine.execute" | "command" => {
             let id = p.get("command").or_else(|| p.get("id")).and_then(Value::as_str).unwrap_or("");
             let params = p.get("params").cloned().unwrap_or(json!({}));
-            if id == soundcraft_engine::io::BOUNCE_STEMS_ID {
+            if id == snipesound_engine::io::BOUNCE_STEMS_ID {
                 return crate::bounce::start_stems(app, &params, req.reply.clone()).err().map(err);
             }
             match app.run(id, params.clone()) {
@@ -658,7 +658,7 @@ fn handle(app: &mut SoundApp, ctx: &egui::Context, req: &ControlRequest) -> Opti
                         .collect();
                     let silent_inputs: Vec<_> = silence
                         .iter()
-                        .filter(|(_, silent)| *silent >= soundcraft_playback::record::SILENT_AFTER)
+                        .filter(|(_, silent)| *silent >= snipesound_playback::record::SILENT_AFTER)
                         .map(|(channel, _)| format!("In {}", channel + 1))
                         .collect();
                     json!({
@@ -1099,7 +1099,7 @@ pub fn png_bytes(img: &egui::ColorImage) -> Result<Vec<u8>, String> {
 }
 
 /// Encode a completed screenshot, writing it to `path` or returning base64, and report the image size and request
-/// token. The file is written as every export is (`soundcraft_engine::io::write_file`): checked against the roots in
+/// token. The file is written as every export is (`snipesound_engine::io::write_file`): checked against the roots in
 /// force, and never through a dangling link, into a file that isn't a regular one, or a hard link.
 fn encode(img: &egui::ColorImage, path: Option<&str>, token: u64) -> Value {
     let bytes = match png_bytes(img) {
@@ -1107,7 +1107,7 @@ fn encode(img: &egui::ColorImage, path: Option<&str>, token: u64) -> Value {
         Err(e) => return err(e),
     };
     match path {
-        Some(p) => match soundcraft_engine::io::write_file(p, &bytes) {
+        Some(p) => match snipesound_engine::io::write_file(p, &bytes) {
             Ok(()) => ok(json!({"request": token, "path": p, "width": img.size[0], "height": img.size[1]})),
             Err(e) => err(e),
         },

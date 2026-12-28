@@ -229,13 +229,13 @@ fn eq_switches_and_choices_apply_to_a_running_eq() {
 
 #[test]
 fn a_band_of_the_7_band_eq_switched_off_leaves_the_sound_alone() {
-    let Some(soundcraft_dsp::PluginView::Eq(view)) = soundcraft_dsp::plugin_info("eq_7band").unwrap().view() else { panic!("an equalizer") };
+    let Some(snipesound_dsp::PluginView::Eq(view)) = snipesound_dsp::plugin_info("eq_7band").unwrap().view() else { panic!("an equalizer") };
     let freqs = [60.0, 250.0, 1000.0, 4000.0, 12_000.0];
     for band in view.bands {
         let on = band.on.expect("every band has a switch");
         let mut set = vec![(band.freq, 1000.0), (on, 1.0)];
         set.extend(band.gain.map(|gain| (gain, 12.0)));
-        let moved = |set: &[(&str, f32)]| soundcraft_dsp::eq7_response(set, &freqs, SR).iter().any(|db| db.abs() > 1.0);
+        let moved = |set: &[(&str, f32)]| snipesound_dsp::eq7_response(set, &freqs, SR).iter().any(|db| db.abs() > 1.0);
         assert!(moved(&set), "{} acts while it is on", band.label);
         set.push((on, 0.0));
         assert!(!moved(&set), "{} acts while it is off", band.label);
@@ -748,7 +748,7 @@ fn synth_noise_waves_are_appended_and_old_indexes_keep_their_waveform() {
         assert!(n > 1500, "{osc} {wave} looks tonal: {n} rising crossings");
         // White is spectrally flat; pink falls -3 dB/octave. The 50-400 Hz and 4-12 kHz band means
         // measure the slope at +1.1 and -14.9 dB here.
-        let spec = soundcraft_dsp::spectrum::magnitude_db(&out[4800..], 8192);
+        let spec = snipesound_dsp::spectrum::magnitude_db(&out[4800..], 8192);
         let per_hz = SR / 8192.0;
         let mean = |lo: f32, hi: f32| {
             let v = &spec[(lo / per_hz) as usize..=(hi / per_hz) as usize];

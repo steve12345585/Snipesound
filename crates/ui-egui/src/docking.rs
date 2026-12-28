@@ -1034,7 +1034,7 @@ mod tests {
     /// adds no second copy, and neither does turning the separate window on after it was opened in Mix.
     #[test]
     fn the_slot_panel_lives_in_one_layout_at_a_time() {
-        let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         app.ui.window = crate::MainWindow::Mix;
         app.ui.show_plugin_slot = true;
         let mut mix = app.ui.mix_docking.clone();
@@ -1055,7 +1055,7 @@ mod tests {
     /// With one main window, the panel follows to the layout on screen instead of staying in the hidden one.
     #[test]
     fn the_slot_panel_moves_to_the_layout_on_screen() {
-        let mut app = crate::SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = crate::SoundApp::new(snipesound_engine::Engine::default(), None, crate::Services::default());
         app.ui.window = crate::MainWindow::Mix;
         app.ui.show_plugin_slot = true;
         sync_both(&mut app);

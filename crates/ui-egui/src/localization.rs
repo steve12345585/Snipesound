@@ -483,7 +483,7 @@ mod tests {
     /// The refusal the engine really gives, so a change of its wording is noticed here.
     #[test]
     fn a_command_refused_during_a_pass_says_what_to_do_without_its_id() {
-        let mut engine = soundcraft_engine::Engine::default();
+        let mut engine = snipesound_engine::Engine::default();
         engine.transport.recording = true;
         let refused = engine.execute("track.new", &serde_json::json!({})).unwrap_err().to_string();
         assert!(refused.contains("track.new"), "scripts are told which command it was: {refused}");

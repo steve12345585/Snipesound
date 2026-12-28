@@ -289,7 +289,7 @@ pub fn sample_strip(app: &mut SoundApp, ui: &mut Ui, tid: TrackId, ins: &Insert)
 
 /// The first `frames` frames of `audio` drawn across `r`: one min/max column per point, a lane per
 /// channel (two at most).
-pub(crate) fn waveform(p: &egui::Painter, r: Rect, audio: &soundcraft_model::SourceAudio, frames: usize, ink: Color32) {
+pub(crate) fn waveform(p: &egui::Painter, r: Rect, audio: &snipesound_model::SourceAudio, frames: usize, ink: Color32) {
     let lanes = audio.peaks.len().clamp(1, 2);
     let lane_h = r.height() / lanes as f32;
     let cols = r.width().max(1.0) as usize;

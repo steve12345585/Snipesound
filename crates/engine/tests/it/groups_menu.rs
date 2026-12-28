@@ -1,6 +1,6 @@
 //! #1990: the commands behind the Groups list's own menu.
 use serde_json::json;
-use soundcraft_engine::Engine;
+use snipesound_engine::Engine;
 
 fn engine() -> Engine {
     let mut e = Engine::default();

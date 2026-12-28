@@ -42,11 +42,11 @@ fn slot_param(p: &Value) -> Result<Option<usize>> {
     }
 }
 
-fn stored_insert(e: &Engine, track: soundcraft_model::TrackId, slot: Option<usize>) -> Option<&soundcraft_model::Insert> {
+fn stored_insert(e: &Engine, track: snipesound_model::TrackId, slot: Option<usize>) -> Option<&snipesound_model::Insert> {
     insert_in(e.session(), track, slot)
 }
 
-fn insert_in(s: &soundcraft_model::Session, track: soundcraft_model::TrackId, slot: Option<usize>) -> Option<&soundcraft_model::Insert> {
+fn insert_in(s: &snipesound_model::Session, track: snipesound_model::TrackId, slot: Option<usize>) -> Option<&snipesound_model::Insert> {
     let tr = s.track(track)?;
     match slot {
         Some(i) => tr.mixer.inserts.get(i).and_then(Option::as_ref),
@@ -54,7 +54,7 @@ fn insert_in(s: &soundcraft_model::Session, track: soundcraft_model::TrackId, sl
     }
 }
 
-fn insert_mut(s: &mut soundcraft_model::Session, track: soundcraft_model::TrackId, slot: Option<usize>) -> Option<&mut soundcraft_model::Insert> {
+fn insert_mut(s: &mut snipesound_model::Session, track: snipesound_model::TrackId, slot: Option<usize>) -> Option<&mut snipesound_model::Insert> {
     let tr = s.track_mut(track)?;
     match slot {
         Some(i) => tr.mixer.inserts.get_mut(i).and_then(Option::as_mut),
@@ -64,11 +64,11 @@ fn insert_mut(s: &mut soundcraft_model::Session, track: soundcraft_model::TrackI
 
 impl Engine {
     /// Gives each Undo and Redo snapshot in which this slot's plugin (an insert index or
-    /// `soundcraft_mix::INSTRUMENT_SLOT`) holds the state `refused` the state `usable` instead
+    /// `snipesound_mix::INSTRUMENT_SLOT`) holds the state `refused` the state `usable` instead
     /// (`None`: no state). For a state read from a live instance and then refused by a new one, so
     /// that no undo step taken meanwhile brings it back. The document itself is left as it is.
-    pub fn replace_state_in_history(&mut self, track: soundcraft_model::TrackId, slot: usize, refused: &[u8], usable: Option<&[u8]>) {
-        let slot = (slot != soundcraft_mix::INSTRUMENT_SLOT).then_some(slot);
+    pub fn replace_state_in_history(&mut self, track: snipesound_model::TrackId, slot: usize, refused: &[u8], usable: Option<&[u8]>) {
+        let slot = (slot != snipesound_mix::INSTRUMENT_SLOT).then_some(slot);
         let Some(plugin) = stored_insert(self, track, slot).map(|i| i.plugin.clone()) else { return };
         // With what a gesture's step displaced, which cancelling the gesture puts back.
         let displaced = self.merge_start.iter_mut().flat_map(|m| m.redo.iter_mut().chain(&mut m.evicted));
@@ -81,7 +81,7 @@ impl Engine {
     }
 }
 
-fn state_matches(ins: &soundcraft_model::Insert, state: Option<&[u8]>) -> bool {
+fn state_matches(ins: &snipesound_model::Insert, state: Option<&[u8]>) -> bool {
     ins.state_bytes().as_deref() == state.filter(|b| !b.is_empty())
 }
 
@@ -89,7 +89,7 @@ fn state_matches(ins: &soundcraft_model::Insert, state: Option<&[u8]>) -> bool {
 /// parameter ids; values are finite numbers, clamped the same way as `mix.insert_params`. Names
 /// and text are deliberately not resolved here: the app's editor capture always has the id and
 /// the number, and a name match could store a different parameter than the editor moved.
-fn param_writes(e: &Engine, track: soundcraft_model::TrackId, slot: Option<usize>, p: &Value) -> Result<Vec<(String, f32)>> {
+fn param_writes(e: &Engine, track: snipesound_model::TrackId, slot: Option<usize>, p: &Value) -> Result<Vec<(String, f32)>> {
     let Some(raw) = p.get("params") else { return Ok(Vec::new()) };
     let obj = raw.as_object().ok_or_else(|| bad(CMD, "`params` must be an object"))?;
     if obj.is_empty() {
@@ -126,7 +126,7 @@ fn param_writes(e: &Engine, track: soundcraft_model::TrackId, slot: Option<usize
 fn insert_state(e: &mut Engine, p: &Value) -> Result<Value> {
     let t = track_param(e, CMD, p, "track")?.ok_or_else(|| bad(CMD, "`track` required"))?;
     let slot = slot_param(p)?;
-    let key = (t, slot.unwrap_or(soundcraft_mix::INSTRUMENT_SLOT));
+    let key = (t, slot.unwrap_or(snipesound_mix::INSTRUMENT_SLOT));
     let echo = match p.get("generation") {
         None | Some(Value::Null) => None,
         Some(v) => Some(v.as_u64().ok_or_else(|| bad(CMD, "`generation` must be a whole number"))?),
@@ -177,7 +177,7 @@ fn insert_state(e: &mut Engine, p: &Value) -> Result<Value> {
         // undo keeps the captured state and only restores the parameters. A merge already holds
         // an earlier snapshot; patch that one, because execute_merged would drop a newly pushed
         // entry and leave the pre-capture bytes on the retained snapshot.
-        let apply_state = |s: &mut soundcraft_model::Session| {
+        let apply_state = |s: &mut snipesound_model::Session| {
             if let Some(ins) = insert_mut(s, t, slot) {
                 match &state {
                     Some(bytes) => ins.set_state_bytes(bytes),
@@ -214,7 +214,7 @@ mod tests {
             e.execute("mix.insert_state", &json!({"track": t.0, "slot": "instrument", "state": refused, "params": {"cutoff": 44.0}})).unwrap();
             e.execute("track.rename", &json!({"track": t.0, "name": "Lead"})).unwrap();
             assert!(e.undo());
-            e.replace_state_in_history(t, soundcraft_mix::INSTRUMENT_SLOT, b"refused", usable);
+            e.replace_state_in_history(t, snipesound_mix::INSTRUMENT_SLOT, b"refused", usable);
             let state = |e: &Engine| e.session().track(t).unwrap().instrument.as_ref().unwrap().state_bytes();
             assert_eq!(state(&e).as_deref(), Some(&b"refused"[..]), "the document is left as it is");
             assert!(e.redo());
@@ -232,7 +232,7 @@ mod tests {
         e.execute("track.new", &json!({"name": "Other", "format": "stereo"})).unwrap();
         let [vox, other] = [0, 1].map(|i| e.session().tracks[i].id);
         for t in [vox, other] {
-            e.session_mut().track_mut(t).unwrap().mixer.inserts[0] = Some(soundcraft_model::Insert::new("clap:test"));
+            e.session_mut().track_mut(t).unwrap().mixer.inserts[0] = Some(snipesound_model::Insert::new("clap:test"));
         }
         let width = |format: &str| json!({"tracks": [vox.0], "format": format});
         assert_eq!(e.plugin_slots_taken("track.change_width", &width("mono")), [(vox, 0)], "its live state is stored first");
@@ -255,10 +255,10 @@ mod tests {
         let mut e = Engine::default();
         e.execute("track.new", &json!({"name": "Keys", "kind": "midi", "format": "mono"})).unwrap();
         let keys = e.session().tracks[0].id;
-        e.session_mut().track_mut(keys).unwrap().instrument = Some(soundcraft_model::Insert::new("clap:test"));
+        e.session_mut().track_mut(keys).unwrap().instrument = Some(snipesound_model::Insert::new("clap:test"));
         let mut gen_at = |format: &str| {
             e.execute("track.change_width", &json!({"tracks": [keys.0], "format": format})).unwrap();
-            e.state_generation(keys, soundcraft_mix::INSTRUMENT_SLOT)
+            e.state_generation(keys, snipesound_mix::INSTRUMENT_SLOT)
         };
         assert_eq!(gen_at("mono"), gen_at("stereo"));
     }
@@ -299,7 +299,7 @@ mod tests {
         e.execute("mix.instrument", &json!({"track": "Keys", "plugin": "sampler"})).unwrap();
         e.execute("mix.insert", &json!({"track": "Keys", "plugin": "gain", "slot": 2})).unwrap();
         let (saved, track) = (e.session().clone(), e.session().tracks[0].id);
-        let slots = [2, soundcraft_mix::INSTRUMENT_SLOT];
+        let slots = [2, snipesound_mix::INSTRUMENT_SLOT];
         let mut seen = std::collections::HashSet::new();
         for _ in 0..3 {
             for slot in slots {

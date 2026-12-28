@@ -14,10 +14,10 @@ use crate::build_flavor;
 
 const APP_ID: &str = "snipesound";
 const DISPLAY_NAME: &str = "SnipeSound";
-const STABLE_DIR_NAMES: &[&str] = &["snipesound", "SnipeSound", "soundcraft", "SoundCraft"];
+const STABLE_DIR_NAMES: &[&str] = &["snipesound", "SnipeSound", "snipesound", "SnipeSound"];
 const STABLE_PACKAGE_ID: &str = "com.snipebrowser.snipesound";
 const NIGHTLY_PACKAGE_ID: &str = "com.snipebrowser.snipesound.nightly";
-const FORBIDDEN_ENV_VARS: &[&str] = &[crate::env::CONFIG_DIR, "SOUNDCRAFT_CONFIG_DIR"];
+const FORBIDDEN_ENV_VARS: &[&str] = &[crate::env::CONFIG_DIR, "SNIPESOUND_CONFIG_DIR"];
 const PORTABLE_MARKERS: &[&str] = &[crate::config::PORTABLE_MARKER];
 const FOLDER_ONLY_ENTRIES: &[&str] = &["Autosave", "Presets", "Templates", "logs"];
 
@@ -57,26 +57,26 @@ fn extra_forbidden_roots_with(env: impl Fn(&str) -> Option<OsString>) -> Vec<Pat
 
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        roots.extend(["/usr/bin/snipesound", "/usr/local/bin/snipesound", "/opt/snipesound", "/opt/soundcraft"].map(PathBuf::from));
+        roots.extend(["/usr/bin/snipesound", "/usr/local/bin/snipesound", "/opt/snipesound", "/opt/snipesound"].map(PathBuf::from));
         // The stable Flatpak keeps its data in its own per-app folder.
         if let Some(home) = non_empty_abs_env(&env, "HOME") {
             roots.push(home.join(".var/app/com.snipebrowser.snipesound"));
-            roots.push(home.join(".var/app/ai.storyteller.soundcraft"));
+            roots.push(home.join(".var/app/com.snipebrowser.snipesound"));
         }
     }
 
     #[cfg(target_os = "macos")]
     {
         roots.push(PathBuf::from("/Applications/SnipeSound.app"));
-        roots.push(PathBuf::from("/Applications/SoundCraft.app"));
+        roots.push(PathBuf::from("/Applications/SnipeSound.app"));
         if let Some(home) = non_empty_abs_env(&env, "HOME") {
             let library = home.join("Library");
             roots.push(library.join("Preferences/com.snipebrowser.snipesound.plist"));
-            roots.push(library.join("Preferences/ai.storyteller.soundcraft.plist"));
+            roots.push(library.join("Preferences/com.snipebrowser.snipesound.plist"));
             roots.push(library.join("Saved Application State/com.snipebrowser.snipesound.savedState"));
-            roots.push(library.join("Saved Application State/ai.storyteller.soundcraft.savedState"));
+            roots.push(library.join("Saved Application State/com.snipebrowser.snipesound.savedState"));
             roots.push(home.join("Applications/SnipeSound.app"));
-            roots.push(home.join("Applications/SoundCraft.app"));
+            roots.push(home.join("Applications/SnipeSound.app"));
         }
     }
 

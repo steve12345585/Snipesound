@@ -1,7 +1,7 @@
 //! The five-slot sections the insert slots are shown in: in the Mix window, in the Edit window's
 //! columns, and in Track › Bypass Inserts.
 
-use soundcraft_model::INSERT_SLOTS;
+use snipesound_model::INSERT_SLOTS;
 
 /// How many insert slots a section holds.
 pub const SECTION_SLOTS: usize = 5;

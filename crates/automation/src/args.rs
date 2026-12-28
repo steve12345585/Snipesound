@@ -23,8 +23,8 @@ pub struct ControlClientArgs {
     /// The app's control port or host:port
     #[arg(long, value_name = "P", env = "SNIPESOUND_CONTROL_PORT", default_value = "7979", value_parser = control_target)]
     pub port: ControlTarget,
-    /// The file the app keeps its control token in (it prints it as SOUNDCRAFT_CONTROL_TOKEN_FILE=
-    /// when it starts) [default: $SOUNDCRAFT_CONTROL_TOKEN_FILE, else the app's settings or temp
+    /// The file the app keeps its control token in (it prints it as SNIPESOUND_CONTROL_TOKEN_FILE=
+    /// when it starts) [default: $SNIPESOUND_CONTROL_TOKEN_FILE, else the app's settings or temp
     /// folder]
     #[arg(long, value_name = "FILE")]
     pub token_file: Option<std::path::PathBuf>,

@@ -1,4 +1,4 @@
-//! The Color Palette window (Window › Color Palette): the swatches of `soundcraft_model::palette_color`, three rows of
+//! The Color Palette window (Window › Color Palette): the swatches of `snipesound_model::palette_color`, three rows of
 //! 23 hues. "Apply to" chooses what they colour: the selected tracks (with Shift, the selected clips), every clip on
 //! the selected tracks, the selected clips (as the Clip List shows them), a group or a memory location. While the
 //! menu is on Groups or Markers, clicking a group in the Groups list or a memory location in its ruler picks it.
@@ -16,7 +16,7 @@ use crate::SoundApp;
 use crate::theme::{Tokens, rgb};
 use egui::{Color32, Key, Modifiers, Rect, Sense, Stroke, StrokeKind, Ui, vec2};
 use serde_json::json;
-use soundcraft_model::{ClipId, PALETTE_COLUMNS, PALETTE_ROWS, palette_color};
+use snipesound_model::{ClipId, PALETTE_COLUMNS, PALETTE_ROWS, palette_color};
 
 /// Width and height of a swatch when the window is wide enough, in points. With the gap between them each takes 24
 /// points, the smallest comfortable pointer target.
@@ -209,7 +209,7 @@ fn selected_track_color(app: &SoundApp) -> Option<[u8; 3]> {
 /// `clip.color` skips it, so an empty list means nothing to colour.
 fn shift_clips(app: &SoundApp) -> Vec<ClipId> {
     let s = app.engine.session();
-    soundcraft_engine::cmd::clip_ids_param(&app.engine, &json!({})).into_iter().filter(|c| s.find_clip(*c).is_some()).collect()
+    snipesound_engine::cmd::clip_ids_param(&app.engine, &json!({})).into_iter().filter(|c| s.find_clip(*c).is_some()).collect()
 }
 
 /// The colour of what the palette colours now.
@@ -224,7 +224,7 @@ fn shown_color(app: &SoundApp, shift: bool) -> Option<[u8; 3]> {
     match app.ui.color_palette_target {
         // The list of Shift clips is built whole, but the clip lookups stop at the first one found.
         PaletteTarget::Tracks if shift => {
-            soundcraft_engine::cmd::clip_ids_param(&app.engine, &json!({})).into_iter().find_map(|c| clip_color(app, c))
+            snipesound_engine::cmd::clip_ids_param(&app.engine, &json!({})).into_iter().find_map(|c| clip_color(app, c))
         }
         PaletteTarget::Tracks => selected_track_color(app),
         PaletteTarget::ClipsInTracks => clips_on_selected_tracks(app).next().and_then(|c| clip_color(app, c)),
