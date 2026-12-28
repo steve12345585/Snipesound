@@ -14,7 +14,7 @@ default = []
 threads = ["craft-video/threads"]
 
 [dependencies]
-craft-media.workspace = true
+craft-media = { workspace = true, features = ["matroska"] }
 craft-video.workspace = true
 thiserror.workspace = true
 serde.workspace = true

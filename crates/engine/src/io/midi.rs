@@ -64,18 +64,29 @@ pub fn import_midi_bytes(e: &mut Engine, bytes: &[u8], at: Samples, tempo_map: b
     // session. `session_mut` would already count as an edit (revision, unsaved mark).
     let s = e.session();
     let mut tempo = s.tempo.clone();
+    // Where the clips start. With the file's tempo map they start on the whole tick nearest `at`,
+    // the file's tick 0, so its notes and its tempo and meter changes share one origin: playback
+    // reads a clip's first tick from its start, and a start inside a tick would read it from the
+    // new tempo. That moves the clips from `at` by less than half a tick of the session's tempo.
+    let mut origin = at;
     if tempo_map {
+        // The file's changes move with its notes: its tick 0 is the session's tick at `at`, read
+        // from the session's own map before any change goes in. A meter lands on the bar it falls
+        // in, as `set_meter` places every meter.
+        let offset = s.tempo.samples_to_ticks(at, s.sample_rate).max(0);
+        origin = s.tempo.tick_to_samples(offset, s.sample_rate);
         for (tick, bpm) in &smf.tempos {
-            if tempo.tempo_at_tick(*tick) == *bpm {
+            let tick = tick.saturating_add(offset);
+            if tempo.tempo_at_tick(tick) == *bpm {
                 continue;
             }
-            let _ = tempo.set_tempo(*tick, *bpm);
+            let _ = tempo.set_tempo(tick, *bpm);
         }
         for (tick, n, d) in &smf.meters {
-            let _ = tempo.set_meter(*tick, u32::from(*n), u32::from(*d));
+            let _ = tempo.set_meter(tick.saturating_add(offset), u32::from(*n), u32::from(*d));
         }
     }
-    let base_tick = tempo.samples_to_ticks(at, s.sample_rate);
+    let base_tick = tempo.samples_to_ticks(origin, s.sample_rate);
     let mut clips = Vec::new();
     for (i, tr) in smf.tracks.iter().enumerate() {
         if tr.sequence.notes.is_empty() && tr.sequence.ctrls.is_empty() && tr.sequence.sysex.is_empty() {
@@ -85,7 +96,7 @@ pub fn import_midi_bytes(e: &mut Engine, bytes: &[u8], at: Samples, tempo_map: b
         let past_ctrls = tr.sequence.ctrls.iter().map(|c| c.tick.saturating_add(1)).max().unwrap_or(0);
         let past_sysex = tr.sequence.sysex.iter().map(|e| e.tick.saturating_add(1)).max().unwrap_or(0);
         let end_tick = base_tick.saturating_add(tr.sequence.end_tick().max(past_ctrls).max(past_sysex).max(1));
-        let len = tempo.tick_to_samples(end_tick, s.sample_rate).saturating_sub(at);
+        let len = tempo.tick_to_samples(end_tick, s.sample_rate).saturating_sub(origin);
         if len > s.sample_rate.samples(86_400.0) {
             return Err(EngineError::Io(format!("MIDI track {}: longer than 24 hours", i + 1)));
         }
@@ -106,10 +117,32 @@ pub fn import_midi_bytes(e: &mut Engine, bytes: &[u8], at: Samples, tempo_map: b
             t.instrument = Some(snipesound_model::Insert::new(if drums { "drum_synth" } else { "subtractive_synth" }));
         }
         let cid = s.new_clip_id();
-        crate::edit::place_clip(s, id, Clip::midi(cid, name, at, len.max(1), tr.sequence.clone()));
+        crate::edit::place_clip(s, id, Clip::midi(cid, name, origin, len.max(1), tr.sequence.clone()));
         out.push(id);
     }
     Ok(out)
+}
+
+/// Lets go of a sustain pedal still held at `end`, where the last clip of a track ends. Between clips it stays as it is,
+/// as when the track plays.
+fn release_sustain(ctrls: &mut Vec<soundcraft_midi::CtrlEvent>, end: i64) {
+    let mut pedals: Vec<_> = ctrls.iter().filter(|c| c.kind == soundcraft_midi::CtrlKind::Cc(64) && c.tick < end).copied().collect();
+    pedals.sort_by_key(|c| c.tick);
+    let last: std::collections::BTreeMap<_, _> = pedals.into_iter().map(|c| (c.channel, c)).collect();
+    ctrls.extend(last.into_values().filter(|c| c.value >= 64).map(|c| soundcraft_midi::CtrlEvent { tick: end, value: 0, ..c }));
+}
+
+/// Of notes that start together on one pitch and channel the last is the one a synth plays, and a file keeps only one of
+/// them: gives them all its velocity. `notes` are in order by start and pitch.
+fn play_as_the_last(notes: &mut [soundcraft_midi::Note]) {
+    for together in notes.chunk_by_mut(|a, b| (a.start, a.pitch) == (b.start, b.pitch)) {
+        let mut last = [None; 16];
+        for n in together.iter_mut().rev() {
+            if let Some(velocity) = last.get_mut(usize::from(n.channel & 0x0F)) {
+                n.velocity = *velocity.get_or_insert(n.velocity);
+            }
+        }
+    }
 }
 
 /// Export MIDI clips as a format-1 SMF. `only` limits the file to those tracks.
@@ -170,6 +203,7 @@ pub fn export_midi(e: &Engine, only: Option<&[TrackId]>) -> Result<Vec<u8>> {
                     r.value = 0;
                     seq.ctrls.push(r);
                 }
+                end = end.max(clip_end);
             }
         }
         seq.sort();

@@ -15,12 +15,17 @@ fn main() {
     let mut e = snipesound_engine::demo::demo_engine();
     let mut times = Vec::new();
     let mut last = Value::Null;
-    for _ in 0..reps {
+    for n in 0..reps {
+        let destination = if n + 1 == reps { path.to_path_buf() } else { stage.path().join(format!("Mix-{n}")).with_extension(extension) };
+        if let Some(m) = params.as_object_mut() {
+            m.insert("path".into(), json!(destination));
+        }
         let t0 = Instant::now();
         match e.execute("file.bounce_mix", &params) {
             Ok(v) => last = v,
             Err(err) => {
                 eprintln!("bounce failed: {err}");
+                drop(stage);
                 std::process::exit(1);
             }
         }

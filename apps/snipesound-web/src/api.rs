@@ -32,6 +32,7 @@ pub fn install(ctx: egui::Context) -> Receiver<ControlRequest> {
     let (queue, requests) = sync_channel::<ControlRequest>(QUEUE);
     let request: Request = Rc::new(move |method, params| {
         let (control, reply) = ControlRequest::new(method, params);
+        let unanswered = GiveUp(control.dispatch.clone());
         if let Err(refused) = queue.try_send(control) {
             let error = match refused {
                 TrySendError::Full(_) => format!("snipesound is busy: {QUEUE} requests are already waiting for the app"),
@@ -40,7 +41,7 @@ pub fn install(ctx: egui::Context) -> Receiver<ControlRequest> {
             return Box::pin(async move { json!({"ok": false, "error": error}) });
         }
         ctx.request_repaint();
-        Box::pin(wait(reply))
+        Box::pin(wait(reply, unanswered))
     });
     if let Err(e) = Rc::new(PageApi::new(APP, Methods::default(), request)).install() {
         log::warn!("couldn't install window.{APP}: {e:?}");
@@ -48,8 +49,18 @@ pub fn install(ctx: egui::Context) -> Receiver<ControlRequest> {
     requests
 }
 
+/// Gives up on a call's request when the call ends: `craft-web-api` drops the call's future at its
+/// timeout. Does nothing to a request that has started, so none to an answered one.
+struct GiveUp(Dispatch);
+
+impl Drop for GiveUp {
+    fn drop(&mut self) {
+        self.0.give_up();
+    }
+}
+
 /// The app's reply, polled about once a frame.
-async fn wait(reply: Receiver<Value>) -> Value {
+async fn wait(reply: Receiver<Value>, _unanswered: GiveUp) -> Value {
     loop {
         match reply.try_recv() {
             Ok(reply) => return reply,

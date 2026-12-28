@@ -139,6 +139,8 @@ cp "$WORK/bin/snipesound-cli" "$APP/Contents/MacOS/snipesound-cli"
 cp "$ROOT/assets/app-icon/snipesound.icns" "$APP/Contents/Resources/SnipeSound.icns"
 # Required embedded-font notices are independent of optional font inputs.
 cp "$ROOT/NOTICE" "$APP/Contents/Resources/NOTICE"
+# The licence texts and the asset credits, as the nightly app and the CLI zip have them.
+cp "$ROOT/LICENSE-MIT" "$ROOT/LICENSE-APACHE" "$ROOT/ATTRIBUTION.md" "$APP/Contents/Resources/"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$SHORT_VERSION/g" \
   -e "s/@BUILD_SHA@/${SNIPESOUND_BUILD_SHA:-unknown}/g" \
   "$HERE/Info.plist.in" >"$APP/Contents/Info.plist"

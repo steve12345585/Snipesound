@@ -42,6 +42,7 @@ pub(super) fn about(app: &mut SoundApp, ctx: &egui::Context) {
                 }
             }
         });
+    super::escape::window(ctx, &shown, &mut open);
     app.ui.show_about = open;
 }
 
@@ -50,7 +51,7 @@ pub(super) fn session_info(app: &mut SoundApp, ctx: &egui::Context) {
     if !open {
         return;
     }
-    egui::Window::new(crate::localization::text("Session Info"))
+    let shown = egui::Window::new(crate::localization::text("Session Info"))
         .id(egui::Id::unique("Session Info"))
         .open(&mut open)
         .default_size(vec2(480.0, 360.0))
@@ -60,5 +61,6 @@ pub(super) fn session_info(app: &mut SoundApp, ctx: &egui::Context) {
                 ui.label(egui::RichText::new(text).font(mono(11.0)));
             });
         });
+    super::escape::window(ctx, &shown, &mut open);
     app.ui.show_session_info = open;
 }

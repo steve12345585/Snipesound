@@ -45,12 +45,23 @@ pub(crate) fn mcp(args: &McpArgs, err: &mut dyn Write) -> Result<(), CliError> {
     let stdout = std::io::stdout();
     let served = if let Some(target) = connect {
         outln!(err, "{CONNECT_DEPRECATED}");
-        let mut s = Server::new(Remote::new(&target));
+        let mut s = Server::new(Remote::control(&target, None));
         s.serve(stdin.lock(), stdout.lock())
     } else if let Some(config_dir) = live {
         // Every call looks for the open window first; a headless session on the way is confined
         // per call (to the agent folders while agents are let in), never the whole process.
-        let mut cfg = LiveConfig::new(config_dir, Box::new(|| Ok(Headless::new(Engine::default()))));
+        let mut cfg = LiveConfig::new(
+            config_dir,
+            Box::new(move || {
+                // Nothing is read here: each command reads the marks under the per-call roots. The same settings
+                // rules as without a window (none with SOUNDCRAFT_NO_PREFS; a Nightly CLI keeps them for the run unless
+                // SOUNDCRAFT_CONFIG_DIR names a folder).
+                let mut e = Engine::default();
+                super::session::with_user_settings(&mut e);
+                e.recovery.keeper = Keeper::Commands;
+                Ok(Headless::new(e))
+            }),
+        );
         cfg.when_closed = args.when_closed;
         cfg.launch = agents::launcher();
         let mut s = Server::new(agents::live(cfg));

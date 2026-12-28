@@ -6,8 +6,8 @@
 //! - [`Movie::frame_at`]: the frame shown at a time, decoded forward from the previous keyframe,
 //!   with a small LRU of decoded frames (sequential playback keeps decoding forward).
 //! - [`Movie::thumbnail_at`] / [`Movie::thumbnails`]: low-resolution timeline pictures (keyframes).
-//! - Unsupported codecs open fine (so the timeline can show the clip) but frame requests return
-//!   [`VideoError::Unsupported`]. Malformed files return errors; nothing here panics.
+//! - Unsupported MP4 and MOV codecs still open so the timeline can show the clip. Unsupported
+//!   Matroska pictures return [`VideoError::Unsupported`] at open.
 //!
 //! Picture codecs: H.264 / AVC (Baseline, Main, High; progressive 8-bit 4:2:0; CAVLC and CABAC),
 //! Apple ProRes (422 Proxy/LT/Standard/HQ, 4444/XQ) and Motion JPEG (`jpeg`/`mjpa`).
