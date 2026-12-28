@@ -18,7 +18,7 @@ snipesound-engine = { workspace = true }
 craft-audio.workspace = true
 snipesound-ui-egui.workspace = true
 # The page command API (steve12345585/snipe-libs#413): window.snipesound over the control channel.
-craft-web-api = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", version = "0.1.0" }
+craft-web-api = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", version = "0.1.0" }
 snipesound-playback = { workspace = true }
 snipesound-model = { workspace = true }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
