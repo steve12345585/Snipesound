@@ -53,7 +53,7 @@ rustfft = "6"
 cfb = "0.15"
 # Session bundles (one file holding a session and its audio, for the browser): stored entries only.
 zip = { version = "9", default-features = false }
-cpal = { git = "https://github.com/steve12345585/snipe-cpal", rev = "46a1628163deed5c3304e042897cf061df6e6ab1" }
+snipe-cpal = { git = "https://github.com/steve12345585/snipe-cpal", rev = "ffbf6c3a88ddd179b275899b85d141ea4daec9dd" }
 # MIDI input devices. Pinned: it talks to the system's MIDI service and runs on its threads.
 # Only snipesound-playback depends on it, and only on Linux, macOS and Windows; there it builds
 # alsa (already used by cpal), coremidi + coremidi-sys, or the `windows` crate (already in the
@@ -105,6 +105,9 @@ web-time = "1.1"
 egui_kittest = "0.37"
 rfd = "0.17"
 image = { version = "0.25", default-features = false, features = ["png"] }
+craft-audio-dsp = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-i18n = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-menu = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
