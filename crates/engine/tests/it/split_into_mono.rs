@@ -4,7 +4,7 @@ use craft_audio::AudioBuffer;
 use serde_json::json;
 use snipesound_engine::{Engine, io};
 use snipesound_model::FileFormat;
-use snipesound_model::{ChannelFormat, Clip, Session, SourceAudio, SourceId, TrackId, TrackKind};
+use snipesound_model::{AutoParam, ChannelFormat, Clip, Route, SendSlot, Session, SourceAudio, SourceId, SurroundPan, TrackId, TrackKind};
 use snipesound_time::Range;
 use std::sync::Arc;
 

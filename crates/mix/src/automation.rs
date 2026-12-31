@@ -1,4 +1,6 @@
-use super::{AutoParam, Samples, Session, TICKS_PER_QUARTER, Track, Transport, db_to_gain};
+use super::pan::mono_instrument_pan;
+use super::send_automation::Clock;
+use super::{AutoParam, BusId, Range, Route, Samples, Session, TICKS_PER_QUARTER, Track, Transport, db_to_gain};
 use snipesound_dsp::MIN_DB;
 use snipesound_model::AutomationLane;
 
@@ -383,11 +385,5 @@ fn send_level_ramp(t: &Track, i: usize, clock: Clock, span: std::ops::Range<usiz
 }
 
 pub(crate) fn send_level(t: &Track, i: usize, base: f32, pos: Samples) -> f32 {
-    if t.mixer.automation_mode.reads()
-        && let Some(l) = t.lane(&AutoParam::SendLevel(u8::try_from(i).unwrap_or(0)))
-        && !l.points.is_empty()
-    {
-        return l.value_at(pos, base).clamp(snipesound_dsp::MIN_DB, crate::SEND_LEVEL_MAX_DB);
-    }
-    base
+    send_lane(t, i).map_or(base, |l| l.value_at(pos, base).clamp(snipesound_dsp::MIN_DB, crate::SEND_LEVEL_MAX_DB))
 }

@@ -35,7 +35,14 @@ fn click(h: &mut Harness<'_, SoundApp>, label: &str, modifiers: Modifiers) {
 }
 
 fn harness(xor: bool) -> Harness<'static, SoundApp> {
+    harness_in(xor, false)
+}
+
+fn harness_in(xor: bool, mix: bool) -> Harness<'static, SoundApp> {
     let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
+    if mix {
+        app.run("window.mix", json!({})).unwrap();
+    }
     app.run("track.height", json!({"tracks": ["Kick", "Snare", "Bass"], "height": "medium"})).unwrap();
     app.run("options.solo_mode", json!({"mode": "sip", "xor": xor})).unwrap();
     harness_with(app)

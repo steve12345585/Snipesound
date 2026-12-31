@@ -6,7 +6,7 @@ use egui::{Event, Modifiers, PointerButton, Pos2, os::OperatingSystem, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use snipesound_ui_egui::{MainWindow, Services, SoundApp};
+use snipesound_ui_egui::{ControlRequest, MainWindow, Services, SoundApp};
 
 fn harness() -> (Harness<'static, SoundApp>, snipesound_model::TrackId) {
     let mut engine = snipesound_engine::Engine::default();

@@ -128,7 +128,7 @@ nor the portable zip needs the Visual C++ redistributable.
 - The script checks both PE headers: the machine type matches `-Arch`, `snipesound.exe` is a GUI
   app (no console window) and `snipesound-cli.exe` a console app.
 - `snipesound.wxs` (WiX v5) is a dual-scope package (per-user by default into
-  `%LOCALAPPDATA%\Programs\ArtCraft\SnipeSound`, per-machine into `Program Files\ArtCraft\SnipeSound` (`Program Files (x86)` for the 32-bit build),
+  `%LOCALAPPDATA%\Programs\Snipe\SnipeSound`, per-machine into `Program Files\Snipe\SnipeSound` (`Program Files (x86)` for the 32-bit build),
   see `packaging/windows/INSTALLATION.md`) with an advertised Start
   Menu shortcut. SnipeSound becomes the default app for `.scraft` and is listed under *Open with*
   for `.wav`, `.aif`, `.aiff`, `.flac`, `.mp3`, `.mid` and `.midi`. It also registers App Paths
@@ -165,37 +165,37 @@ Debian's zsh reads instead.
 - **Flatpak**: the `flatpak` job runs `packaging/linux/flatpak-bundle.sh` on the Linux job's
   tarball (no Rust build) with `flatpak/com.snipebrowser.snipesound.bundle.yml`, then installs the
   bundle and runs `snipesound-cli --version` in the sandbox. A release build signs the bundle's
-  commit with the ArtCraft Linux release key and embeds the public key. Whoever makes a bundle
+  commit with the Snipe Linux release key and embeds the public key. Whoever makes a bundle
   chooses the key inside it, so check every bundle you install by hand against the release key,
   downloaded separately:
 
-  1. Download the ArtCraft Linux release key from <https://snipebrowser.com/keys/artcraft.asc>.
-  2. Run `gpg --show-keys artcraft.asc` and check that the primary fingerprint is
+  1. Download the Snipe Linux release key from <https://snipebrowser.com/keys/snipe.asc>.
+  2. Run `gpg --show-keys snipe.asc` and check that the primary fingerprint is
      `2B76741B414AAD6CD33E631213A005C0B9D7C3ED`. If it isn't, stop.
   3. Only if `com.snipebrowser.snipesound` is already installed from an earlier, unsigned bundle:
      turn on verification with that key for the installation's origin, **before** installing the
      first signed bundle over it:
-     `flatpak remote-modify --user --gpg-verify --gpg-import=artcraft.asc "$(flatpak info --user --show-origin com.snipebrowser.snipesound)"`.
+     `flatpak remote-modify --user --gpg-verify --gpg-import=snipe.asc "$(flatpak info --user --show-origin com.snipebrowser.snipesound)"`.
      Such an origin keeps signature verification off, even when a signed bundle is installed over
      it. Enabling it after that upgrade is not enough, because the upgrade itself was not verified.
   4. Install the bundle, checked against the same key:
-     `flatpak install --user --gpg-file=artcraft.asc snipesound-<v>-linux-<arch>.flatpak`.
+     `flatpak install --user --gpg-file=snipe.asc snipesound-<v>-linux-<arch>.flatpak`.
 
-  Pass `--gpg-file=artcraft.asc` for every bundle you install by hand, later ones too. Without it
+  Pass `--gpg-file=snipe.asc` for every bundle you install by hand, later ones too. Without it
   Flatpak trusts the key inside the bundle, even with verification on, and keeps trusting it
   afterwards. The option also refuses an unsigned bundle, so a release made before bundles were
   signed can't be checked or installed this way. For a system-wide installation, use `--system`
   instead of `--user` in each command.
 
   Before installing a prerelease bundle, check where an installed SnipeSound came from
-  (`flatpak info --user --show-origin com.snipebrowser.snipesound`). If it is the shared ArtCraft
-  remote (`artcraft-oci`, or the name you gave it), first run
+  (`flatpak info --user --show-origin com.snipebrowser.snipesound`). If it is the shared Snipe
+  remote (`snipe-oci`, or the name you gave it), first run
   `flatpak uninstall --user com.snipebrowser.snipesound`, without `--delete-data` so your data
   stays. The prerelease then gets its own origin. Installed over the shared one, it would empty
-  that remote's address, and no ArtCraft app would update from it any more. A Nightly bundle is a
+  that remote's address, and no Snipe app would update from it any more. A Nightly bundle is a
   prerelease too; its app ID is `com.snipebrowser.snipesound.nightly`.
 
-  A stable bundle's origin updates from the ArtCraft OCI repository, but a signed one only when
+  A stable bundle's origin updates from the Snipe OCI repository, but a signed one only when
   the `release` environment variable `LINUX_OCI_SIGNATURES_READY` is `1` (set it once the
   signature service is live). Otherwise it sets no update source: a new installation has none,
   and an existing origin keeps the one it has. A prerelease bundle always sets an empty one. A

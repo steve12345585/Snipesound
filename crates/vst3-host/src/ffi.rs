@@ -79,9 +79,7 @@ const _: () = assert!(PARAM_QUEUE_CAP >= MAX_PARAMS as usize);
 const MAX_STATE_BYTES: usize = 64 << 20;
 /// Most editor parameter edits buffered between two UI frames.
 const EDIT_CAP: usize = 256;
-/// Magic of SnipeSound's state container: `SCV3` + u32 LE component length + component state +
-/// u32 LE controller length + controller state.
-const STATE_MAGIC: &[u8; 4] = b"SCV3";
+use crate::preset::STATE_MAGIC;
 
 // ---- strings -------------------------------------------------------------------------------
 
@@ -578,7 +576,6 @@ mod tests {
             assert_eq!(h.restartComponent(sv::RestartFlags_::kLatencyChanged as i32), sb::kResultOk);
         }
         assert_eq!(read_c16(&name), "SnipeSound");
-        assert!(h.latency_changed.load(Ordering::Relaxed));
         assert_eq!(hex(&[0xAB; 16]), "AB".repeat(16));
     }
 

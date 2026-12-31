@@ -3,7 +3,7 @@ use super::{CommandSpec, always, bad, sample_amount_param, str_param};
 
 use crate::{Engine, Result, cmd};
 use serde_json::{Value, json};
-use snipesound_model::{BitDepthSetting, EditState};
+use snipesound_model::BitDepthSetting;
 use snipesound_time::FrameRate;
 
 macro_rules! toggle {

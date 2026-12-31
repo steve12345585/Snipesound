@@ -22,7 +22,10 @@
 //! floating window ([`Plugin::open_editor`], or [`Plugin::editor`] for a handle usable on the main
 //! thread while the instance processes on the audio thread). Plugins that offer only an embedded
 //! editor get a host window of SnipeSound's on Windows and on X11 (Linux, BSDs; resized on
-//! `request_resize`, closed by its title bar); on macOS they are not hosted yet, and SnipeSound's
+//! `request_resize`, closed by its title bar; on Windows, when the plugin `can_resize` the window
+//! gets a sizing border, and user resizes are shaped by `adjust_size` and applied with
+//! `set_size`, the window going back to the last size when the plugin refuses one); on macOS
+//! they are not hosted yet, and SnipeSound's
 //! generic parameter editor still works for them. On X11 the host also offers
 //! `clap.timer-support` and `clap.posix-fd-support`, serviced by the editor's `idle`, since X11
 //! editors have no event loop of their own.
@@ -54,6 +57,10 @@ use std::sync::mpsc::Receiver;
 
 /// Prefix of every hosted-CLAP plugin id.
 pub const ID_PREFIX: &str = "clap:";
+
+/// The format's name in plugin activity notes.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const FORMAT: &str = "CLAP";
 
 /// The CLAP plugin id inside a `clap:<id>` SnipeSound id (`None` for other ids or an empty id).
 pub fn parse_id(id: &str) -> Option<&str> {
@@ -583,6 +590,8 @@ mod tests {
 
     #[test]
     fn garbage_files_are_errors_not_crashes() {
+        // The unknown ids below are looked up by a scan: of the test folders only.
+        set_system_folders(false);
         let d = fresh_private_dir("snipesound-clap-garbage");
         std::fs::create_dir_all(d.join("Bundle.clap/Contents/MacOS")).unwrap();
         std::fs::write(d.join("garbage.clap"), b"\x7fELF this is not a plugin \x00\x01\x02").unwrap();

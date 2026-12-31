@@ -1291,30 +1291,11 @@ pub fn checkbox(ui: &mut Ui, on: &mut bool, label: &str) -> Response {
     checkbox_enabled(ui, true, on, label)
 }
 
-/// The new state lives in the egui context from the first box's drag start until the button is
-/// released. Returns whether `on` changed.
-fn drag_toggle(ui: &Ui, resp: &Response, on: &mut bool) -> bool {
-    let ctx = ui.ctx();
-    let key = egui::Id::unique("snipesound-checkbox-drag-target");
-    if !ctx.input(|i| i.pointer.primary_down()) {
-        ctx.data_mut(|d| d.remove::<bool>(key));
-    }
-    if resp.drag_started_by(egui::PointerButton::Primary) {
-        *on = !*on;
-        ctx.data_mut(|d| d.insert_temp(key, *on));
-        return true;
-    }
-    if resp.clicked() {
-        *on = !*on;
-        return true;
-    }
-    let Some(target) = ctx.data(|d| d.get_temp::<bool>(key)) else { return false };
-    // Clipped and layer-aware: rows scrolled out of view or under another window stay as they are.
-    if ui.rect_contains_pointer(resp.rect) && *on != target {
-        *on = target;
-        return true;
-    }
-    false
+/// A [`checkbox`] that is disabled unless `enabled`, in the caller's own `Ui`, so a drag from its neighbours still
+/// reaches it (and passes over it without changing it while disabled).
+pub fn checkbox_enabled(ui: &mut Ui, enabled: bool, on: &mut bool, label: &str) -> Response {
+    use craft_ui::contract::{Bind, Props as _, Show as _};
+    craft_ui::choice::Checkbox::new(Bind::bound(on)).label(label.to_owned()).enabled(enabled).show(ui).response
 }
 
 #[cfg(test)]

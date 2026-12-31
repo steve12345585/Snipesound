@@ -83,6 +83,10 @@ use std::sync::mpsc::Receiver;
 /// Prefix of every hosted-VST3 plugin id.
 pub const ID_PREFIX: &str = "vst3:";
 
+/// The format's name in plugin activity notes.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const FORMAT: &str = "VST3";
+
 /// The factory class category of audio processors (the only classes SnipeSound lists).
 pub const AUDIO_MODULE_CLASS: &str = "Audio Module Class";
 
@@ -668,6 +672,8 @@ mod tests {
 
     #[test]
     fn garbage_files_are_errors_not_crashes() {
+        // The unknown ids below are looked up by a scan: of the test folders only.
+        set_system_folders(false);
         let d = std::env::temp_dir().join(format!("snipesound-vst3-garbage-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let arch = if cfg!(target_os = "macos") {

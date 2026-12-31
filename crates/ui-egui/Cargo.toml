@@ -23,7 +23,7 @@ craft-menu.workspace = true
 craft-theme.workspace = true
 craft-window.workspace = true
 snipesound-time.workspace = true
-craft-audio.workspace = true
+craft-audio = { workspace = true, features = ["ui"] }
 snipesound-midi.workspace = true
 snipesound-dsp.workspace = true
 snipesound-clap-host.workspace = true

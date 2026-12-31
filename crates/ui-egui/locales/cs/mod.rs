@@ -47,7 +47,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "All" => "Vše",
         "All audio clips checked" => "Všechny zvukové klipy zkontrolovány",
         "All audio clips have loaded media within source bounds." => "Všechny zvukové klipy mají načtená média v mezích zdroje.",
-        "An open-source digital audio workstation from the ArtCraft team." => "Otevřená digitální zvuková pracovní stanice od týmu ArtCraft.",
+        "An open-source digital audio workstation from the Snipe team." => "Otevřená digitální zvuková pracovní stanice od týmu Snipe.",
         "Analyses the captured range on the selected tracks." => "Analyzuje zachycený rozsah ve vybraných stopách.",
         "Analyze at most {minutes} minutes at a time." => "Najednou lze analyzovat nejvýše {minutes} min.",
         "Audio load: not measured ({why})" => "Zatížení zvuku: neměřeno ({why})",
@@ -99,7 +99,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "new mono bus" => "nová mono sběrnice",
         "new stereo bus" => "nová stereo sběrnice",
         "Report a problem" => "Nahlásit problém",
-        "Updated by ArtCraft Launcher." => "Aktualizace zajišťuje ArtCraft Launcher.",
+        "Updated by Snipe Hub." => "Aktualizace zajišťuje Snipe Hub.",
         "The audio settings were changed outside this window; your unapplied changes were replaced." => {
             "Nastavení zvuku bylo změněno mimo toto okno; vaše dosud neuplatněné změny byly nahrazeny."
         }

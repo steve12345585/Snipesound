@@ -1,6 +1,6 @@
 use egui::os::OperatingSystem;
 use egui::{Key, Modifiers};
-use snipesound_ui_egui::{MainWindow, Services, SoundApp, shortcuts};
+use snipesound_ui_egui::{MainWindow, Services, SoundApp, menus, shortcuts};
 
 const MAC_CMD: Modifiers = Modifiers { mac_cmd: true, command: true, ..Modifiers::NONE };
 

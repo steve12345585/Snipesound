@@ -1,6 +1,7 @@
 use egui::{Event, Id, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, TouchPhase, os::OperatingSystem, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
+use snipesound_model::{ClipContent, ClipId};
 use snipesound_ui_egui::{Services, SoundApp, midi_editor};
 
 fn frame(ctx: &egui::Context, app: &mut SoundApp, events: Vec<Event>) {
@@ -29,7 +30,7 @@ fn button(pos: Pos2, pressed: bool) -> Event {
 
 #[test]
 fn a_selected_video_clip_is_not_a_midi_target() {
-    use snipesound_model::{ChannelFormat, Clip, ClipContent, SourceId, Track, TrackKind};
+    use snipesound_model::{ChannelFormat, Clip, SourceId, Track, TrackKind};
     let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.run("edit.select", json!({"tracks": ["Keys"]})).unwrap();
     let midi = midi_editor::target_clip(&app).unwrap();
@@ -87,7 +88,7 @@ fn unlinked_step_entry_moves_only_the_edit_insertion() {
 
 #[test]
 fn only_pencil_inserts_notes_in_the_midi_roll() {
-    use snipesound_model::{ClipContent, Tool};
+    use snipesound_model::Tool;
 
     let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     app.ui.show_midi_editor = true;

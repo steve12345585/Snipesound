@@ -10,7 +10,7 @@ use egui::{Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, Shape, po
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
 use snipesound_model::GroupId;
-use snipesound_ui_egui::dialogs::{Dialog, ask_to_save};
+use snipesound_ui_egui::dialogs::{Dialog, LoopBy, ask_to_save};
 use snipesound_ui_egui::{Services, SoundApp, menus};
 
 fn harness(app: SoundApp) -> Harness<'static, SoundApp> {
@@ -328,7 +328,9 @@ fn a_tempo_change_dialog_that_replaces_an_open_dialog_ignores_the_enter_of_its_f
     let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
     let ctx = egui::Context::default();
     snipesound_ui_egui::framework::install_headless(&ctx);
-    menus::invoke_menu(&mut app, "setup.session", "Setup > Session");
+    // A dialog in SnipeSound's own window, which leaves the rulers behind it live.
+    let clip = kick_clip(&app);
+    assert!(app.dialogs.open_clear(&app.engine, vec![clip], vec![]));
     run_frame(&ctx, &mut app, vec![]);
     let shapes = run_frame(&ctx, &mut app, vec![]);
     assert_eq!(app.dialogs.open_name(), Some("clear_clips"));

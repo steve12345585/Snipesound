@@ -4,7 +4,7 @@ members = ["crates/*", "apps/*", "xtask"]
 default-members = ["crates/*", "apps/*", "xtask"]
 
 [workspace.package]
-version = "0.21.5"
+version = "0.21.6"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
@@ -58,10 +58,10 @@ nam-rs = "0.5.1"
 cfb = "0.17"
 # Session bundles (one file holding a session and its audio, for the browser): stored entries only.
 zip = { version = "9", default-features = false }
-cpal = { git = "https://github.com/steve12345585/snipe-cpal", rev = "ffbf6c3a88ddd179b275899b85d141ea4daec9dd", package = "snipe-cpal" }
+cpal = { git = "https://github.com/steve12345585/snipe-cpal", rev = "46a1628163deed5c3304e042897cf061df6e6ab1" }
 # The installed ASIO drivers by name, without loading them (snipesound-playback's `asio` feature,
 # Windows only). Taken from the same steve12345585/snipe-cpal rev as `cpal` above; both `rev` values must move together.
-asio-sys = { git = "https://github.com/steve12345585/snipe-cpal", rev = "ffbf6c3a88ddd179b275899b85d141ea4daec9dd", package = "snipe-asio-sys" }
+asio-sys = { git = "https://github.com/steve12345585/snipe-cpal", rev = "46a1628163deed5c3304e042897cf061df6e6ab1" }
 # MIDI input devices. Pinned: it talks to the system's MIDI service and runs on its threads.
 # Only snipesound-playback depends on it, and only on Linux and macOS; there it builds alsa
 # (already used by cpal) or coremidi + coremidi-sys. On Windows, MIDI input goes through
@@ -69,7 +69,7 @@ asio-sys = { git = "https://github.com/steve12345585/snipe-cpal", rev = "ffbf6c3
 # java-locator, dlopen2, process_path, wasm-bindgen) are in Cargo.lock because the lock file
 # covers every target, and are never compiled for SnipeSound; its Windows one (`windows`) is
 # built only for the other crates that use it (cpal among them).
-midir = "=0.11.2"
+midir = "=0.11.1"
 
 # Which file paths stored in a session may be opened.
 craft-docpath = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
@@ -96,7 +96,7 @@ craft-scraft-format = { version = "0.1.0", git = "https://github.com/steve123455
 craft-update = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", features = ["ui"] }
 craft-mcp-server = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 craft-nightly = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
-# Agents in the open window through the ArtCraft Launcher's switch: the link host and the Agents
+# Agents in the open window through the Snipe Hub's switch: the link host and the Agents
 # page (`craft-automation`), and the CLI's live client and agent settings (`craft-control`).
 craft-automation = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 craft-control = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }

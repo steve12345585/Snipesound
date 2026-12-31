@@ -20,6 +20,11 @@ fn mix() -> Harness<'static, SoundApp> {
 }
 
 fn mix_sized(height: f32) -> Harness<'static, SoundApp> {
+    mix_at(height, 1.0)
+}
+
+/// The mix above at `ppp` pixels to the point.
+fn mix_at(height: f32, ppp: f32) -> Harness<'static, SoundApp> {
     let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
     for name in ["Kick", "Snare", "Bass", "Keys"] {
         app.run("track.new", json!({"name": name})).unwrap();
@@ -37,8 +42,12 @@ fn harness(app: SoundApp, height: f32) -> Harness<'static, SoundApp> {
 
 fn harness_at(mut app: SoundApp, height: f32, ppp: f32) -> Harness<'static, SoundApp> {
     app.run("window.mix", json!({})).unwrap();
-    let mut h =
-        Harness::builder().with_context_setup(snipesound_ui_egui::framework::install_headless).with_size(vec2(1400.0, height)).build_ui_state(
+    app.engine.session_mut().edit.selected_tracks.clear();
+    let mut h = Harness::builder()
+        .with_context_setup(snipesound_ui_egui::framework::install_headless)
+        .with_size(vec2(1400.0, height))
+        .with_pixels_per_point(ppp)
+        .build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(ui.ctx());
                 app.ui(ui);

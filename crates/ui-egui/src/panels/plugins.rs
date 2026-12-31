@@ -18,6 +18,7 @@ fn window_view(ins: &snipesound_model::Insert) -> snipesound_model::Insert {
         active: ins.active,
         preset: ins.preset.clone(),
         state: None,
+        own_params: Default::default(),
         sample: ins.sample,
     }
 }

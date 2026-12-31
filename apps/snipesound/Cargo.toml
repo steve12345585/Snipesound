@@ -15,11 +15,15 @@ workspace = true
 asio = ["snipesound-playback/asio"]
 
 [dependencies]
+snipesound-dsp.workspace = true
 snipesound-engine.workspace = true
+craft-atomic.workspace = true
 craft-audio.workspace = true
 craft-nightly.workspace = true
 snipesound-ui-egui.workspace = true
 snipesound-playback.workspace = true
+snipesound-vst3-host.workspace = true
+snipesound-clap-host.workspace = true
 snipesound-automation.workspace = true
 clap.workspace = true
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "wayland", "x11", "links", "clipboard"] }

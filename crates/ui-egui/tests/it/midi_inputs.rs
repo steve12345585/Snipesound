@@ -16,8 +16,13 @@ fn names(list: &[&str]) -> Vec<String> {
 
 /// The app with the Playback Engine window open and two MIDI devices, none of them real.
 fn harness(disabled: &[&str]) -> Harness<'static, SoundApp> {
+    harness_with(disabled, &["Keys", "Drum Pad"])
+}
+
+/// The app with the Playback Engine window open and the given MIDI devices, none of them real.
+fn harness_with(disabled: &[&str], devices: &[&str]) -> Harness<'static, SoundApp> {
     let mut app = SoundApp::new(snipesound_engine::Engine::default(), None, Services::default());
-    app.midi_inputs = Some(MidiInputs::with_port_names(names(disabled), names(&["Keys", "Drum Pad"])));
+    app.midi_inputs = Some(MidiInputs::with_port_names(names(disabled), names(devices)));
     app.ui.midi_inputs_off = names(disabled);
     app.ui.show_playback_engine = true;
     let mut h =

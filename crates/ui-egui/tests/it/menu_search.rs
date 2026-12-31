@@ -53,6 +53,59 @@ fn built_in(instruments: bool, text: &str) -> Vec<&'static snipesound_dsp::Plugi
     found
 }
 
+/// Builds and installs the CLAP fixture once, so these tests have a known hosted instrument and
+/// hosted effects whatever the machine has installed. The shared installer holds the same scan lock
+/// as the other tests that publish host scan lists.
+fn install_clap_fixture() {
+    crate::track_preset_state::install_clap_fixture();
+}
+
+/// A row as the plugin search draws it: label, plugin id and whether it is an instrument row.
+struct Row {
+    id: String,
+    label: String,
+    instrument: bool,
+}
+
+/// The rows an insert menu's search shows for `query` on a track that hosts an instrument, computed from the same caches so the test can move
+/// to a row that actually exists instead of assuming that only built-ins are installed.
+fn search_rows(query: &str) -> Vec<Row> {
+    let mut rows = Vec::new();
+    collect_rows(true, query, &mut rows);
+    collect_rows(false, query, &mut rows);
+    rows
+}
+
+/// A name as a list of both kinds shows it: an instrument says that it is one.
+fn marked(name: &str, instrument: bool) -> String {
+    if instrument { format!("{name} — Instrument") } else { name.to_string() }
+}
+
+fn collect_rows(instruments: bool, query: &str, rows: &mut Vec<Row>) {
+    let mut built: Vec<&snipesound_dsp::PluginInfo> =
+        snipesound_dsp::plugins().iter().copied().filter(|p| p.is_instrument == instruments && p.name.to_lowercase().contains(query)).collect();
+    built.sort_by_key(|p| p.name.to_lowercase());
+    rows.extend(built.iter().map(|p| Row { id: p.id.to_string(), label: marked(p.name, instruments), instrument: instruments }));
+
+    let mut hosted: Vec<(String, String, String, &str)> = Vec::new();
+    for d in snipesound_clap_host::cached().into_iter().flatten().filter(|d| d.is_instrument == instruments) {
+        hosted.push((d.id, d.name, d.vendor, "CLAP"));
+    }
+    for d in snipesound_vst3_host::cached().into_iter().flatten().filter(|d| d.is_instrument == instruments) {
+        hosted.push((d.id, d.name, d.vendor, "VST3"));
+    }
+    for d in snipesound_au_host::scan().into_iter().filter(|d| d.is_instrument == instruments) {
+        hosted.push((d.id, d.name, d.vendor, "AU"));
+    }
+    hosted.retain(|(_, name, vendor, _)| name.to_lowercase().contains(query) || vendor.to_lowercase().contains(query));
+    hosted.sort_by_cached_key(|(_, name, _, format)| (name.to_lowercase(), *format));
+    rows.extend(hosted.into_iter().map(|(id, name, vendor, format)| {
+        let name = marked(&name, instruments);
+        let label = if vendor.is_empty() { format!("{name} ({format})") } else { format!("{name} — {vendor} ({format})") };
+        Row { id, label, instrument: instruments }
+    }));
+}
+
 fn vox() -> snipesound_engine::Engine {
     let mut engine = snipesound_engine::Engine::default();
     engine.execute("track.new", &json!({"name": "Vox"})).unwrap();
@@ -93,7 +146,7 @@ fn a_menu_opens_with_an_empty_search() {
     press(&mut h, Key::Escape);
     assert!(h.query_by_label(built_in(false, "reverb")[0].name).is_none(), "Escape closes the menu");
 
-    open(&mut h, "Insert B for Vox");
+    open_quick(&mut h, "Insert B for Vox");
     let category = format!("{:?}", snipesound_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap().category);
     assert!(h.query_by_label_contains(&category).is_some(), "the old search is gone, so the categories show");
     type_text(&mut h, "zzzz");

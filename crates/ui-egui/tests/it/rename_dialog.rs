@@ -2,6 +2,7 @@ use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, vec2};
 use egui_kittest::{Harness, kittest::NodeT, kittest::Queryable};
 use serde_json::json;
+use snipesound_ui_egui::dialogs::Dialog;
 use snipesound_ui_egui::{Services, SoundApp, menus};
 
 #[test]

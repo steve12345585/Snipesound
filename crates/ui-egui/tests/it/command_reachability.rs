@@ -4,7 +4,7 @@
 //! never get a MIDI clip).
 
 use snipesound_engine::{catalog, cmd::command_specs};
-use snipesound_ui_egui::menus::{self, MenuNode};
+use snipesound_ui_egui::menus::{self, MenuNode, NOT_IMPLEMENTED};
 use std::collections::HashSet;
 use std::path::Path;
 

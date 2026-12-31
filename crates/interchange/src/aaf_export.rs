@@ -177,7 +177,7 @@ impl<'a> Builder<'a> {
             start_tc,
             tc_rate: frame_rate(self.session),
             embedded: None,
-            markers: Vec::new(),
+            markers: Vec::new().into(),
             nested: None,
         });
         self.media.push(media);
@@ -339,8 +339,8 @@ impl<'a> Builder<'a> {
         while let Some(p) = rest.next() {
             let Some((source, offset)) = self.essence(p, channel) else { continue };
             let transition = |b: &mut Self, len: i64, cut: i64, fade: Fade| {
-                // The writer stores the curve in an ArtCraft tag; the AAF operation is a plain dissolve.
-                b.notes.add("Fade curves are kept for ArtCraft apps; other apps may play their own default curve", &p.clip.name);
+                // The writer stores the curve in a Snipe tag; the AAF operation is a plain dissolve.
+                b.notes.add("Fade curves are kept for Snipe apps; other apps may play their own default curve", &p.clip.name);
                 let effect = if fade.shape == FadeShape::EqualPower { "constant_power" } else { "linear" };
                 CItem::Transition(CTransition { len: b.ticks(len), cut: b.ticks(cut), effect: effect.into() })
             };
@@ -568,7 +568,7 @@ pub fn build_with_frames(session: &Session, only: Option<&[TrackId]>, source_fra
 /// Serialise a built document with the shared writer: the file's bytes, and anything the writer
 /// had to change.
 pub fn write(document: &Document, version: &str, platform: &str) -> Result<(Vec<u8>, Vec<String>), String> {
-    let identity = craft_aaf::Identity { company: "ArtCraft", product: "SnipeSound", version, platform, product_id: *b"ArtCraftSoundCr1" };
+    let identity = craft_aaf::Identity { company: "SnipeSound", product: "SnipeSound", version, platform, product_id: *b"SnipeSoundAAF001" };
     let options = craft_aaf::aaf::WriteOptions { identity, small_sectors: false };
     let mut report = craft_aaf::Report::default();
     let bytes = craft_aaf::aaf::write(document, &options, &mut report).map_err(|e| e.to_string())?;

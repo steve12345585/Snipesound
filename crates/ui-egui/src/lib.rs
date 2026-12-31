@@ -19,7 +19,7 @@ pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     developer: "Snipe Group Limited",
     bundle_id_override: Some("com.snipebrowser.snipesound"),
 
-    ..craft_update::suite::SNIPESOUND
+    ..craft_update::suite::SOUNDCRAFT
 };
 
 pub mod aaf_import;

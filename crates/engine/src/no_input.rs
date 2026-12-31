@@ -7,6 +7,8 @@
 //! recording as before. Sessions held by the engine carry [`NO_INPUT_MARKER`], so a "no input"
 //! saved by this build stays "no input" when it is opened again.
 
+use std::collections::{HashMap, VecDeque};
+
 use snipesound_model::{ChannelFormat, Route, Session, TrackKind};
 
 /// Set in `edit.flags` of every session the engine holds: its `Route::None` audio inputs mean

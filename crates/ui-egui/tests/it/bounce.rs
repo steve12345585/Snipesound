@@ -10,7 +10,10 @@ use snipesound_ui_egui::{Services, SoundApp};
 use std::path::{Path, PathBuf};
 
 fn harness() -> Harness<'static, SoundApp> {
-    let app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
+    harness_with_app(SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default()))
+}
+
+fn harness_with_app(app: SoundApp) -> Harness<'static, SoundApp> {
     let mut h = Harness::builder()
         .with_context_setup(snipesound_ui_egui::framework::install_headless)
         .with_size(vec2(1400.0, 900.0))

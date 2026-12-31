@@ -1,4 +1,5 @@
 use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 use snipesound_ui_egui::{Services, SoundApp};
 
 /// A plugin window taller than a short screen is clamped so its bottom remains visible.

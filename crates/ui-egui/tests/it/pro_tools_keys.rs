@@ -6,7 +6,7 @@ use egui::{Event, Key, Modifiers, Pos2, RawInput, Rect, vec2};
 use serde_json::json;
 use snipesound_engine::TransportRequest;
 use snipesound_model::ClipContent;
-use snipesound_ui_egui::{Services, SoundApp, shortcuts};
+use snipesound_ui_egui::{Services, SoundApp, dialogs::Dialog, menus, shortcuts};
 
 const MAC_CMD: Modifiers = Modifiers { mac_cmd: true, command: true, ..Modifiers::NONE };
 const PC_CTRL: Modifiers = Modifiers { ctrl: true, command: true, ..Modifiers::NONE };

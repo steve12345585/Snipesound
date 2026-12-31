@@ -5,7 +5,7 @@
 use super::*;
 use crate::automation::{apply_gain, send_level};
 use craft_audio::AudioBuffer;
-use snipesound_model::{Insert, SourceAudio, SourceId};
+use snipesound_model::{AutomationMode, Insert, Mixer, SourceAudio, SourceId};
 use std::sync::Arc;
 
 fn synth_session(level_db: f32) -> Session {

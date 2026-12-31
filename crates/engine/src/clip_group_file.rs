@@ -9,9 +9,9 @@ use crate::{Engine, EngineError, Result};
 use craft_audio::EncodeOptions;
 use serde::{Deserialize, Serialize};
 use snipesound_model::FileFormat;
-use snipesound_model::{Clip, ClipContent, ClipId, SourceId, TrackId};
-use snipesound_time::Samples;
-use std::collections::BTreeMap;
+use snipesound_model::{Clip, ClipContent, ClipId, Session, SourceId, TrackId, TrackKind};
+use snipesound_time::{MAX_POSITION, Range, Samples};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub const EXTENSION: &str = "scgrp";
@@ -410,9 +410,8 @@ pub fn import(e: &mut Engine, path: &str, tracks: &[TrackId], named: bool, at: S
                     .map(|a| a.buffer.num_channels())
                     .max()
                     .unwrap_or(2);
-                let kind = if audio_lane { snipesound_model::TrackKind::Audio } else { snipesound_model::TrackKind::Midi };
-                let fmt = if channels == 1 { snipesound_model::ChannelFormat::Mono } else { snipesound_model::ChannelFormat::Stereo };
-                let t = s.add_track(kind, fmt, Some("Clip Group"));
+                let kind = if is_audio(&lane) { TrackKind::Audio } else { TrackKind::Midi };
+                let t = s.add_track(kind, crate::io::new_track_format(usize::from(channels)), Some("Clip Group"));
                 crate::no_input::assign_first_input(s, t)
             }
         };

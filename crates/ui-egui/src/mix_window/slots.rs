@@ -30,9 +30,10 @@ pub(crate) fn instrument_slot(app: &mut SoundApp, ui: &mut Ui, track: &Track, r:
         egui::Popup::close_id(ui.ctx(), egui::Popup::default_response_id(&resp));
         return;
     }
-    let hosted = ins.is_some_and(|i| snipesound_mix::is_third_party(&i.plugin));
-    if resp.clicked() && hosted && !app.ui.plugin_windows.contains(&(id, slot)) {
-        app.ui.plugin_windows.push((id, slot));
+    show_focus(ui.painter(), r, &resp);
+    let used = ins.is_some();
+    if used {
+        crate::plugin_windows::slot_drawn(app, (id, slot), &resp);
     }
     if resp.clicked() && used {
         let keep = OPEN_EXTRA_WINDOW.held(ui.input(|i| i.modifiers));

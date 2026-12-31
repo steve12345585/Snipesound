@@ -8,7 +8,7 @@ use super::{CommandSpec, bad, has_selection, param_id, str_param, track_param, t
 
 use crate::{Engine, Result, cmd};
 use serde_json::{Value, json};
-use snipesound_model::{Insert, TrackKind};
+use snipesound_model::{AutoParam, INSTRUMENT_AUTO_SLOT, Insert, Track, TrackId, TrackKind, parse_auto_param};
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -185,12 +185,8 @@ fn set_instrument_param(e: &mut Engine, p: &Value) -> Result<Value> {
         resolver.resolve(pi, value)?
     };
     let ins = e.session_mut().track_mut(t).and_then(|tr| tr.instrument.as_mut()).ok_or_else(|| bad(id, "the track has no instrument"))?;
-    // Hosted instruments keep their parameters in their own state.
-    let info = snipesound_dsp::plugin_info(&ins.plugin).ok_or_else(|| bad(id, format!("`{}` is not a built-in instrument", ins.plugin)))?;
-    let pi = info.param(&param).ok_or_else(|| bad(id, format!("`{}` has no parameter `{param}`", info.id)))?;
-    let v = pi.clamp(value);
-    ins.params.insert(param.clone(), v);
-    Ok(json!({"track": t, "param": param, "value": v}))
+    ins.params.insert(pi.id.to_string(), v);
+    Ok(json!({"track": t, "param": pi.id, "id": pi.id, "name": pi.name, "value": v}))
 }
 
 #[cfg(test)]
@@ -198,7 +194,7 @@ mod tests {
     use crate::Engine;
     use serde_json::json;
     use snipesound_midi::{Note, Sequence};
-    use snipesound_model::{Clip, TrackId};
+    use snipesound_model::{Clip, Insert, TrackId};
     use snipesound_time::{Range, TICKS_PER_QUARTER};
 
     fn track(e: &mut Engine, kind: &str) -> TrackId {

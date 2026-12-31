@@ -3,8 +3,7 @@
 use craft_audio::AudioBuffer;
 use serde_json::json;
 use snipesound_engine::{Engine, EngineError};
-use snipesound_model::FileFormat;
-use snipesound_model::{Clip, TrackId};
+use snipesound_model::{ChannelFormat, Clip, FileFormat, SourceId, TrackId, TrackKind, VideoSource};
 use snipesound_time::Range;
 
 fn stereo_tracks(n: u64) -> Engine {

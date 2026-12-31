@@ -10,8 +10,11 @@ use craft_aaf::{
 };
 use level::{Kept, Level, Levels};
 use serde_json::{Value, json};
-use snipesound_interchange::{HandleReport, Imported, Rational, Report, aaf::mob_urn_from_hex};
-use snipesound_model::{ChannelFormat, Clip, ClipId, FileFormat, Session, Source, SourceAudio, SourceId, Track, TrackId, TrackKind};
+use snipesound_interchange::{HandleReport, Imported, Rational, Report, aaf::mob_urn_from_hex, note_long_names, shorten_name, shorten_names};
+use snipesound_model::{
+    ChannelFormat, Clip, ClipId, Fade, FadeShape, FileFormat, MAX_COMMENT_CHARS, MAX_NAME_CHARS, MarkerId, MarkerKind, MemoryLocation, Session,
+    Source, SourceAudio, SourceId, Track, TrackId, TrackKind,
+};
 use snipesound_time::{FrameRate, MAX_POSITION, SampleRate, TimeFormat};
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
@@ -975,6 +978,9 @@ impl Builder<'_> {
             frames,
             sample_rate: self.session.sample_rate.hz(),
             format: FileFormat::Wav,
+            media_identity: None,
+            original_media_identity: None,
+            reference: Default::default(),
             time_reference: 0,
             unsaved: true,
         });

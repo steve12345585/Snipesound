@@ -2,8 +2,9 @@
 //! the one the session last stored.
 
 use serde_json::{Value, json};
+use snipesound_dsp::PluginEditor;
 use snipesound_engine::Engine;
-use snipesound_model::{ChannelFormat, Insert, TrackKind, b64};
+use snipesound_model::{ChannelFormat, Insert, TrackId, TrackKind, b64};
 use snipesound_playback::Player;
 use snipesound_ui_egui::{Services, SoundApp};
 

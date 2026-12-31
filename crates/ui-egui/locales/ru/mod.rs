@@ -25,8 +25,8 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "All" => "Все",
         "All audio clips checked" => "Все аудиоклипы проверены",
         "All audio clips have loaded media within source bounds." => "У всех аудиоклипов загружены медиафайлы в пределах исходных границ.",
-        "An open-source digital audio workstation from the ArtCraft team." => {
-            "Цифровая звуковая рабочая станция с открытым исходным кодом от команды ArtCraft."
+        "An open-source digital audio workstation from the Snipe team." => {
+            "Цифровая звуковая рабочая станция с открытым исходным кодом от команды Snipe."
         }
         "Analyses the edit selection on the selected tracks." => "Анализирует выделение в окне редактирования на выбранных дорожках.",
         "Analyze" => "Анализировать",

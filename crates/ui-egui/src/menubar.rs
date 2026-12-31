@@ -263,7 +263,7 @@ fn app_menu(app: &SoundApp, mac: bool) -> Menu {
         }
         rows.push(Node::Item(item));
     }
-    // Nightly has no in-app updater: ArtCraft Launcher installs and updates it.
+    // Nightly has no in-app updater: Snipe Hub installs and updates it.
     if app.update_services_allowed() {
         rows.push(Node::Item(Item::new(app_row("check_updates", Value::Null), text("Check for Updates…")).enabled(on)));
     }

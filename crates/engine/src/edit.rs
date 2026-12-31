@@ -5,9 +5,12 @@
 //! Placing a clip overwrites whatever is under it (like the incumbent's Slip mode); Shuffle
 //! mode also ripples later clips.
 
-use snipesound_model::{AutoParam, AutomationPoint, Clip, ClipContent, ClipId, Fade, FadeShape, Session, Track, TrackId};
-use snipesound_time::{Range, SampleRate, Samples, TempoMap};
-use std::collections::{HashMap, HashSet};
+use snipesound_midi::Sequence;
+use snipesound_model::{
+    AutoParam, AutomationLane, AutomationPoint, Clip, ClipContent, ClipId, Fade, FadeShape, Session, SourceId, Track, TrackId, TrackKind,
+};
+use snipesound_time::{MAX_POSITION, Range, SampleRate, Samples, TICKS_PER_QUARTER, TempoMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Edit-state flag: the Edit cursor and selections snap to the grid in Shuffle, Slip and Spot.
 pub const SNAP_TO_GRID: &str = "edit.snap_to_grid";

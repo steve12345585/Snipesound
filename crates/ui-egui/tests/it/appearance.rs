@@ -1,7 +1,7 @@
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, Pos2, Vec2, pos2, vec2};
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT as _, Queryable};
 use snipesound_ui_egui::{Services, SoundApp};
 
 const WINDOW_PX: Vec2 = vec2(1600.0, 1000.0);

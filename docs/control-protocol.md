@@ -16,7 +16,7 @@ input), and every command is reachable from:
 ## The agents channel
 
 While SnipeSound lets agents in (*Let AI agents use this window* on *Settings › AI Agents*; with the suite's
-`AI-MCP` flag, the ArtCraft Launcher's switch instead), the open window serves a second control channel for agents
+`AI-MCP` flag, the Snipe Hub's switch instead), the open window serves a second control channel for agents
 (loopback only, `agent-connection.json` in the settings folder, a challenge handshake with the
 token there; requests are limited to 1 MiB). It takes the methods below, every request inside the
 agent folders; `agent.folders` returns them, and `ui.agent_settings`, `ui.set` and `ui.shortcut` are

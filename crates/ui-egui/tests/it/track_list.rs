@@ -3,7 +3,7 @@
 use egui::{DragAndDrop, Event, PointerButton, Pos2, RawInput, Rect, Shape, ViewportId, ViewportInfo, epaint::ClippedShape, pos2, vec2};
 use serde_json::json;
 use snipesound_model::TrackId;
-use snipesound_ui_egui::{Services, SoundApp};
+use snipesound_ui_egui::{MainWindow, Services, SoundApp};
 
 struct Rig {
     ctx: egui::Context,
@@ -14,8 +14,12 @@ struct Rig {
 
 impl Rig {
     fn new() -> Rig {
+        Self::with_tracks(6)
+    }
+
+    fn with_tracks(count: usize) -> Self {
         let mut engine = snipesound_engine::Engine::default();
-        engine.execute("track.new", &json!({"count": 6})).unwrap();
+        engine.execute("track.new", &json!({"count": count})).unwrap();
         let mut r = Rig {
             ctx: egui::Context::default(),
             app: SoundApp::new(engine, None, Services::default()),

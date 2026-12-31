@@ -13,6 +13,7 @@ snipesound-interchange.workspace = true
 craft-score.workspace = true
 craft-xml.workspace = true
 snipesound-time.workspace = true
+snipesound-ltc.workspace = true
 craft-audio.workspace = true
 craft-scraft-format.workspace = true
 snipesound-midi.workspace = true

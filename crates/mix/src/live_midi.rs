@@ -79,7 +79,7 @@
 //! way: whether a device keeps them rendering is not known here.
 
 use snipesound_dsp::Plugin;
-use snipesound_model::{MidiInput, Track};
+use snipesound_model::{MidiInput, Track, TrackId};
 use std::sync::OnceLock;
 
 /// Most input ports one engine tells apart; later ones still reach tracks that listen to all,

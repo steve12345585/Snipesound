@@ -90,8 +90,13 @@ pub(crate) fn memory_locations(app: &mut SoundApp, ui: &mut Ui) {
                     snipesound_model::MarkerKind::Selection => "selection",
                     snipesound_model::MarkerKind::None => "none",
                 };
-                let len = if m.kind == snipesound_model::MarkerKind::Selection { f(m.end - m.start) } else { String::new() };
-                (m.number, m.name.clone(), f(m.start), len, kind.to_string())
+                let len = if m.kind == snipesound_model::MarkerKind::Selection {
+                    snipesound_time::format_length(m.start, m.end - m.start, s.edit.main_counter, s.sample_rate, &s.tempo, s.frame_rate)
+                } else {
+                    String::new()
+                };
+                let track = m.track.and_then(|t| s.track(t)).map_or_else(String::new, |t| t.name.clone());
+                (m.id, m.number, m.name.clone(), f(m.start), len, kind.to_string(), track)
             })
             .collect()
     };

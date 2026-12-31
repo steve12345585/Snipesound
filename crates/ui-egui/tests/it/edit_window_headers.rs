@@ -3,7 +3,7 @@ use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use snipesound_model::{AutoParam, Track, TrackId};
+use snipesound_model::{AutoParam, Insert, Route, Track, TrackId};
 use snipesound_ui_egui::edit_window::HEADER_W;
 use snipesound_ui_egui::{Gesture, MainWindow, Services, SoundApp};
 
@@ -49,7 +49,11 @@ fn bypassed(h: &Harness<'_, SoundApp>, slot: usize) -> bool {
 }
 
 fn harness(track: &str, height: &str, view: &str) -> (Harness<'static, SoundApp>, TrackId, [f32; 4]) {
-    let mut app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
+    let app = SoundApp::new(snipesound_engine::demo::demo_engine(), None, Services::default());
+    header_harness(app, track, height, view)
+}
+
+fn header_harness(mut app: SoundApp, track: &str, height: &str, view: &str) -> (Harness<'static, SoundApp>, TrackId, [f32; 4]) {
     app.run(view, json!({})).unwrap();
     app.run("track.height", json!({"tracks": [track], "height": height})).unwrap();
     let id = app.engine.session().track_by_name(track).unwrap().id;
@@ -309,7 +313,7 @@ fn edit_window_insert_slots_open_change_and_add_plugins() {
     click(&mut h, remove);
     assert_eq!(insert(&h, 1), None);
 
-    let plugin = snipesound_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap();
+    // A click on an empty slot opens the slot panel for it; the quick menu is on right-click.
     click(&mut h, slot(2));
     assert!(h.state().ui.show_plugin_slot);
     assert_eq!(h.state().plugin_slot.slot, Some((kick, 2)));
@@ -513,6 +517,10 @@ fn short_tracks_show_insert_slots_as_squares() {
     assert!(bypassed(&h, 0));
 
     click(&mut h, square(4));
+    assert_eq!(h.state().plugin_slot.slot, Some((kick, 4)), "a click opens the slot panel for the square");
+    h.state_mut().ui.show_plugin_slot = false;
+    step(&mut h);
+    press(&mut h, square(4), PointerButton::Secondary, Modifiers::NONE);
     let plugin = snipesound_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap();
     assert!(h.query_by_label(&format!("{:?}", plugin.category)).is_some());
 }

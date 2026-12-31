@@ -2,7 +2,8 @@
 
 use crate::ffi::{EVENT_CAP, Event, GuiLink, Hosted, Instance, NotePort, PortBuffers, ProcessInput};
 use clap_sys::ext::note_ports::{CLAP_NOTE_DIALECT_CLAP, CLAP_NOTE_DIALECT_MIDI};
-use snipesound_dsp::{Plugin, PluginEditor, PluginInfo, Transport};
+use snipesound_dsp::plugin_activity::{Action, note};
+use snipesound_dsp::{ParamAdmission, Plugin, PluginEditor, PluginInfo, Transport};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 

@@ -1,7 +1,7 @@
 use craft_audio::AudioBuffer;
 use egui::{Color32, Pos2, RawInput, Rect, Shape, vec2};
 use serde_json::json;
-use snipesound_model::{Clip, ClipId, Session, SourceAudio, SourceId};
+use snipesound_model::{ChannelFormat, Clip, ClipId, Session, SourceAudio, SourceId, TrackKind};
 use snipesound_time::SampleRate;
 use snipesound_ui_egui::{Services, SoundApp, waveform};
 

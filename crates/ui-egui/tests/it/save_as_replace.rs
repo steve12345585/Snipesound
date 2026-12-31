@@ -2,7 +2,7 @@
 use egui::vec2;
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
-use snipesound_ui_egui::{Services, SoundApp, dialogs::Dialog};
+use snipesound_ui_egui::{Services, SoundApp, dialogs::Dialog, menus};
 
 #[test]
 fn saving_over_another_session_takes_the_replace_button() {

@@ -13,8 +13,9 @@ use egui::{Color32, Painter, Rect, pos2};
 use snipesound_model::{Clip, ClipContent, Session, SourceId};
 use snipesound_time::Samples;
 use snipesound_video::{Frame, Movie, MovieInfo};
-use std::collections::HashMap;
-use std::sync::Arc;
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::hash::{Hash, Hasher};
+use std::sync::{Arc, Weak};
 
 /// `edit.flags` key set while the Video track is offline (Options › Video Track Online).
 pub const OFFLINE_FLAG: &str = "video.offline";

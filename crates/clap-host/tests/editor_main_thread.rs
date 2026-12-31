@@ -46,6 +46,7 @@ fn main() {
     log::set_max_level(log::LevelFilter::Debug);
     common::fixture_dir();
     let mut p = snipesound_clap_host::create(GAIN).expect("fixture");
+    plugin_text_on_the_main_thread(p.as_mut());
     p.prepare(48_000.0, 64, 2);
     let mut ed = p.editor().expect("editor handle");
     assert!(!ed.is_open());
@@ -130,18 +131,10 @@ fn main() {
     assert!(ed.open().is_err());
     assert!(ed.idle().is_empty());
     ed.close();
-    // #901: a plugin dropped on another thread with its editor open (an audio callback dropped
-    // by the device's thread) does not destroy the editor there, clap.gui being main-thread only:
-    // it warns and leaves it.
-    let mut p = snipesound_clap_host::create(GAIN).expect("fixture");
-    p.prepare(48_000.0, 64, 2);
-    let mut ed = p.editor().expect("editor handle");
-    ed.open().expect("open on the main thread");
-    std::thread::Builder::new().name("audio".into()).spawn(move || drop(p)).expect("spawn").join().expect("no panic");
-    let left = "clap: editor still open while its plugin is destroyed off the main thread";
-    assert!(WARNINGS.lock().unwrap().iter().any(|w| w == left), "{:?}", WARNINGS.lock().unwrap());
-    assert!(!ed.is_open());
-    assert!(ed.open().is_err());
+    #[cfg(windows)]
+    a_dropped_plugin_leaves_no_message_behind();
+    a_plugin_dropped_on_another_thread_goes_on_this_one();
+    a_playing_plugin_gets_the_restart_it_asks_for();
     println!("editor_main_thread: ok");
 }
 

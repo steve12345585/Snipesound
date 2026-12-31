@@ -32,7 +32,7 @@ See [This application](#this-application) below for repository-specific links an
 
 ## Reporting an accessibility barrier
 
-If you run into an accessibility barrier, please open an issue using the link in [This application](#this-application) below (or let us know in the [ArtCraft Discord](https://discord.gg/vs3eh5YhX) if GitHub's issue form gets in the way).
+If you run into an accessibility barrier, please open an issue using the link in [This application](#this-application) below (or let us know in the [Snipe Discord](https://discord.gg/vs3eh5YhX) if GitHub's issue form gets in the way).
 
 - **No personal disclosure needed:** You never have to disclose a disability or explain why you use assistive technology.
 - **Screenshots and recordings are optional:** Plain-text descriptions are always welcome and sufficient.
