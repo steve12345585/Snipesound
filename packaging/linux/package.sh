@@ -178,6 +178,7 @@ if has deb || has rpm; then
   export NFPM_NAME="snipesound"
   export NFPM_BIN="snipesound"
   export NFPM_CLI="snipesound-cli"
+  export NFPM_APP_ID="$APP_ID"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     NIGHTLY_DESK_ID="$APP_ID.nightly-v1"
     export NFPM_NAME="snipesound-nightly"
