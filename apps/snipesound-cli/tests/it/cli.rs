@@ -10,7 +10,7 @@ use serde_json::Value;
 fn bin() -> Command {
     let mut cmd = Command::new(crate::common::snipesound_cli_binary());
     // No settings folder: plain `mcp` serves the in-process engine whatever this machine's agent
-    // settings and Snipe Hub switch say.
+    // settings and Snipe Launcher switch say.
     cmd.env("SNIPESOUND_NO_PREFS", "1").env("SNIPESOUND_CONFIG_DIR", "");
     cmd
 }
@@ -230,7 +230,7 @@ fn mcp_automation_root_flags_are_checked_up_front() {
     let _ = std::fs::remove_dir_all(base);
 }
 
-/// Plain `mcp` follows the Snipe Hub's switch: off, a session without a window and with
+/// Plain `mcp` follows the Snipe Launcher's switch: off, a session without a window and with
 /// no folders of its own; on (the suite's `AI-MCP` flag and the launcher's list naming
 /// `snipesound`) with SnipeSound closed and set to work headless, a session kept to the agent
 /// folders of the app's settings.
@@ -476,6 +476,10 @@ fn the_work_of_a_killed_mcp_server_is_recovered_by_the_next_one() {
     let (success, _, replies) = mcp_session(&args, &calls);
     assert!(success && replies.iter().all(|r| r["result"]["isError"] == false), "{replies:?}");
     assert!(std::fs::read_to_string(work.join("saved.scraft")).unwrap().contains("Vocal"));
-    assert!(!work.join("SnipeSound Autosave").exists(), "saved work leaves no folder behind");
+    // A save confined to the roots doesn't confirm the recovered work, so its new autosave stays.
+    let (_, _, replies) = mcp_session(&args, &[("execute", serde_json::json!({"command": "session.recovery.list", "params": {}}))]);
+    let listed: Value = serde_json::from_str(text(&replies[0])).unwrap();
+    let found = listed["found"].as_array().unwrap();
+    assert!(found.len() == 1 && found[0]["dir"] != dir, "{listed}");
     let _ = std::fs::remove_dir_all(&base);
 }

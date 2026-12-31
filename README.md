@@ -62,7 +62,7 @@
   <a href="#how-its-built">How it's built</a> ·
   <a href="#status-and-roadmap">Status</a> ·
   <a href="#downloads">Downloads</a> ·
-  <a href="#the-snipe-apps">The Snipe Apps</a> ·
+  <a href="#the-crafting-apps">The Crafting Apps</a> ·
   <a href="#license-and-credits">License</a>
 </p>
 
@@ -124,11 +124,12 @@ where things are.
 - **Plugins:** 7-band and 1-band EQ, compressor/limiter, expander/gate, de-esser, maximizer,
   channel strip, room and plate reverbs, an IR reverb (convolution with an impulse response from an
   audio file), mod delay, auto pan, chorus, flanger, phaser, ring modulator, frequency shifter,
-  saturator, lo-fi, rectifier, subharmonic, pitch shifter, time shift, gain, trim, invert, DC
+  saturator, lo-fi, rectifier, subharmonic, a captured amp that plays `.nam` files
+  ([how](docs/captured-amp.md)), pitch shifter, time shift, gain, trim, invert, DC
   removal, signal generator, dither, a subtractive synth, a drum synth and a sampler (plays any
   WAV, AIFF, FLAC, MP3 or OGG across the keyboard), all original.
-  **CLAP plugins** load too. Any processor but the IR reverb runs offline as AudioSuite, and user
-  presets save per plugin.
+  **CLAP plugins** load too. Any processor but the IR reverb and the captured amp runs offline as
+  AudioSuite, and user presets save per plugin.
 - **MIDI:** instrument and MIDI tracks, a piano-roll MIDI editor with a velocity lane, an event
   list, a score view, step input, quantize, transpose, real-time properties, Standard MIDI Files,
   and Audio-to-MIDI from a sung or played melody. MIDI keyboards play the instruments live and
@@ -250,7 +251,7 @@ snipesound-cli app --port 7801 ui.screenshot '{"path":"shot.png"}'
 # MCP: install the CLI, then add it to your agent tool's MCP client config as a stdio
 # server; the client starts it as below (use the absolute path if it isn't on PATH).
 cargo install --path apps/snipesound-cli --locked
-# In the open window: let agents in ("Let AI agents use this window" on Preferences > AI Agents;
+# In the open window: let agents in ("Let AI agents use this window" on Settings > AI Agents;
 # with the suite's AI-MCP flag, the Snipe Hub's AI agents switch), then register
 #   /absolute/path/to/snipesound-cli mcp
 # Headless, the agent's files kept to two folders (reads and writes are separate roots):
@@ -263,10 +264,11 @@ variables, man pages and completions), [`docs/control-protocol.md`](docs/control
 one's parameters and details, as JSON).
 
 Open **SnipeSound › Session Audio Health** to check loaded audio availability, sample-rate
-mismatches and clip source bounds across all playlists, including alternate takes. The report
-offers a refresh button and suggests how to resolve each issue. Scripts can obtain the same JSON
-report with `snipesound-cli run --demo --cmd 'session.audio_health={}'`. This checks loaded media,
-not files on disk, signal levels, plugins or routing.
+mismatches, clip source bounds and clips whose track plays only some of their channels, across all
+playlists, including alternate takes. The report offers a refresh button and suggests how to
+resolve each issue. Scripts can obtain the same JSON report with
+`snipesound-cli run --demo --cmd 'session.audio_health={}'`. This checks loaded media, not files on
+disk, signal levels, plugins or routing.
 
 ## How it's built
 
@@ -297,8 +299,11 @@ edit, mix and bounce work end to end, but choosing an audio interface and buffer
 recording MIDI from a controller and broader session interchange remain on the alpha checklist.
 [Desktop-only AAF audio import](docs/file-format-parity.md) supports external PCM WAV or selected
 tracks with embedded packed PCM. When a composition uses embedded audio, its external WAV tracks
-are unavailable for import. AAF export, OMF import/export and native Pro Tools session (.ptx)
+are unavailable for import. AAF export writes audio tracks, clips, fades, clip gain and markers; no
+other audio program has opened one yet. OMF import/export and native Pro Tools session (.ptx)
 exchange are unavailable.
+
+Czech (`cs`) is available under `Setup › Appearance › Language` or through `ui.language` with `{"language":"cs"}`, with the same catalog coverage as pt-BR and its own catalog tests (AI-assisted, skimmed by a native speaker, not reviewed line by line).
 
 **Translations:** the Brazilian Portuguese (`pt-BR`) catalog is **100 % complete** for every fixed
 UI string found in the current source — menus, dialogs and buttons, tooltips (including those
@@ -321,6 +326,13 @@ very welcome, in the issues or on Discord. To help test recording, follow the st
 ## Downloads
 
 **Download SnipeSound** from GitHub: the [latest release](https://github.com/steve12345585/SnipeSound/releases/latest) has every build listed below, and [all releases](https://github.com/steve12345585/SnipeSound/releases) have earlier versions and their notes. `<ver>` in the file names is the version number, and `SHA256SUMS.txt` lists a checksum for every file.
+
+**With [Homebrew](https://brew.sh)** on macOS or Linux, which keeps them current with `brew upgrade`:
+
+```sh
+brew install --cask snipesound    # the app
+brew install snipesound-cli       # the command-line tool (built from source on Intel Macs)
+```
 
 ### Windows
 
@@ -369,15 +381,15 @@ Choose `aarch64` for Apple silicon or `x86_64` for Intel wherever the filename u
 
 | Build | File | Notes |
 |---|---|---|
-| App, universal (Apple silicon + Intel) | `snipesound-<ver>-macos-universal.dmg` | Signed and notarized |
-| Command-line tool, universal | `snipesound-cli-<ver>-macos-universal.zip` | Signed and notarized; the app also carries it as `SnipeSound.app/Contents/MacOS/snipesound-cli` |
+| App, Apple silicon or Intel | `snipesound-<ver>-macos-<arch>.dmg` | Signed and notarized |
+| Command-line tool, Apple silicon or Intel | `snipesound-cli-<ver>-macos-<arch>.zip` | Signed and notarized; the app also carries it as `SnipeSound.app/Contents/MacOS/snipesound-cli` |
 
 ### Linux
 
 | Format | x86_64 | aarch64 (ARM64) | Notes |
 |---|---|---|---|
 | AppImage | `snipesound-<ver>-linux-x86_64.AppImage` | `snipesound-<ver>-linux-aarch64.AppImage` | Runs anywhere; updates itself with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (`.zsync` files) |
-| Flatpak | `snipesound-<ver>-linux-x86_64.flatpak` | `snipesound-<ver>-linux-aarch64.flatpak` | Sandboxed; `flatpak install --user <file>` |
+| Flatpak | `snipesound-<ver>-linux-x86_64.flatpak` | `snipesound-<ver>-linux-aarch64.flatpak` | Sandboxed; `flatpak install --user <file>`. For a signed bundle, [check it against the release key](docs/releasing.md#linux) |
 | Debian/Ubuntu | `snipesound-<ver>-linux-x86_64.deb` | `snipesound-<ver>-linux-aarch64.deb` | |
 | Fedora/RHEL/openSUSE | `snipesound-<ver>-linux-x86_64.rpm` | `snipesound-<ver>-linux-aarch64.rpm` | |
 | Arch Linux | `snipesound-<ver>-linux-x86_64.pkg.tar.zst` | `snipesound-<ver>-linux-aarch64.pkg.tar.zst` | |
@@ -422,36 +434,34 @@ with a different identity, installed and updated by Snipe Hub:
 | Version | `snipesound --version` → `SnipeSound <x.y.z>-nightly.<date>.<run>.<attempt>.g<sha12> (nightly-v1)` |
 
 It carries no updater, control server or file associations, and it refuses to start without its
-profile. Build artifacts are `snipesound-<ver>-{windows-x86_64-nightly.zip,linux-x86_64-nightly.tar.gz,macos-aarch64-nightly.zip}`,
+profile. Build artifacts are `snipesound-<ver>-{windows-x86_64-nightly.zip,linux-x86_64-nightly.tar.gz,macos-aarch64-nightly.zip,macos-x86_64-nightly.zip}`,
 made by `packaging/windows/nightly.ps1`, `packaging/linux/nightly.sh` and `packaging/macos/nightly.sh`;
 see `docs/nightly-release-preparation.md`. Nothing is enabled yet.
 
-## The Snipe Apps
+## The Crafting Apps
 
-SnipeSound is one of the **Snipe Apps**: free, open-source creative tools from the
+SnipeSound is one of the **Crafting Apps**: free, open-source creative tools from the
 [Snipe](https://snipebrowser.com/) team, each written from scratch in Rust and each able to
 stand on its own.
 
-| App | What it's for | Code |
-|---|---|---|
-| **SnipePhoto** | Image editing: layers, masks, type and real PSD files | [GitHub](https://github.com/steve12345585/SnipePhoto) |
-| **SnipeVector** | Vector illustration | [GitHub](https://github.com/steve12345585/SnipeVector) |
-| **SnipeFilm** | Video editing, color and sound | [GitHub](https://github.com/steve12345585/SnipeFilm) |
-| **SnipeLight** | Photo library and raw development | [GitHub](https://github.com/steve12345585/SnipeLight) |
-| **SnipePDF** | Reading, organizing and protecting PDFs | [GitHub](https://github.com/steve12345585/SnipePDF) |
-| **SnipeFX** | Motion graphics and visual effects | [GitHub](https://github.com/steve12345585/SnipeFX) |
-| **SnipeDesign** | Page layout and publishing | [GitHub](https://github.com/steve12345585/snipdesign) |
-| **SnipeFig** | Interface design and prototyping | [GitHub](https://github.com/steve12345585/snipefig) |
-| **SnipePad** | Word processing and documents | [GitHub](https://github.com/steve12345585/SnipePad) |
-| **SnipeSound** | Audio recording and editing | [GitHub](https://github.com/steve12345585/snipesound) |
-| **SnipeDeck** | Presentations and slide decks | [GitHub](https://github.com/steve12345585/SnipeDeck) |
-| **SnipeCAD** | Computer-aided design | [GitHub](https://github.com/steve12345585/snipecad) |
-| **SnipeGrid** | Spreadsheets and data | [GitHub](https://github.com/steve12345585/SnipeGrid) |
-| **SnipeTexture** | 3D texture painting | [GitHub](https://github.com/steve12345585/SnipeTexture) |
-| **SnipeMaterial** | Node-based procedural materials | [GitHub](https://github.com/steve12345585/SnipeMaterial) |
-| **SnipeMotion** | 2D vector animation | [GitHub](https://github.com/steve12345585/SnipeMotion) |
-| **Snipe Hub** | Discover and install Snipe apps | [GitHub](https://github.com/steve12345585/snipehub) |
-| **Snipe Anything** | See how any software works, then build your own | [GitHub](https://github.com/steve12345585/snipe-anything) |
+| | App | What it's for | Code | Learn more |
+|:-:|---|---|---|---|
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/SnipePhoto/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipe-photo.png" alt="" width="32" height="32"> | **SnipePhoto** | Image editing: layers, masks, type and real PSD files | [GitHub](https://github.com/storytold/steve12345585/SnipePhoto) | [Website](https://snipebrowser.com/apps/photocraft) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/SnipeVector/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipe-vector.png" alt="" width="32" height="32"> | **SnipeVector** | Vector illustration | [GitHub](https://github.com/storytold/steve12345585/SnipeVector) | [Website](https://snipebrowser.com/apps/vectorcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/SnipeFilm/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipefilm.png" alt="" width="32" height="32"> | **SnipeFilm** | Video editing, color and sound | [GitHub](https://github.com/storytold/steve12345585/SnipeFilm) | [Website](https://snipebrowser.com/apps/filmcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/SnipeLight/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipelight.png" alt="" width="32" height="32"> | **SnipeLight** | Photo library and raw development | [GitHub](https://github.com/storytold/steve12345585/SnipeLight) | [Website](https://snipebrowser.com/apps/lightcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/SnipePDF/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipepdf.png" alt="" width="32" height="32"> | **SnipePDF** | Reading, organizing and protecting PDFs | [GitHub](https://github.com/storytold/steve12345585/SnipePDF) | [Website](https://snipebrowser.com/apps/pdfcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/SnipeFX/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipefx.png" alt="" width="32" height="32"> | **SnipeFX** | Motion graphics and visual effects | [GitHub](https://github.com/storytold/steve12345585/SnipeFX) | [Website](https://snipebrowser.com/apps/effectcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/snipedesign/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipedesign.png" alt="" width="32" height="32"> | **SnipeDesign** | Page layout and publishing | [GitHub](https://github.com/storytold/steve12345585/snipedesign) | [Website](https://snipebrowser.com/apps/designcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/snipefig/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipefig.png" alt="" width="32" height="32"> | **SnipeFig** | Interface design and prototyping | [GitHub](https://github.com/storytold/steve12345585/snipefig) | [Website](https://snipebrowser.com/apps/figcraft) |
+| <img src="https://raw.githubusercontent.com/steve12345585/SnipeSound/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipesound.png" alt="" width="32" height="32"> | **SnipeSound** | Audio recording and editing | [GitHub](https://github.com/steve12345585/SnipeSound) | [Website](https://snipebrowser.com/apps/snipesound) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/SnipeDeck/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipedeck.png" alt="" width="32" height="32"> | **SnipeDeck** | Presentations and slide decks | [GitHub](https://github.com/storytold/steve12345585/SnipeDeck) | [Website](https://snipebrowser.com/apps/deckcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/snipecad/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipecad.png" alt="" width="32" height="32"> | **SnipeCAD** | Computer-aided design | [GitHub](https://github.com/storytold/steve12345585/snipecad) | [Website](https://snipebrowser.com/apps/cadcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/SnipeGrid/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipegrid.png" alt="" width="32" height="32"> | **SnipeGrid** | Spreadsheets and data | [GitHub](https://github.com/storytold/steve12345585/SnipeGrid) | [Website](https://snipebrowser.com/apps/gridcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/SnipeTexture/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipetexture.png" alt="" width="32" height="32"> | **SnipeTexture** | 3D texture painting | [GitHub](https://github.com/storytold/steve12345585/SnipeTexture) | [Website](https://snipebrowser.com/apps/texturecraft) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/snipe-anything/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipe-anything.png" alt="" width="32" height="32"> | **Snipe Anything** | See how any software works, then build your own | [GitHub](https://github.com/storytold/steve12345585/snipe-anything) | [Website](https://snipebrowser.com/apps/craft-anything) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/SnipeMotion/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipemotion.png" alt="" width="32" height="32"> | **SnipeMotion** | 2D vector animation | [GitHub: AniCraft](https://github.com/storytold/steve12345585/SnipeMotion) | [Website](https://snipebrowser.com/apps/anicraft) |
+| <img src="https://raw.githubusercontent.com/storytold/steve12345585/SnipeMaterial/main/assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipematerial.png" alt="" width="32" height="32"> | **SnipeMaterial** | Procedural materials | [GitHub: MaterialCraft](https://github.com/storytold/steve12345585/SnipeMaterial) | [Website](https://snipebrowser.com/apps/materialcraft) |
 
 And [**Snipe**](https://snipebrowser.com/) itself, our AI image and video studio for artists who want real control.
 
@@ -473,8 +483,8 @@ And [**Snipe**](https://snipebrowser.com/) itself, our AI image and video studio
 <p align="center">
   <a href="https://discord.gg/vs3eh5YhX"><b>discord.gg/vs3eh5YhX</b></a> ·
   <a href="https://snipebrowser.com/">snipebrowser.com</a> ·
-  <a href="https://snipebrowser.com">The Snipe Apps</a> ·
-  <a href="https://snipebrowser.com">SnipeSound</a>
+  <a href="https://snipebrowser.com/apps">The Crafting Apps</a> ·
+  <a href="https://snipebrowser.com/apps/snipesound">SnipeSound</a>
 </p>
 
 ## License and credits

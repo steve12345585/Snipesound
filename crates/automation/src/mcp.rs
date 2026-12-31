@@ -24,8 +24,8 @@ const INSTRUCTIONS: &str = "SnipeSound is a digital audio workstation (Pro Tools
 command: call `list_commands` to discover ids and their params, then `execute` (or `batch`). Positions are samples \
 (integers), `{\"seconds\": x}`, or time strings like \"bars_beats:5|1|000\" / \"0:12.500\". MIDI ticks are 960 per quarter \
 note (3840 per 4/4 bar). Tracks are referenced by id \
-or name. Verify your work with `inspect_session` (tracks, clips, mixer, automation, markers, selection). Programmatic \
-calls never open dialogs. Tools marked APP_ONLY need the open SnipeSound window (plain `snipesound-cli mcp` while SnipeSound lets agents in: without the suite's AI-MCP flag, Let AI agents use this window and Allow Agent Control on Preferences › AI Agents; with it, the Snipe Hub's Settings › AI agents switch). `agent_folders` says where files may be opened and saved.";
+or name. Verify your work with `inspect_session` (tracks, clips, mixer, automation, markers, key signatures, selection). Programmatic \
+calls never open dialogs. Tools marked APP_ONLY need the open SnipeSound window (plain `snipesound-cli mcp` while SnipeSound lets agents in: without the suite's AI-MCP flag, Let AI agents use this window and Allow Agent Control on Settings › AI Agents; with it, the Snipe Launcher's Settings › AI agents switch). `agent_folders` says where files may be opened and saved.";
 
 struct SnipeSoundTools<B: Backend> {
     backend: B,
@@ -79,7 +79,7 @@ pub fn tool_definitions() -> Vec<Value> {
         tool(
             "inspect_session",
             "Inspect Session",
-            "The whole session as JSON: tracks (clips, inserts, sends, automation), busses, markers, groups, selection, transport.",
+            "The whole session as JSON: tracks (clips, inserts, sends, automation), busses, markers, groups, selection, transport. Both summary and full include key_signatures, a list of {at, key} entries ordered by sample position.",
             json!({"detail": {"type": "string", "enum": ["summary", "full"]}}),
             &[],
             Effect::ReadOnly,
@@ -123,7 +123,7 @@ pub fn tool_definitions() -> Vec<Value> {
         tool(
             "save_session",
             "Save Session",
-            "Save the session (path required the first time; replace: true to save over another existing file).",
+            "Save the session (path required the first time; replace: true to save over another existing file, or over this one when it was changed outside this session).",
             json!({"path": {"type": "string"}, "replace": {"type": "boolean"}}),
             &[],
             Effect::Files,
@@ -228,6 +228,38 @@ fn text_result(v: &Value) -> Value {
 
 fn error_result(e: &str) -> Value {
     json!({"content": [{"type": "text", "text": e}], "isError": true})
+}
+
+/// The engine places each import at the same position, overwriting earlier clips on a shared destination.
+fn check_import_audio_args(args: &Value) -> Result<(), String> {
+    // A null argument is an omitted one, as in the engine.
+    let present = |key: &str| args.get(key).filter(|value| !value.is_null());
+    let path = present("path");
+    if path.is_some_and(|path| !path.is_string()) {
+        return Err("`path` must be a string".into());
+    }
+    let paths = match present("paths") {
+        Some(paths) => {
+            let paths = paths.as_array().ok_or("`paths` must be an array of strings")?;
+            if let Some(index) = paths.iter().position(|path| !path.is_string()) {
+                return Err(format!("entry {} in `paths` must be a string", index + 1));
+            }
+            paths.len()
+        }
+        None => 0,
+    };
+    // An empty list beside a `path` names no source.
+    if path.is_some() && paths > 0 {
+        return Err("supply either `path` or `paths`, not both".into());
+    }
+    let count = usize::from(path.is_some()) + paths;
+    if count == 0 {
+        return Err("`path` or `paths` required".into());
+    }
+    if count > 1 && (present("track").is_some() || args.get("new_tracks").and_then(Value::as_bool) == Some(false)) {
+        return Err("import one file at a time onto an existing track".into());
+    }
+    Ok(())
 }
 
 impl<B: Backend> SnipeSoundTools<B> {

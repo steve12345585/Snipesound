@@ -107,7 +107,7 @@ fn target_menu(app: &mut SoundApp, ui: &mut Ui) {
         let mut target = app.ui.color_palette_target;
         // The label goes first, as it reads, and names the menu.
         let caption = ui.label(crate::localization::text("Apply to"));
-        egui::ComboBox::from_id_salt("color-palette-target")
+        crate::widgets::value_box(egui::ComboBox::from_id_salt("color-palette-target"))
             .selected_text(crate::localization::text(target.label()))
             .show_ui(ui, |ui| {
                 for t in PaletteTarget::ALL {
@@ -129,7 +129,7 @@ fn target_menu(app: &mut SoundApp, ui: &mut Ui) {
         // Only the picked one's name is made each frame; the rest only while the menu is open.
         let shown = item.and_then(|id| item_name(app, target, id)).unwrap_or_else(|| crate::localization::text(empty).to_string());
         let caption = ui.label(crate::localization::text(label));
-        egui::ComboBox::from_id_salt("color-palette-item")
+        crate::widgets::value_box(egui::ComboBox::from_id_salt("color-palette-item"))
             .selected_text(shown)
             .show_ui(ui, |ui| {
                 let s = app.engine.session();
@@ -209,7 +209,7 @@ fn selected_track_color(app: &SoundApp) -> Option<[u8; 3]> {
 /// `clip.color` skips it, so an empty list means nothing to colour.
 fn shift_clips(app: &SoundApp) -> Vec<ClipId> {
     let s = app.engine.session();
-    snipesound_engine::cmd::clip_ids_param(&app.engine, &json!({})).into_iter().filter(|c| s.find_clip(*c).is_some()).collect()
+    app.engine.target_clips().into_iter().filter(|c| s.find_clip(*c).is_some()).collect()
 }
 
 /// The colour of what the palette colours now.
@@ -223,9 +223,7 @@ fn shown_color(app: &SoundApp, shift: bool) -> Option<[u8; 3]> {
     let s = app.engine.session();
     match app.ui.color_palette_target {
         // The list of Shift clips is built whole, but the clip lookups stop at the first one found.
-        PaletteTarget::Tracks if shift => {
-            snipesound_engine::cmd::clip_ids_param(&app.engine, &json!({})).into_iter().find_map(|c| clip_color(app, c))
-        }
+        PaletteTarget::Tracks if shift => app.engine.target_clips().into_iter().find_map(|c| clip_color(app, c)),
         PaletteTarget::Tracks => selected_track_color(app),
         PaletteTarget::ClipsInTracks => clips_on_selected_tracks(app).next().and_then(|c| clip_color(app, c)),
         PaletteTarget::ClipsInClipList => s.edit.selected_clips.iter().find_map(|c| clip_color(app, *c)),

@@ -5,6 +5,7 @@
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-snipesound-session">
     <comment>SnipeSound session</comment>
+    <comment xml:lang="ru">Сессия SnipeSound</comment>
     <sub-class-of type="application/json"/>
     <icon name="com.snipebrowser.snipesound"/>
     <glob pattern="*.scraft"/>

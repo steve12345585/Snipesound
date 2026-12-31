@@ -4,6 +4,11 @@ use craft_audio::peaks::Peaks;
 use egui::{Color32, Mesh, Painter, Rect, Shape, Stroke, pos2, vec2};
 use snipesound_model::{Clip, Session, SourceAudio};
 use snipesound_time::Samples;
+use std::sync::Arc;
+
+mod detail;
+
+pub(crate) use detail::sweep;
 
 /// Where to draw: the painter, the session and the timeline rect that maps samples to x.
 #[derive(Clone, Copy)]
@@ -15,8 +20,10 @@ pub struct Canvas<'a> {
 
 /// Draw a clip's audio across `body`, one band per channel, `channels` of them at most.
 pub fn draw(canvas: Canvas<'_>, clip: &Clip, audio: &SourceAudio, channels: usize, body: Rect, wave: Color32) {
+    let plain = snipesound_mix::without_bypassed_gain(canvas.s, clip);
+    let clip = plain.as_ref().unwrap_or(clip);
     if let Some(st) = snipesound_mix::streamed(audio) {
-        overview(canvas, clip, (st.overview(), st.power(), st.frames()), channels, body, wave);
+        streamed(canvas, clip, &st, channels, body, wave);
         return;
     }
     for (ch, band) in bands(body, channels.min(audio.peaks.len()).max(1)).enumerate() {
@@ -24,20 +31,48 @@ pub fn draw(canvas: Canvas<'_>, clip: &Clip, audio: &SourceAudio, channels: usiz
     }
 }
 
+/// The highest level around timeline position `at` of the audio `clip` plays there on a track of `channels`, 1.0 being full
+/// scale, with the clip's gain and fades. `None` where the clip has no audio.
+pub(crate) fn peak_at(s: &Session, clip: &Clip, channels: usize, at: Samples) -> Option<f32> {
+    /// Long enough to hold a whole wave of a low note, so that the level does not jump between its zero crossings.
+    const SECONDS: f64 = 0.025;
+    let snipesound_model::ClipContent::Audio { source, .. } = &clip.content else { return None };
+    let audio = s.pool.get(*source)?;
+    let plain = snipesound_mix::without_bypassed_gain(s, clip);
+    let clip = plain.as_ref().unwrap_or(clip);
+    let timing = Timing::of(clip);
+    // Only what the clip plays: past its edges the file can go on with something louder.
+    let half = SECONDS / 2.0 * f64::from(s.sample_rate.hz());
+    let start = timing.frame((at as f64 - half).max(clip.start as f64));
+    let end = timing.frame((at as f64 + half).min(clip.end().saturating_sub(1) as f64));
+    let cols = Columns { count: 1, step: (end - start).max(f64::MIN_POSITIVE), overlap: 0.0 };
+    // A mono track plays and draws only the first channel of a stereo file.
+    let channels = channels.max(1);
+    let spans: Vec<Option<(f32, f32)>> = if let Some(st) = snipesound_mix::streamed(audio) {
+        let runs = st.overview().iter().zip(st.power()).take(channels);
+        runs.flat_map(|(ranges, power)| Runs { ranges, power, len: snipesound_mix::OVERVIEW_FRAMES, frames: st.frames() }.spans(start, cols, false))
+            .collect()
+    } else {
+        (0..audio.peaks.len().min(channels))
+            .filter_map(|ch| Some((audio.channel(ch)?, audio.peaks.get(ch)?)))
+            .flat_map(|(samples, peaks)| sample_spans(samples, peaks, start, cols, false))
+            .collect()
+    };
+    let peak = spans.into_iter().flatten().map(|(lo, hi)| lo.abs().max(hi.abs())).reduce(f32::max)?;
+    Some(peak * clip.gain_at(at.saturating_sub(clip.start).clamp(0, clip.length.max(0))))
+}
+
 /// How many channel bands [`draw`] splits `audio` into.
 pub fn lanes(audio: &SourceAudio) -> usize {
     snipesound_mix::streamed(audio).map_or(audio.peaks.len(), |st| st.channels())
 }
 
-/// The mean power of the overview runs from run `first` on, each weighted by its frames: every
-/// run holds [`snipesound_mix::OVERVIEW_FRAMES`] frames except the last of a file of `frames`.
-fn mean_power(runs: &[f32], first: usize, frames: u64) -> Option<f32> {
-    let len = snipesound_mix::OVERVIEW_FRAMES as u64;
-    let (sum, weight) = runs.iter().enumerate().fold((0.0, 0.0), |(sum, weight), (k, &m)| {
-        let w = frames.saturating_sub((first + k) as u64 * len).min(len) as f64;
-        (sum + f64::from(m) * w, weight + w)
-    });
-    (weight > 0.0).then(|| (sum / weight) as f32)
+/// Columns to sum up: how many, how far apart they start and how far each reaches into the next.
+#[derive(Clone, Copy)]
+struct Columns {
+    count: usize,
+    step: f64,
+    overlap: f64,
 }
 
 /// One channel summed up in runs of `len` frames, the last one shorter in audio of `frames`.
@@ -50,17 +85,12 @@ struct Runs<'a> {
     frames: u64,
 }
 
-fn overview(canvas: Canvas<'_>, clip: &Clip, (blocks, power, frames): Overview<'_>, channels: usize, body: Rect, wave: Color32) {
-    let Canvas { painter, s, tl } = canvas;
-    let (rectified, outlines) = (s.edit.flag("waveform.rectified"), s.edit.flag("waveform.outlines"));
-    let show_power = s.edit.flag("waveform.power");
-    let origin = clip.start.saturating_sub(clip.source_offset()) as f64;
-    let len = snipesound_mix::OVERVIEW_FRAMES as f64;
-    let gain = |pos: f64| clip.gain_at((pos as Samples).saturating_sub(clip.start).min(clip.length).max(0)) * s.edit.zoom.waveform_zoom;
-    for ((blocks, power), band) in blocks.iter().zip(power).zip(bands(body, channels.min(blocks.len()).max(1))) {
-        let Some(g) = Grid::new(painter, s, tl, band) else { continue };
-        let base = g.cy + g.half;
-        let ys: Vec<Option<(f32, f32)>> = (0..g.cols)
+impl Runs<'_> {
+    /// The (low, high) of the runs under each column, the first starting at frame `start`; with
+    /// `power`, their RMS either side of zero.
+    fn spans(&self, start: f64, cols: Columns, power: bool) -> Vec<Option<(f32, f32)>> {
+        let len = self.len as f64;
+        (0..cols.count)
             .map(|c| {
                 let a = start + c as f64 * cols.step;
                 let (i, j) = ((a / len).floor().max(0.0) as usize, ((a + cols.step + cols.overlap) / len).ceil().max(0.0) as usize);
@@ -421,7 +451,8 @@ impl Grid {
 
 #[cfg(test)]
 mod tests {
-    use super::mean_power;
+    use super::{Grid, Runs};
+    use egui::{Painter, Rect, pos2};
     use snipesound_mix::OVERVIEW_FRAMES;
 
     /// A clip a selection covers in part is painted in parts, each through its own clip rect. Each

@@ -1,6 +1,11 @@
-use egui::{Event, PointerButton, Pos2, RawInput, Rect, pos2, vec2};
-use serde_json::json;
-use snipesound_ui_egui::{Services, SoundApp, edit_window, widgets};
+use egui::accesskit::Role;
+use egui::{Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2, vec2};
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
+use serde_json::{Value, json};
+use snipesound_model::{Clip, ClipContent, ClipId, FileFormat, Source, SourceId, TrackId};
+use snipesound_ui_egui::{ControlRequest, Services, SoundApp, edit_window, widgets};
+use std::sync::mpsc::{Receiver, Sender, channel};
 
 fn frame(ctx: &egui::Context, app: &mut SoundApp, events: Vec<Event>) {
     frame_with_modifiers(ctx, app, events, Default::default());
@@ -424,15 +429,12 @@ fn the_clip_gain_slider_uses_the_translated_name_and_keeps_its_db_unit() {
     for (language, label) in cases {
         let (mut h, [narrow, _], _control) = narrow_and_wide();
         if language == Language::SimplifiedChinese {
-            // Keep the app's initialized fonts and use its bundled Han face when the test host has none.
-            let mut fonts = h.ctx.fonts(|fonts| fonts.definitions().clone());
-            let name = "clip-gain-test-han";
-            let han = egui::FontData::from_static(include_bytes!("../../../../assets/fonts/NotoSansSC-SnipeSoundSubset.ttf"));
-            fonts.font_data.insert(name.into(), han.into());
-            for chain in fonts.families.values_mut() {
-                chain.push(name.into());
-            }
-            h.ctx.set_fonts(fonts);
+            // Keep the app's initialized fonts and use its bundled Han face when the test host has none. A font
+            // provider, because the language switch below installs the definitions again.
+            h.ctx.add_font_provider(std::sync::Arc::new(|_: &egui::FallbackRequest<'_>| {
+                let han = egui::FontData::from_static(include_bytes!("../../../../assets/fonts/NotoSansSC-SnipeSoundSubset.ttf"));
+                Some(egui::FontInsert::new("clip-gain-test-han", han, Vec::new()))
+            }));
         }
         h.state_mut().ui.language = language;
         h.state_mut().run("edit.select", json!({"clips": [narrow.0]})).unwrap();

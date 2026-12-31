@@ -3,12 +3,23 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 fn main() {
+    let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    // A plugin-scan helper started by this program (`snipesound_vst3_host::isolated`): answer and exit.
+    if let Some(code) = snipesound_vst3_host::isolated::worker_main(&args).or_else(|| snipesound_clap_host::isolated::worker_main(&args)) {
+        std::process::exit(code);
+    }
+    snipesound_engine::register_plugin_ui_thread();
     snipesound_cli::logger::install();
+    snipesound_cli::stop_on_ctrl_c();
     // `args_os`, not `args`: a non-Unicode argument must reach clap, not panic before anything is printed.
-    let code = snipesound_cli::run(std::env::args_os().skip(1), &mut std::io::stdout(), &mut std::io::stderr());
+    let code = snipesound_cli::run_with_scanner(&args, &mut std::io::stdout(), &mut std::io::stderr(), enable_plugin_scans);
     // The subcommand's engine and its plugin instances are gone by now. This is process teardown,
     // so it lives here and not in `run`, which tests call many times in one process.
     snipesound_engine::shutdown_plugin_hosts();
+    // A short command can be done before the waveform overviews of the takes it opened are saved.
+    if !snipesound_engine::io::finish_overviews(std::time::Duration::from_secs(10)) {
+        log::warn!("some waveform overviews were not saved in time; the next open builds them again");
+    }
     std::process::exit(code);
 }
 

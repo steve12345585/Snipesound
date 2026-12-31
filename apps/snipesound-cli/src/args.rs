@@ -212,9 +212,9 @@ pub(crate) struct AppArgs {
 /// Serve MCP on stdin and stdout
 ///
 /// Plain `mcp` works in the open SnipeSound window while it lets agents in (Let AI agents use this window on
-/// Preferences › AI Agents; with the suite's AI-MCP flag, the Snipe Hub's Settings › AI
+/// Settings › AI Agents; with the suite's AI-MCP flag, the Snipe Launcher's Settings › AI
 /// agents switch instead), and otherwise in an in-process engine (headless). While SnipeSound is
-/// closed and agents are let in, a call follows the choice on Preferences › AI Agents (start SnipeSound, work headless
+/// closed and agents are let in, a call follows the choice on Settings › AI Agents (start SnipeSound, work headless
 /// in the agent folders, or say SnipeSound isn't running) unless --when-closed overrides it. In the
 /// window, files stay inside the agent folders set on that page.
 ///
@@ -229,7 +229,7 @@ pub(crate) struct McpArgs {
     #[arg(long)]
     pub(crate) headless: bool,
     /// What a call does while SnipeSound is closed: launch (start it), headless or error; overrides
-    /// the choice on Preferences › AI Agents
+    /// the choice on Settings › AI Agents
     #[arg(long, value_name = "WHAT", value_parser = when_closed, conflicts_with = "headless")]
     pub(crate) when_closed: Option<WhenAppClosed>,
     /// Deprecated, removed in a later release: serve a running app's --control channel at this port

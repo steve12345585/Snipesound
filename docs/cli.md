@@ -54,12 +54,29 @@ Synth to other tracks. The WAV contains the resulting session mix. With neither 
 release or effects to decay, add `--start 0 --end 12.5`, replacing `12.5` with an end time in seconds
 that extends far enough past the last note.
 
+## Play and record MIDI without the window
+
+`setup.midi_input_devices` lists the MIDI devices of this computer. `transport.record` records them
+onto the record-enabled MIDI and instrument tracks, and `transport.play` plays the session through the
+default audio output. Nobody can press Stop here, so both need `seconds`: how long to run.
+
+```sh
+snipesound-cli run --cmd setup.midi_input_devices
+snipesound-cli run --cmd 'track.new={"name":"Keys","kind":"instrument","format":"stereo"}' \
+  --cmd 'mix.record_arm={"value":true}' --cmd 'transport.record={"seconds":30}' --save take.scraft
+snipesound-cli run --in take.scraft --cmd 'transport.play={"seconds":30}'
+```
+
+The [MIDI input guide](midi-input.md#5-without-the-window) has the details. Recording audio needs the
+open window. On Linux this uses the ALSA library; a `snipesound-cli` built with
+`--no-default-features` does without it, and without these commands.
+
 ## Commands that need the open window
 
-There is no audio device here, so nothing can play or record. The commands that start playback or
-recording (`transport.play`, `transport.record`, `edit.play_timeline` and so on) fail and say they need
-the open window, as `window.plugin` does. `snipesound-cli app` sends them to a running app. To render
-a session without the window, use `--bounce`.
+The other commands that start playback or recording (`edit.play_timeline`, `transport.toggle` and so
+on) fail and say they need the open window, as `window.plugin` does, and so do `transport.play` and
+`transport.record` without `seconds`. `snipesound-cli app` sends them to a running app. To render a
+session without the window, use `--bounce`.
 
 ## Output and exit codes
 
@@ -119,6 +136,7 @@ that is not an input is replaced without asking.
 | Variable | Flag | Notes |
 |---|---|---|
 | `SNIPESOUND_CONTROL_PORT` | `app --port` (CLI), `--control` (desktop app) | A port or `host:port`, an IPv6 host in brackets (`[::1]:7979`). The desktop app takes the port of a loopback `host:port` (`127.0.0.1`, `localhost`). Its control server listens on `127.0.0.1` only, so it ignores another host from the variable, with a log warning, and starts no control server; given to `--control`, another host is a usage error |
+| `SNIPESOUND_CONTROL_TOKEN_FILE` | `app --token-file` | `app` and `mcp --connect` only: the token file the desktop app printed for its `--control` channel (`app --token-file` wins over it). Without either they try `control-<port>.token` in the settings folder (which `SNIPESOUND_CONFIG_DIR` sets) and `snipesound-control-<port>.token` in the temp folder, newest first. A portable app keeps its file beside it, so name that file ([the control protocol](control-protocol.md#signing-in)) |
 
 - A flag wins over its variable.
 - An empty variable counts as unset.
@@ -127,11 +145,41 @@ that is not an input is replaced without asking.
 - The automation roots (`--automation-read-root`, `--automation-write-root`) are flags only. No
   variable grants file access.
 
-`SNIPESOUND_CONFIG_DIR`, `SNIPESOUND_NO_PREFS`, `SNIPESOUND_NO_SYSTEM_FONTS`, `SNIPESOUND_WAYLAND`
-(Linux) and `RUST_LOG` configure the desktop app (see the [README](../README.md#logs) and
-[the control protocol](control-protocol.md)), not the CLI. `snipesound --help` lists them.
-An empty variable counts as unset (RFC-0012 rule 1.7), except `SNIPESOUND_CONFIG_DIR`: empty means
-no settings folder.
+`run` and `script` use the same settings folder for plugin preferences and the CLI's own
+`cli-plugin-scan` cache. When a command requests VST3 or CLAP discovery, the CLI reuses
+scan results when the bundle path and the binary's size and modification time match.
+The desktop app keeps separate scan results. Neither `mcp` nor `app` uses the CLI cache.
+
+With persistence enabled, listing plugins can use the cache. Before creating the first
+instance of a plugin ID, the CLI runs one extra helper on the selected bundle to confirm
+that it provides that ID and can make an instance of it without crashing, even after a
+fresh scan. This includes creating an instance
+to read its parameters. Later instances of the same ID in that process reuse the check.
+Without persistence (including `mcp`), a plugin that crashes or hangs that helper is
+refused in the same way.
+
+A plugin that crashes the scanner or times out stays skipped across runs until one of
+those values changes or you force a rescan. If the helper reports a load error or
+cannot start, the next run that requests discovery retries the plugin. If you fixed a
+dependency or replaced a binary without changing its size or modification time,
+refresh that format's results with
+`snipesound-cli run --cmd 'engine.vst3_plugins={"rescan":true}'` or
+`snipesound-cli run --cmd 'engine.clap_plugins={"rescan":true}'`.
+The rescan returns the fresh results for that call. If another scan finishes writing
+later or the cache cannot be saved, the next call may still see older results.
+Wait for other scans to finish, check that the settings folder is writable and
+repeat the rescan. A separate limitation affects plugin paths that are not valid
+Unicode. One such path can prevent saving the entire cache for that format,
+even after a successful rescan.
+
+`SNIPESOUND_CONFIG_DIR` selects the settings folder. An empty value or `SNIPESOUND_NO_PREFS=1`
+disables persistence. Without an override, Stable uses the user profile or a writable
+`SnipeSoundData` beside the executable in portable mode. Nightly needs an explicit
+`SNIPESOUND_CONFIG_DIR` to persist these settings.
+
+The desktop app also reads `SNIPESOUND_NO_SYSTEM_FONTS`, `SNIPESOUND_WAYLAND` (Linux) and
+`RUST_LOG` (see the [README](../README.md#logs) and [the control protocol](control-protocol.md)).
+`snipesound --help` lists them.
 
 `SNIPESOUND_NO_PREFS`, `SNIPESOUND_NO_SYSTEM_FONTS` and `SNIPESOUND_WAYLAND` are on/off switches with
 one rule: `1/on/true/yes` is on, `0/off/false/no` is off (any case, spaces ignored), and unset or
@@ -148,6 +196,7 @@ The desktop app logs a warning that names the variable.
 | `FILES` | Sessions, audio and MIDI files to open; put `--` before a name that starts with `-` |
 | `--demo` (alias `--sample`) | Start with the demo session |
 | `--no-audio` | Don't open an audio device |
+| `--no-update-check` | Don't look for an update at the start, nor say what the last one came to |
 | `--control <PORT>` | Start the control server on this port (`0` picks a free port and prints it); falls back to `SNIPESOUND_CONTROL_PORT` |
 | `--version`, `-V` | Print the version |
 | `--help`, `-h` | Print the flags and the environment variables |

@@ -1,16 +1,19 @@
 //! SnipeSound desktop app.
 //!
-//! Usage: `snipesound [--demo] [--control <port>] [--no-audio] [session.scraft | audio files…]`; `snipesound --help` lists the flags and `SNIPESOUND_CONTROL_PORT`.
+//! Usage: `snipesound [--demo] [--control <port>] [--no-audio] [--no-update-check] [session.scraft | audio files…]`; `snipesound --help` lists the flags and `SNIPESOUND_CONTROL_PORT`.
 //!
 //! `--control <port>` (or `SNIPESOUND_CONTROL_PORT`) starts a localhost JSON-lines control server
 //! (`0` picks a free port and prints it): `{"id":1,"method":"ui.inspect","params":{}}` →
-//! `{"id":1,"ok":true,"result":…}`. See `snipesound_ui_egui::control` for the methods.
+//! `{"id":1,"ok":true,"result":…}`, after signing in with the run's token (see [`control_server`]).
+//! See `snipesound_ui_egui::control` for the methods.
 //!
 //! `log` records go to standard error and `<settings dir>/logs/snipesound.log` (`RUST_LOG` sets the
 //! levels); see [`logging`].
 #![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+#[cfg(target_os = "macos")]
+mod apple_events;
 #[cfg(test)]
 mod build_channel;
 mod build_flavor;
@@ -32,26 +35,41 @@ mod nightly_session;
 #[cfg(any(windows, test))]
 mod overdue;
 mod process_identity;
+mod start_failure;
 mod switch;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod x11_errors;
 
 use env::Env;
+use snipesound_dsp::plugin_activity;
 use snipesound_engine::Engine;
-use snipesound_ui_egui::{Services, SoundApp, UiState, dialogs, os_window};
-use std::sync::Arc;
+use snipesound_ui_egui::localization::{self, Language};
+use snipesound_ui_egui::{Services, SoundApp, UiState, dialogs, os_window, video_window};
 
 /// The window's app, its logger, the environment, the settings notice that a file still loading at
-/// launch may have replaced on the status line (put back once it is done), on macOS the menu, and on Windows what
-/// sends for overdue frames.
+/// launch may have replaced on the status line (put back once it is done), on macOS the menu, the
+/// queue of Apple events and the held window, and on Windows what sends for overdue frames.
 struct App(
     SoundApp,
     Option<&'static logging::AppLogger>,
     Env,
     Option<String>,
     #[cfg(target_os = "macos")] Option<native_menu::NativeMenu>,
+    #[cfg(target_os = "macos")] apple_events::AppleEvents,
+    #[cfg(target_os = "macos")] Option<HeldWindow>,
     #[cfg(windows)] Option<overdue::Overdue>,
 );
+
+/// eframe's hook for the Mix window's input, where macOS has its own, in its menu code.
+#[cfg(not(target_os = "macos"))]
+struct MixWindowInput;
+
+#[cfg(not(target_os = "macos"))]
+impl eframe::ViewportHooks for MixWindowInput {
+    fn raw_input(&self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        snipesound_ui_egui::mix_window::separate_raw_input(ctx, raw);
+    }
+}
 
 /// Adds `notice` after what the status line says and has screen readers hear the whole line.
 fn say_notice(ui: &mut UiState, notice: &str) {
@@ -71,6 +89,36 @@ fn set_title(ctx: &egui::Context, title: String) {
     if ctx.data(|d| d.get_temp::<String>(id)).as_deref() != Some(title.as_str()) {
         ctx.data_mut(|d| d.insert_temp(id, title.clone()));
         ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
+    }
+}
+
+#[cfg(target_os = "macos")]
+type HeldWindow = (objc2::rc::Weak<objc2_app_kit::NSWindow>, bool);
+
+/// A title change can still be queued when the modal opens. Match the root's content view instead.
+#[cfg(target_os = "macos")]
+fn hold_still(held: &mut Option<HeldWindow>, blocked: bool, frame: &eframe::Frame) {
+    use eframe::wgpu::rwh::{HasWindowHandle, RawWindowHandle};
+    if !blocked {
+        if let Some((window, movable)) = held.take()
+            && let Some(window) = window.load()
+        {
+            window.setMovable(movable);
+        }
+        return;
+    }
+    if held.is_some() {
+        return;
+    }
+    let Some(mtm) = objc2::MainThreadMarker::new() else { return };
+    let Ok(handle) = frame.window_handle() else { return };
+    let RawWindowHandle::AppKit(root) = handle.as_raw() else { return };
+    for window in objc2_app_kit::NSApplication::sharedApplication(mtm).windows() {
+        if window.contentView().is_some_and(|view| std::ptr::eq(objc2::rc::Retained::as_ptr(&view).cast(), root.ns_view.as_ptr())) {
+            *held = Some((objc2::rc::Weak::from_retained(&window), window.isMovable()));
+            window.setMovable(false);
+            break;
+        }
     }
 }
 
@@ -151,15 +199,13 @@ impl eframe::App for App {
                 dialogs::open_path(&mut self.0, f.path());
             }
         }
+        // Files opened from Finder and the Dock's Quit (see `apple_events`).
+        #[cfg(target_os = "macos")]
+        apple_events::apply(&mut self.0, ctx, self.5.pending());
         if self.0.quit_requested {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
         snipesound_ui_egui::fit_window_to_screen(ctx);
-        let (inner, maximized) = ctx.input(|i| (i.viewport().inner_rect, i.viewport().maximized.unwrap_or(false)));
-        self.0.ui.window_maximized = maximized;
-        if let Some(r) = inner.filter(|_| !maximized) {
-            self.0.ui.window_size = (r.size() * ctx.zoom_factor()).round().into();
-        }
         self.0.ui.ui_scale = self.0.extra.ui_scale;
         // Saved now rather than at exit: the recent list matters most after a crash.
         if self.0.take_recent_changed() {
@@ -170,7 +216,8 @@ impl eframe::App for App {
         let app_name = os_window::name_for(os_window::identity());
         let document = (self.0.engine.session().name.as_str(), self.0.engine.is_dirty());
         let title = if self.0.native_menu_bar {
-            let section = if self.0.ui.window == snipesound_ui_egui::MainWindow::Edit { "Edit" } else { "Mix" };
+            // With Mix in its own window, the main window shows Edit whatever `ui.window` holds.
+            let section = if self.0.ui.window == snipesound_ui_egui::MainWindow::Edit || self.0.ui.mix_separate { "Edit" } else { "Mix" };
             snipesound_ui_egui::os_title_with_section(app_name, Some(document), section)
         } else {
             snipesound_ui_egui::os_title(app_name, Some(document.0))
@@ -198,8 +245,20 @@ impl eframe::App for App {
         self.0.before_input(ctx, raw);
     }
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        #[cfg(windows)]
+        watch(self.4.as_ref(), false);
         snipesound_ui_egui::framework::before_ui(ui.ctx(), &*frame);
+        #[cfg(target_os = "macos")]
+        hold_still(&mut self.6, snipesound_ui_egui::main_window_blocked(ui.ctx()), frame);
+        #[cfg(target_os = "macos")]
+        let mix_separate = self.0.ui.mix_separate;
         self.0.guarded(|app| app.ui(ui));
+        // The system menu bar syncs in `logic`, before this pass: ask for another pass when the
+        // Mix window was opened or closed here, so the menu's tick follows at once.
+        #[cfg(target_os = "macos")]
+        if self.0.ui.mix_separate != mix_separate {
+            ui.ctx().request_repaint();
+        }
         #[cfg(target_os = "macos")]
         if let Some(menu) = &mut self.4 {
             menu.after_ui(&mut self.0);
@@ -223,7 +282,7 @@ impl eframe::App for App {
         // The system Quit (⌘Q) ends the process from inside the event loop, so `run_native` never
         // returns: release the player's plugin instances and shut plugin hosting down here, and
         // start the helper of an update that waits for the app to close.
-        self.0.player = None;
+        self.0.set_player(None);
         snipesound_engine::shutdown_plugin_hosts();
         self.0.start_pending_update();
         // The binary's last step: on Nightly, finishing the session-health record. macOS ends the
@@ -236,12 +295,31 @@ fn prefs_path(env: &Env) -> Option<std::path::PathBuf> {
     env.config_dir.as_ref().map(|b| b.join("ui.json"))
 }
 
+/// A run with no saved profile starts in the language the desktop asks for, so a Chinese
+/// desktop opens in Chinese instead of English; the choice is then saved with the rest of the UI
+/// state and changes only through the menu or `ui.language`.
+fn fresh_state(language: Language) -> UiState {
+    log::info!("no saved settings: interface language `{}` from the desktop locale", language.id());
+    UiState { language, ..UiState::default() }
+}
+
 /// Runs without preferences (`SNIPESOUND_NO_PREFS`, agents' test runs) neither read nor write them.
-fn load_prefs(env: &Env) -> Option<UiState> {
+fn load_prefs(env: &Env) -> Option<config::Start> {
+    load_prefs_from(env, localization::desktop_language)
+}
+
+/// [`load_prefs`] with the desktop's language passed in, so a test can stand in for the desktop.
+fn load_prefs_from(env: &Env, desktop: impl FnOnce() -> Language) -> Option<config::Start> {
     if !env.prefs_enabled() {
         return None;
     }
-    prefs_path(env).map(|path| config::start_ui(&path))
+    let path = prefs_path(env)?;
+    let first_run = matches!(path.try_exists(), Ok(false));
+    let mut start = config::start_ui(&path);
+    if first_run {
+        start.ui = fresh_state(desktop());
+    }
+    Some(start)
 }
 
 fn save_prefs(env: &Env, ui: &UiState) {
@@ -292,25 +370,16 @@ fn open_filter<'a>(purpose: &str, exts: &'a [&'a str]) -> (&'static str, &'a [&'
 
 fn services() -> Services {
     Services {
-        pick_open: Some(Box::new(|purpose: &str, _exts: &[&str]| {
-            let d = rfd::FileDialog::new();
-            let d = match purpose {
-                "session.open" => d.add_filter("SnipeSound Session", &["snipesound", "scraft"]),
-                "file.import_aaf" => d.add_filter("AAF session data", &["aaf"]),
-                "file.import_midi" => d.add_filter("MIDI", &["mid", "midi", "smf"]),
-                _ => d.add_filter("Audio", craft_audio::DECODE_EXTENSIONS),
-            };
-            d.pick_file()
-        })),
-        pick_open_many: Some(Box::new(|_purpose: &str| {
-            rfd::FileDialog::new().add_filter("Audio", craft_audio::DECODE_EXTENSIONS).pick_files().unwrap_or_default()
+        pick_open: Some(Box::new(|purpose: &str, exts: &[&str]| {
+            let (name, extensions) = open_filter(purpose, exts);
+            open_dialog(name, extensions).pick_file()
         })),
         pick_open_many: Some(Box::new(|_purpose: &str| open_dialog("Audio", craft_audio::DECODE_EXTENSIONS).pick_files().unwrap_or_default())),
         pick_save: Some(Box::new(|purpose: &str, path: &std::path::Path| {
-            let mut d = match purpose {
-                "file.bounce_mix" => rfd::FileDialog::new().add_filter("Audio", craft_audio::ENCODE_EXTENSIONS),
-                _ => rfd::FileDialog::new().add_filter("SnipeSound Session", &["snipesound", "scraft"]),
-            };
+            let mut d = rfd::FileDialog::new();
+            if let Some((name, extensions)) = save_filter(purpose) {
+                d = d.add_filter(name, extensions);
+            }
             if let Some(dir) = path.parent().filter(|dir| dir.is_dir()) {
                 d = d.set_directory(dir);
             }
@@ -320,11 +389,43 @@ fn services() -> Services {
             d.save_file()
         })),
         pick_folder: Some(Box::new(|start: &std::path::Path| rfd::FileDialog::new().set_directory(start).pick_folder())),
+        open_midi_studio: open_midi_studio(),
         ..Services::default()
     }
 }
 
-/// The window's agents link: the Snipe Hub's switch (with the suite's `AI-MCP` flag) or
+/// Setup › MIDI › MIDI Studio: on macOS, Audio MIDI Setup, where MIDI devices are named (Pro Tools
+/// Reference Guide p.196). Other systems have no such app.
+fn open_midi_studio() -> Option<snipesound_ui_egui::OpenMidiStudioFn> {
+    if cfg!(target_os = "macos") {
+        Some(Box::new(|| {
+            // `open -b` launches the app by bundle id, or brings it forward if it is running.
+            let status = std::process::Command::new("/usr/bin/open").args(["-b", "com.apple.audio.AudioMIDISetup"]).status()?;
+            if status.success() { Ok("Audio MIDI Setup".to_string()) } else { Err(snipesound_ui_egui::MidiStudioError::Exited(status)) }
+        }))
+    } else {
+        None
+    }
+}
+
+/// The files `purpose`, a command that writes one, makes: what the save dialog calls them, and their extensions. A track
+/// preset has no extension of its own.
+fn save_filter(purpose: &str) -> Option<(&'static str, &'static [&'static str])> {
+    match purpose {
+        "file.bounce_mix" => Some(("Audio", craft_audio::ENCODE_EXTENSIONS)),
+        "file.export_midi" => Some(("MIDI", &["mid", "midi", "smf"])),
+        "file.export_sibelius" => Some(("MusicXML", &["musicxml"])),
+        "file.print_score" => Some(("SVG", &["svg"])),
+        "file.export_session_text" => Some(("Text", &["txt"])),
+        "file.export_clip_groups" => Some(("Clip Groups", &[snipesound_engine::clip_group_file::EXTENSION])),
+        "file.export_aaf" => Some(("AAF", &["aaf"])),
+        "track.save_preset" => None,
+        "ui.theme.export" => Some(("Theme", &["json"])),
+        _ => Some(("SnipeSound Session", &["scraft"])),
+    }
+}
+
+/// The window's agents link: the ArtCraft Launcher's switch (with the suite's `AI-MCP` flag) or
 /// SnipeSound's own consent (without it), the agent settings saved in the
 /// settings folder `dir` (where `snipesound-cli mcp` reads them) and the folders agent requests run
 /// in. With `--control` the launch options manage the control channel for the whole run instead.
@@ -458,11 +559,25 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     Some(early.passthrough_args)
 }
 
+/// For a helper that tries a plugin: macOS lists it as an app of its own once the plugin touches the window system. As an
+/// accessory it gets no Dock icon, and a window the plugin opens (a licence dialog, say) can still be used.
+#[cfg(target_os = "macos")]
+fn stay_out_of_the_dock() {
+    use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
+    if let Some(main_thread) = objc2::MainThreadMarker::new() {
+        NSApplication::sharedApplication(main_thread).setActivationPolicy(NSApplicationActivationPolicy::Accessory);
+    }
+}
+
 fn main() -> eframe::Result {
     // A plugin-scan helper, started by the app itself to load one plugin file out of process
     // (`snipesound_vst3_host::isolated`): answer and exit before anything else, so it never opens
     // a window, the user's log file or a launch profile.
     let helper_args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    #[cfg(target_os = "macos")]
+    if helper_args.get(2).is_some_and(|arg| arg == snipesound_clap_host::isolated::TRY_ARG) {
+        stay_out_of_the_dock();
+    }
     if let Some(code) =
         snipesound_vst3_host::isolated::worker_main(&helper_args).or_else(|| snipesound_clap_host::isolated::worker_main(&helper_args))
     {
@@ -473,7 +588,7 @@ fn main() -> eframe::Result {
     // The compiled identity, so About and diagnostics report the Nightly feed version verbatim.
     snipesound_ui_egui::set_build_version(env!("SNIPESOUND_BUILT_VERSION").to_owned());
     // Windows: the update helper is a copy of this program started with `--finish-update`.
-    // Nightly has no updater of its own: Snipe Hub carries the next build.
+    // Nightly has no updater of its own: ArtCraft Launcher carries the next build.
     #[cfg(windows)]
     if !launch_profile::current().is_nightly()
         && let Some(result) = craft_update::self_update::finish(&snipesound_ui_egui::UPDATE_APP, &std::env::args_os().skip(1).collect::<Vec<_>>())
@@ -509,8 +624,36 @@ fn main() -> eframe::Result {
         }
     }
 
-    let engine = if demo { snipesound_engine::demo::demo_engine() } else { Engine::default() };
-    let prefs = load_prefs(&env).unwrap_or_default();
+    // Scan VST3 and CLAP plugins in helper copies of this program, so one that crashes while it loads
+    // costs that plugin, not the session, and keep the results beside the log for next time.
+    match std::env::current_exe() {
+        Ok(exe) => {
+            let dir = env.config_dir.as_deref().filter(|_| env.prefs_enabled()).map(|d| d.join("plugin-scan"));
+            snipesound_vst3_host::isolated::enable(exe.clone(), dir.as_ref().map(|d| d.join("vst3.json")));
+            snipesound_clap_host::isolated::enable(exe, dir.map(|d| d.join("clap.json")));
+        }
+        Err(e) => log::warn!("plugins are scanned in-process: cannot find this program's path: {e}"),
+    }
+
+    // Before the event loop starts: the Finder double-click that launched the app arrives as an
+    // Apple event while it finishes launching, before the first frame.
+    #[cfg(target_os = "macos")]
+    let apple_events = apple_events::AppleEvents::install();
+    let mut engine = if demo { snipesound_engine::demo::demo_engine() } else { Engine::default() };
+    // Plugin favorites and hidden plugins are kept per user, beside `ui.json`; with saved
+    // preferences turned off they last for this run only.
+    if let Some(dir) = env.config_dir.as_ref().filter(|_| env.prefs_enabled()) {
+        engine.set_settings_dir(dir);
+    }
+    let config::Start { ui: prefs, notice: settings_notice, save } = load_prefs(&env).unwrap_or_default();
+    env.keep_settings_file = !save;
+    // The start-up failure dialog speaks the user's language, even when the window never opens.
+    let language = prefs.language;
+    #[cfg(any(unix, windows))]
+    {
+        engine.set_media_catalog(prefs.media_catalog.clone());
+        engine.catalog_index = env.config_dir.as_ref().map(|d| d.join("media-catalog.sqlite"));
+    }
     let mut options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(os_window::name_for(os_window::identity()))
@@ -533,6 +676,11 @@ fn main() -> eframe::Result {
     #[cfg(target_os = "macos")]
     {
         options.viewport_hooks = Some(other_viewports.clone());
+    }
+    // Elsewhere the Mix window's input has the app's say about a finger that the system takes back (Wayland).
+    #[cfg(not(target_os = "macos"))]
+    {
+        options.viewport_hooks = Some(std::sync::Arc::new(MixWindowInput));
     }
     // Before eframe creates the wgpu instance: on Windows DirectX 12 with FXC, or wgpu's OpenGL
     // backend when no DirectX 12 adapter but Windows' software renderer exists (see graphics.rs).
@@ -585,60 +733,60 @@ fn main() -> eframe::Result {
             nightly_session::finish_once(&shared, shown.load(std::sync::atomic::Ordering::Relaxed));
         }
     };
-    let result = eframe::run_native(
-        os_window::name_for(os_window::identity()),
-        options,
-        Box::new(move |cc| {
-            snipesound_ui_egui::framework::install(&cc.egui_ctx, forced_x11)?;
-            let player =
-                if no_audio { None } else { Some(snipesound_playback::Player::with_config(Arc::new(engine.session().clone()), &prefs.audio)) };
-            let mut app = SoundApp::new(engine, player, services());
-            // Nightly is updated by Snipe Hub only, never from inside the app.
-            app.set_startup_update_check(!launch_profile::current().is_nightly());
-            app.set_system_fonts(env.system_fonts());
-            app.autosave_dir = env.config_dir.as_ref().map(|d| d.join("Autosave"));
-            app.leftovers = app.autosave_dir.as_deref().map(snipesound_engine::autosave::leftovers).unwrap_or_default();
-            app.preset_dir = env.config_dir.as_ref().map(|d| d.join("Presets"));
-            app.extra.ui_scale = prefs.ui_scale;
-            app.ui = prefs;
-            // The Nightly window has no control server: no inherited port, no stable token file.
-            if let Some(port) = control_port.filter(|_| !launch_profile::current().is_nightly()) {
-                let rx = control_server::start(port, cc.egui_ctx.clone());
-                app = app.with_control(rx);
+    let plugin_activity_dir = env.config_dir.as_ref().filter(|_| env.prefs_enabled()).map(|d| d.join("plugin-activity"));
+    let create_app = move |cc: &eframe::CreationContext<'_>| -> Result<Box<dyn eframe::App>, Box<dyn std::error::Error + Send + Sync>> {
+        snipesound_ui_egui::framework::install(&cc.egui_ctx, forced_x11)?;
+        #[cfg(all(unix, not(target_os = "macos")))]
+        x11_errors::ignore_other_connections(cc);
+        // Before anything loads a plugin, and only once there is a window to say it in.
+        if let Some(dir) = &plugin_activity_dir {
+            engine.plugin_crashes = plugin_activity::take_previous(dir);
+            if let Err(e) = plugin_activity::start(dir) {
+                log::warn!("a plugin that crashes SnipeSound won't be named at the next launch: {e}");
             }
-            // Agents in the open window: while agents may use SnipeSound (Let AI agents use this window on
-            // Preferences › AI Agents; with the `AI-MCP` flag, the Snipe Hub's switch), the
-            // window serves agents and publishes where. Not in a Nightly
-            // session, which the launcher doesn't list, nor in a run without preferences.
-            if !launch_profile::current().is_nightly() && env.prefs_enabled() {
-                app = app.with_agents(agents(&cc.egui_ctx, env.config_dir.clone(), control_port));
-            }
-            if previous_nightly_unclean || session_health_warning {
-                app.ui.status = if previous_nightly_unclean {
-                    "The previous SnipeSound Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent.".to_owned()
-                } else {
-                    "SnipeSound Nightly could not record session health in its private profile; abnormal-exit detection is unavailable.".to_owned()
-                };
-                notice_shown_in_callback.store(previous_nightly_unclean, std::sync::atomic::Ordering::Relaxed);
-            }
-            #[cfg(target_os = "macos")]
-            {
-                app.services.at_exit = Some(Box::new(finish_at_exit));
-            }
-            for f in &files {
-                dialogs::open_path(&mut app, f);
-            }
-            // If the system menu bar cannot be built, keep the egui menu bar rather than fail to start.
-            #[cfg(target_os = "macos")]
-            let menu = match native_menu::NativeMenu::new(&app, &cc.egui_ctx) {
-                Ok(m) => {
-                    app.native_menu_bar = true;
-                    Some(m)
-                }
-                Err(e) => {
-                    log::warn!("system menu bar unavailable, using the in-window menu bar: {e}");
-                    None
-                }
+        }
+        for n in &engine.plugin_crashes {
+            log::warn!("the last run ended inside plugin {} ({}): {:?}", n.plugin, n.format, n.action);
+        }
+        let plugin_crash_notices = engine.plugin_crashes.clone();
+        let player = if no_audio {
+            None
+        } else {
+            Some(snipesound_playback::Player::with_generations(engine.session_arc(), engine.state_generations(), &prefs.audio))
+        };
+        let mut app = SoundApp::new(engine, player, services());
+        app.plugin_crash_notices = plugin_crash_notices;
+        // Nightly is updated by ArtCraft Launcher only, never from inside the app.
+        app.set_startup_update_check(!no_update_check && !launch_profile::current().is_nightly());
+        app.set_system_fonts(env.system_fonts());
+        app.autosave_dir = env.config_dir.as_ref().map(|d| d.join("Autosave"));
+        app.engine.recovery.folder.clone_from(&app.autosave_dir);
+        if app.autosave_dir.is_some() {
+            app.engine.recovery.keeper = snipesound_engine::recovery::Keeper::Window;
+        }
+        app.leftovers = app.autosave_dir.as_deref().map(snipesound_engine::autosave::leftovers).unwrap_or_default();
+        app.preset_dir = env.config_dir.as_ref().map(|d| d.join("Presets"));
+        app.dialogs.template_dir = env.config_dir.as_ref().map(|d| d.join("Templates"));
+        app.extra.ui_scale = prefs.ui_scale;
+        app.set_ui_state(prefs);
+        // The Nightly window has no control server: no inherited port, no stable token file.
+        if let Some(port) = control_port.filter(|_| !launch_profile::current().is_nightly()) {
+            let rx = control_server::start(port, cc.egui_ctx.clone(), env.config_dir.as_deref());
+            app = app.with_control(rx);
+        }
+        // Agents in the open window: while agents may use SnipeSound (Let AI agents use this window on
+        // Preferences › AI Agents; with the `AI-MCP` flag, the ArtCraft Launcher's switch), the
+        // window serves agents and publishes where. Not in a Nightly
+        // session, which the launcher doesn't list, nor in a run without preferences.
+        if !launch_profile::current().is_nightly() && env.prefs_enabled() {
+            app = app.with_agents(agents(&cc.egui_ctx, env.config_dir.clone(), control_port));
+        }
+        if previous_nightly_unclean || session_health_warning {
+            app.ui.status = if previous_nightly_unclean {
+                "The previous SnipeSound Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent."
+                    .to_owned()
+            } else {
+                "SnipeSound Nightly could not record session health in its private profile; abnormal-exit detection is unavailable.".to_owned()
             };
             notice_shown_in_callback.store(previous_nightly_unclean, std::sync::atomic::Ordering::Relaxed);
         }
@@ -667,6 +815,8 @@ fn main() -> eframe::Result {
                 settings_notice = None;
             }
         }
+        #[cfg(target_os = "macos")]
+        apple_events.connect(&cc.egui_ctx);
         // If the system menu bar cannot be built, keep the egui menu bar rather than fail to start.
         #[cfg(target_os = "macos")]
         let menu = match native_menu::NativeMenu::new(&app, &cc.egui_ctx, other_viewports) {
@@ -686,7 +836,9 @@ fn main() -> eframe::Result {
             settings_notice,
             #[cfg(target_os = "macos")]
             menu,
-            #[cfg(windows)]
+            #[cfg(target_os = "macos")]
+            apple_events,
+            #[cfg(any(target_os = "macos", windows))]
             None,
         )))
     };
@@ -722,6 +874,13 @@ fn main() -> eframe::Result {
     plugin_activity::finish();
     control_server::remove_token();
     nightly_session::finish_once(&nightly_session, unclean_notice_shown.load(std::sync::atomic::Ordering::Relaxed));
+    // Say why instead of exiting silently (`start_failure`). The session has finished first: the
+    // process may be ended from outside while the dialog is up, and the next start should not
+    // then report this one as interrupted. The wait on the dialog is bounded, so a run with no
+    // desktop to show it on still returns the error.
+    if let Err(e) = &result {
+        start_failure::report(e, language);
+    }
     result
 }
 
@@ -761,12 +920,36 @@ fn sane_window_size([w, h]: [f32; 2]) -> [f32; 2] {
 
 #[cfg(test)]
 mod tests {
-    use super::{UiState, config, remember_root_window, sane_window_size, set_title};
+    use super::{UiState, config, fresh_state, remember_root_window, sane_window_size, set_title};
     use crate::launch_profile::tests::TempDir;
     use egui::{Pos2, RawInput, Rect, ViewportId, ViewportInfo, pos2, vec2};
+    use snipesound_ui_egui::localization::Language;
 
     fn window_input(window: ViewportInfo, screen_rect: Option<Rect>) -> RawInput {
         RawInput { screen_rect, viewports: [(ViewportId::ROOT, window)].into_iter().collect(), ..Default::default() }
+    }
+
+    #[test]
+    fn a_profile_without_saved_settings_starts_in_the_desktop_language() {
+        let state = fresh_state(Language::SimplifiedChinese);
+        assert_eq!(state.language, Language::SimplifiedChinese);
+        // Only the language follows the locale; the rest is the ordinary default.
+        assert_eq!(state.show_tracks_list, UiState::default().show_tracks_list);
+    }
+
+    #[test]
+    fn a_saved_profile_keeps_its_language_over_the_desktop_locale() {
+        let directory = std::env::temp_dir().join(format!("snipesound-language-prefs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).unwrap();
+        let env = super::Env { config_dir: Some(directory.clone()), ..Default::default() };
+        let chinese_desktop = || Language::SimplifiedChinese;
+        // A profile with no ui.json yet follows the desktop...
+        assert_eq!(super::load_prefs_from(&env, chinese_desktop).map(|start| start.ui.language), Some(Language::SimplifiedChinese));
+        // ...and once settings exist their saved choice wins, including English on a Chinese desktop.
+        std::fs::write(directory.join("ui.json"), br#"{"language":"en"}"#).unwrap();
+        assert_eq!(super::load_prefs_from(&env, chinese_desktop).map(|start| start.ui.language), Some(Language::English));
+        std::fs::remove_dir_all(&directory).unwrap();
     }
 
     #[test]

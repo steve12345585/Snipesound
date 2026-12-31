@@ -115,6 +115,12 @@ pub(super) fn dragged_value(lane: Rect, (lo, hi): (f32, f32), start: f32, up: f3
     (drawn + up * (hi - lo) / (lane.height() - 8.0)).clamp(lo, hi)
 }
 
+/// The automation view a track's lane shows and edits. A basic folder has no audio path, so none,
+/// whatever view a session file stored on it.
+pub(super) fn lane_automation(track: &Track) -> Option<AutoParam> {
+    snipesound_model::parse_auto_param(&track.view).filter(|_| track.kind != TrackKind::BasicFolder)
+}
+
 /// Map a Pencil position to the displayed lane range.
 pub(super) fn auto_value(lane: Rect, (lo, hi): (f32, f32), y: f32) -> f32 {
     let k = ((lane.max.y - 4.0 - y) / (lane.height() - 8.0)).clamp(0.0, 1.0);
@@ -123,8 +129,7 @@ pub(super) fn auto_value(lane: Rect, (lo, hi): (f32, f32), y: f32) -> f32 {
 
 /// The automation a track's lane draws: its view's, or volume on the tracks that always show it.
 pub(super) fn shown_automation(track: &Track) -> Option<AutoParam> {
-    snipesound_model::parse_auto_param(&track.view)
-        .or_else(|| matches!(track.kind, TrackKind::Master | TrackKind::Aux | TrackKind::Vca).then_some(AutoParam::Volume))
+    lane_automation(track).or_else(|| matches!(track.kind, TrackKind::Master | TrackKind::Aux | TrackKind::Vca).then_some(AutoParam::Volume))
 }
 
 /// The drawn breakpoint nearest `pos`, within grabbing distance.
@@ -143,8 +148,8 @@ pub(super) fn breakpoint_at(s: &Session, tl: Rect, lane: Rect, track: &Track, p:
 
 pub(super) fn plugin_range(track: &Track, p: &AutoParam) -> (f32, f32) {
     if let AutoParam::Plugin { slot, param } = p
-        && let Some(Some(ins)) = track.mixer.inserts.get(usize::from(*slot))
-        && let Some(info) = snipesound_dsp::plugin_info(&ins.plugin)
+        && let Some(ins) = track.plugin_at(*slot)
+        && let Some(info) = crate::mix_window::plugin_info(&ins.plugin)
         && let Some(pi) = info.param(param)
     {
         return (pi.min, pi.max);
