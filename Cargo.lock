@@ -6926,7 +6926,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "chrono",
  "clap",
@@ -6962,7 +6962,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-au-host"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "log",
  "objc2 0.6.5",
@@ -6975,7 +6975,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-automation"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "clap",
  "craft-audio",
@@ -6991,7 +6991,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-clap-host"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "clap-sys",
  "craft-atomic",
@@ -7008,7 +7008,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-cli"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "clap",
  "clap_complete",
@@ -7032,7 +7032,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-dsp"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "craft-audio-dsp",
  "log",
@@ -7045,7 +7045,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-engine"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "blake3",
  "cfb",
@@ -7088,7 +7088,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-interchange"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "cfb",
  "craft-aaf",
@@ -7101,14 +7101,14 @@ dependencies = [
 
 [[package]]
 name = "snipesound-ltc"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "snipesound-time",
 ]
 
 [[package]]
 name = "snipesound-midi"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "craft-midi",
  "proptest",
@@ -7116,7 +7116,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-mix"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "craft-audio",
  "log",
@@ -7135,14 +7135,14 @@ dependencies = [
 
 [[package]]
 name = "snipesound-model"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "craft-scraft-format",
 ]
 
 [[package]]
 name = "snipesound-playback"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "allocation-counter",
  "asio-sys",
@@ -7168,14 +7168,14 @@ dependencies = [
 
 [[package]]
 name = "snipesound-time"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "craft-time",
 ]
 
 [[package]]
 name = "snipesound-ui-egui"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "chrono",
  "craft-aaf",
@@ -7221,7 +7221,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-video"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "craft-media",
  "craft-video",
@@ -7232,7 +7232,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-vst3-host"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "craft-atomic",
  "libc",
@@ -7256,7 +7256,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-web"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "craft-audio",
  "craft-web-api",
@@ -7277,7 +7277,7 @@ dependencies = [
 
 [[package]]
 name = "snipesound-winmm-midi"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "log",
  "windows-sys 0.101.0",
@@ -9297,7 +9297,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.21.5"
+version = "0.21.6"
 dependencies = [
  "proc-macro2",
  "serde_json",
